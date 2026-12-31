@@ -1,6 +1,6 @@
 {
     "name": "quizlab",
-    "version": "1.9.67",
+    "version": "1.9.68",
     "schema_version": 6,
     "required_files": [
         "README.md",
@@ -50,9 +50,9 @@
         "public/index.php"
     ],
     "files": {
-        "README.md": "8b0ea572774d4ef04700c6032122cd787eed4c2308fd8503f36788c812b791e0",
-        "VERSION": "5032954ed403e84bc4397d83b43121cf18b751372dbbd6662faffb9304fe472b",
-        "app/CHANGELOG.md": "2d9f07222c56da914b624eb5b38eab83eb245980e24197d1dc042db69e3e5056",
+        "README.md": "0502dcbb7f0e46dacf8cbd25c00341d990d7c257e2feee745755463402593c64",
+        "VERSION": "412ed29777674da964db6ed4dd411ca62ea288ac645b4db88fb5ab9cab0276b1",
+        "app/CHANGELOG.md": "f91ace6e5fd8728530e5a5d0b6ccb497ab90316b25f4c2c9122191be3b064a2f",
         "app/core/attempts.php": "8c8c89641df4e4356404e66e650d209557e1c5dceda3e0b0e225e6b3628eda72",
         "app/core/auth.php": "79dfbb09d93e6eec56486ce89eb6d1fe05d0abde2e3a773da40fe95b4d84580b",
         "app/core/chapter_sort.php": "f009fe558fa5f56e94c76562f84af3633a2a5402f3f0f665197c17d7e0b6008a",
@@ -75,7 +75,7 @@
         "app/modules/import_export.php": "2186ce598a18c752987a01cfb0bc4ea6fefd9ed06d63f1ab0024c9b9299f5623",
         "app/modules/practice_exam.php": "19d4cbe42684da886202cba387aae1613576b98eec1b0fcd010e6776fea0fc04",
         "app/modules/records.php": "2755deebfca6b191292218c1f30385153c97c04416263b56222bcdaf6089dd14",
-        "app/update.php": "266b28fe7cfcfa37477f4126c0433ca0de9149b00c60b93f043d58f3180223dd",
+        "app/update.php": "fc5381d6fbbf079294341e6121590a7acbdf18cfbebed0084961c4febe809f3e",
         "app/xlsx.php": "c1dfc1311b9f4a8ab86c1222eea26ebd7b8c377f643995d032e6b18d67ae8c4f",
         "public/.htaccess": "813328a0072b780b59440de84990c13f7cd4b8584d07b8f51d81d2f582e42958",
         "public/api.php": "ec42c5fdd3bc7714d1dd920e914c0ea154d34943631b2a2706983388f8af7f26",

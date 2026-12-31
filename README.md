@@ -1,6 +1,6 @@
 # QuizLab — 轻量刷题自测系统
 
-版本：v1.9.67（CSRF 重试身份与更新文件校验、分块加载状态、损坏快照安全结算、密码与作答状态修复，Schema v6 不变）。历史版本记录见 `app/CHANGELOG.md`。
+版本：v1.9.68（站内更新兼容 GitHub 源码包结构，Schema v6 不变）。历史版本记录见 `app/CHANGELOG.md`。
 
 PHP 8.3+ + SQLite + Vue 3 全局版（本地 vendored）的轻量模块化单体，
 无构建、无 CDN、无外部服务依赖，上传即部署。多用户刷题/考试系统：

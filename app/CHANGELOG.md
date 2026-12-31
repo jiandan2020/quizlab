@@ -2,6 +2,10 @@
 
 历史版本记录（新到旧）。当前版本与安装部署见根目录 README.md，架构与规范见 app/docs/。
 
+## v1.9.68
+
+站内更新兼容 GitHub 源码包（Schema v6 不变）：更新器识别任意单层包裹目录（自制包 `quizlab/` 与 GitHub 源码包 `quizlab-<版本>/`、`quizlab-main/` 同等对待，包裹层内须同时有 VERSION、app/lib.php、public/index.php 且候选唯一），并忽略不落盘仓库元文件（.gitignore、.gitattributes、LICENSE、.github/ 等）；更新实际覆盖仍只限 app/、public/、VERSION、README.md，data/ 永不覆盖。回归新增 GitHub 源码包结构更新用例。注意：已装旧版的站点更新器尚无此兼容，升到本版仍需用只含 app/、public/、VERSION、README.md 的更新包（或先手动覆盖），之后即可直接上传 GitHub 源码包更新。
+
 ## v1.9.67
 
 稳定性与安全收尾（Schema v6 不变）：①CSRF 自动重试校验原账号、绑定已刷新 Token；站内更新重试仅发送原先确认的文件，换包后不重试。②分块预取不遮挡已加载题目，失败状态按分块记录并可重试。③损坏快照明确标识并可跳过；未结束考试中的损坏题记零分、不更新累计作答、错题或掌握度，原快照、用户选择、试卷满分和历史已结算成绩保留，其他题正常判分。④新密码至少 6 字符且不超过 bcrypt 72 字节，旧密码登录不变，me 统一检查密码版本。⑤练习预览期间禁用重新开始，旧作答保存响应不再清除新版草稿。补充 PHP 后端及 Node 前端回归检查。CSV 读写显式指定原默认 escape，兼容 PHP 8.4。

@@ -1054,6 +1054,18 @@ check('更新后数据库完好可登录', $st === 200 && ($r['user']['role'] ??
 check('更新后 settings 报告新版本', ($r['version'] ?? '') === '9.9.9');
 $markerExists = function () use ($tmp): bool { clearstatcache(true, "$tmp/data/maintenance.json"); return is_file("$tmp/data/maintenance.json"); };
 check('更新完成后维护标记已清除', !$markerExists());
+// GitHub 源码包结构（quizlab-<版本>/ 包裹层 + .gitignore/LICENSE/.github 等
+// 仓库元文件）应可直接作更新包：包裹层剥掉、元文件忽略不落盘
+$gh = [];
+foreach ($pkgFiles('9.9.9') as $name => $content)
+    $gh['quizlab-9.9.9/' . substr($name, strlen('quizlab/'))] = $content;
+$gh['quizlab-9.9.9/.gitignore'] = "data/\n";
+$gh['quizlab-9.9.9/LICENSE'] = "MIT\n";
+$gh['quizlab-9.9.9/.github/workflows/ci.yml'] = "name: ci\n";
+[$st, $r] = $admin->uploadZip(make_zip($gh));
+check('GitHub 源码包结构更新成功（元文件被忽略）', $st === 200 && !empty($r['ok'])
+    && ($r['to_version'] ?? '') === '9.9.9' && (int)($r['ignored'] ?? 0) >= 3,
+    "got $st " . json_encode($r, JSON_UNESCAPED_UNICODE));
 
 // ---------- 7. 更新维护状态（v1.9.4） ----------
 echo "== 更新维护状态 ==\n";

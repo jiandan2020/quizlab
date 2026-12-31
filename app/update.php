@@ -296,7 +296,8 @@ function ql_update_parse_zip(string $data): array {
 }
 
 /** 规范化包内路径并套白名单：只允许 app/、public/、VERSION、README.md；
- *  data/、scripts/、__MACOSX 等忽略；其余一律拒绝。返回相对路径或 null（忽略） */
+ *  data/、scripts/、__MACOSX 与仓库元文件（.gitignore、LICENSE、.github/ 等，
+ *  GitHub 源码包自带）忽略、不落盘；其余一律拒绝。返回相对路径或 null（忽略） */
 function ql_update_safe_path(string $name, string $prefix): ?string {
     if (str_contains($name, "\0") || str_contains($name, '\\'))
         throw new RuntimeException('更新包包含非法路径：' . $name);
@@ -315,8 +316,11 @@ function ql_update_safe_path(string $name, string $prefix): ?string {
             throw new RuntimeException('更新包包含非法文件名：' . $name);
     }
     $top = $segs[0];
-    if (in_array($top, ['data', 'scripts', '__MACOSX'], true) || $path === '.DS_Store')
-        return null; // 数据库目录永不覆盖
+    if (in_array($top, ['data', 'scripts', '__MACOSX', '.github'], true)
+        || in_array($path, ['.DS_Store', '.gitignore', '.gitattributes', '.gitmodules',
+                            '.editorconfig', 'LICENSE', 'LICENSE.md', 'LICENSE.txt',
+                            'CONTRIBUTING.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md'], true))
+        return null; // 数据库目录永不覆盖；仓库元文件不随更新落盘
     if ($path === 'VERSION' || $path === 'README.md') return $path;
     if ($top !== 'app' && $top !== 'public')
         throw new RuntimeException('更新包结构不对（多余的顶层文件）：' . $name);
@@ -441,8 +445,19 @@ function ql_apply_update(string $zipData): array {
     $entries = ql_update_parse_zip($zipData);
     $names = array_column($entries, 'name');
     $prefix = '';
-    if (!in_array('VERSION', $names, true) && in_array('quizlab/VERSION', $names, true))
-        $prefix = 'quizlab/';
+    if (!in_array('VERSION', $names, true)) {
+        // 单层包裹目录：自制包 quizlab/ 与 GitHub 源码包 quizlab-<版本>/、
+        // quizlab-main/ 同等对待——包裹层内须同时有 VERSION、app/lib.php、
+        // public/index.php 才认，且只认唯一候选，防多目录包蒙混。
+        $wrappers = [];
+        foreach ($names as $n) {
+            if (preg_match('#^([A-Za-z0-9][A-Za-z0-9._\-]*)/VERSION$#', $n, $m)
+                && in_array($m[1] . '/app/lib.php', $names, true)
+                && in_array($m[1] . '/public/index.php', $names, true))
+                $wrappers[] = $m[1] . '/';
+        }
+        if (count($wrappers) === 1) $prefix = $wrappers[0];
+    }
     $files = []; $ignored = 0;
     foreach ($entries as $e) {
         $rel = ql_update_safe_path($e['name'], $prefix);
