@@ -30,6 +30,16 @@ v1.9.46 起 `public/api.php` 与 `public/index.php` 入口第一行也会
 配置拦截，不能只依赖代码层。排障看 PHP error_log 与 `data/error.log`，
 不要为调试在线上打开 display_errors。
 
+### 注册限流与反向代理
+
+注册限流只使用 PHP 收到的 `REMOTE_ADDR`，不直接采信客户端提交的转发头。
+若有反代/CDN，请在 Web 服务器仅信任实际代理的地址，让其解析并传递真实
+客户端地址；未配置时代理后的客户端会共用代理 IP 的注册配额。
+
+页面和 API 会发送 `nosniff`、`SAMEORIGIN` 和 `strict-origin-when-cross-origin`
+安全响应头。Apache 开启 `mod_headers` 时 `.htaccess` 同时覆盖静态资源；
+其他服务器如需静态资源也带这些头，请在站点配置中设置。
+
 ## 首次部署
 
 1. 上传全部文件（更新包带 `quizlab/` 顶层目录时注意不要套双层目录），

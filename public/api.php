@@ -5,6 +5,10 @@ declare(strict_types=1);
 // 把绝对路径与行号输出给客户端（startup/parse 阶段仍靠服务器配置，
 // 见 DEPLOYMENT.md 生产 PHP 配置段）
 ini_set('display_errors', '0'); ini_set('log_errors', '1');
+// 在维护拦截与模块加载前下发，错误和维护响应也使用相同保护。
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: SAMEORIGIN');
+header('Referrer-Policy: strict-origin-when-cross-origin');
 // 更新维护状态（v1.9.4，v1.9.35 强化）：覆盖期间 data/maintenance.json 存在时
 // 全部请求在入口直接 503（含更新接口本身，防新代码在维护中连库迁移），不加载
 // 业务模块、不连数据库，避免新旧代码混用。标记带持久化更新状态与心跳：

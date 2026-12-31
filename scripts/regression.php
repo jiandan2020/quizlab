@@ -932,6 +932,13 @@ check('维护中业务接口 503 带 maintenance 标记', $st === 503 && !empty(
 [$st, $html] = $rawGet('/');
 check('维护中页面出维护页且不加载 JS', $st === 503 && str_contains($html, '系统更新中')
     && !str_contains($html, 'assets/js/core.js') && !str_contains($html, 'vue.global'), "got $st");
+$maintenanceHeaders = ['x-content-type-options: nosniff', 'x-frame-options: sameorigin',
+    'referrer-policy: strict-origin-when-cross-origin'];
+$maintenanceApiHeaders = array_map('strtolower', $relogin->lastHeaders);
+[$maintStatus] = $relogin->rawRequest('/');
+check('更新维护时页面和 API 保留安全响应头', $maintStatus === 503
+    && !array_diff($maintenanceHeaders, $maintenanceApiHeaders)
+    && !array_diff($maintenanceHeaders, array_map('strtolower', $relogin->lastHeaders)));
 [$st] = $relogin->uploadZip(make_zip($pkgFiles('9.9.10')));
 check('维护中更新接口同样 503（防维护中连库迁移）', $st === 503, "got $st");
 check('维护标记仍在（未被自动删除放行）', $markerExists());
@@ -1756,6 +1763,100 @@ $goodAq67=(int)$db67->query("SELECT id FROM attempt_questions WHERE attempt_id=$
 [$st,$r]=$a67->call('practice_answer','POST',['attempt_question_id'=>$goodAq67,'selected'=>['A']]);
 check('缺可选解析的有效快照仍能正常判分',$st===200&&!empty($r['correct'])&&($r['explanation']??null)==='',"got $st");
 $db67=null;
+
+// ---------- 写接口边界与响应头 ----------
+echo "== 写接口边界与响应头 ==\n";
+$edgeAdmin = new Client($base);
+[$st, $r] = $edgeAdmin->call('login', 'POST', ['username' => 'admin1', 'password' => 'admin-pass-1']);
+check('边界测试管理员仍可登录', $st === 200 && ($r['user']['role'] ?? '') === 'admin', "got $st");
+[$st] = $edgeAdmin->call('subjects', 'POST', ['name' => '   ']);
+check('创建空名题库返回 400', $st === 400, "got $st");
+[, $r] = $edgeAdmin->call('subjects', 'POST', ['name' => '边界测试题库']);
+$edgeSid = (int)($r['id'] ?? 0);
+[$st] = $edgeAdmin->call('subjects', 'POST', ['id' => $edgeSid, 'name' => '']);
+check('修改题库为空名返回 400', $edgeSid > 0 && $st === 400, "got $st");
+[, $r] = $edgeAdmin->call('chapters', 'POST', ['subject_id' => $edgeSid, 'name' => '父章节']);
+$edgeParent = (int)($r['id'] ?? 0);
+[$st, $r] = $edgeAdmin->call('chapters', 'POST',
+    ['subject_id' => $edgeSid, 'parent_id' => $edgeParent, 'name' => '子章节']);
+$edgeChild = (int)($r['id'] ?? 0);
+check('同题库有效父章节可创建', $st === 200 && $edgeParent > 0 && $edgeChild > 0);
+foreach ([
+    '父章节不存在' => ['subject_id' => $edgeSid, 'parent_id' => -1],
+    '父章节属于其他题库' => ['subject_id' => $sharedId, 'parent_id' => $edgeParent],
+    '父章节是自己' => ['id' => $edgeParent, 'parent_id' => $edgeParent],
+    '父章节是后代' => ['id' => $edgeParent, 'parent_id' => $edgeChild],
+] as $label => $params) {
+    [$st] = $edgeAdmin->call('chapters', 'POST', $params + ['name' => '不应写入']);
+    check($label . '返回 400', $st === 400, "got $st");
+}
+[$st] = $edgeAdmin->call('chapters', 'POST', ['id' => $edgeChild, 'name' => '子章节改名']);
+[, $r] = $edgeAdmin->call('chapters', 'GET', null, ['subject_id' => $edgeSid]);
+$edgeChapters = array_column($r['chapters'] ?? [], null, 'id');
+check('改名未传 parent_id 时保留父章节，拒绝的修改不落库',
+    $st === 200 && (int)($edgeChapters[$edgeChild]['parent_id'] ?? 0) === $edgeParent
+    && ($edgeChapters[$edgeChild]['name'] ?? '') === '子章节改名'
+    && ($edgeChapters[$edgeParent]['name'] ?? '') === '父章节');
+[$st] = $edgeAdmin->call('chapters', 'POST', ['id' => $edgeChild, 'parent_id' => null, 'name' => '移至根章节']);
+[, $r] = $edgeAdmin->call('chapters', 'GET', null, ['subject_id' => $edgeSid]);
+$edgeChapters = array_column($r['chapters'] ?? [], null, 'id');
+check('显式 parent_id=null 可移至根章节', $st === 200
+    && array_key_exists('parent_id', $edgeChapters[$edgeChild] ?? [])
+    && $edgeChapters[$edgeChild]['parent_id'] === null);
+[, $r] = $edgeAdmin->call('questions', 'POST', ['subject_id' => $edgeSid,
+    'type' => 'single', 'content' => '边界测试试题', 'options' => $opts, 'answer' => ['A']]);
+$edgeQ = (int)($r['id'] ?? 0);
+foreach (['questions' => $edgeQ, 'subjects' => $edgeSid] as $action => $id) {
+    [$deleted] = $edgeAdmin->call($action, 'DELETE', null, ['id' => $id]);
+    [$missing] = $edgeAdmin->call($action, 'DELETE', null, ['id' => $id]);
+    check($action . '删除存在项成功、重复删除返回 404', $id > 0 && $deleted === 200 && $missing === 404,
+        "got $deleted/$missing");
+}
+foreach (['logout', 'change_password', 'register'] as $action) {
+    [$st] = $edgeAdmin->call($action);
+    check($action . ' 拒绝 GET 且声明 Allow: POST', $st === 405
+        && in_array('allow: post', array_map('strtolower', $edgeAdmin->lastHeaders), true), "got $st");
+}
+[, $r] = $edgeAdmin->call('me');
+check('拒绝 GET 后保持原登录态', ($r['user']['username'] ?? '') === 'admin1');
+$headerValues = ['x-content-type-options: nosniff', 'x-frame-options: sameorigin',
+    'referrer-policy: strict-origin-when-cross-origin'];
+[$pageStatus] = $edgeAdmin->rawRequest('/');
+$pageHeaders = array_map('strtolower', $edgeAdmin->lastHeaders);
+[$apiStatus] = $edgeAdmin->call('me');
+check('页面和 API 均发送安全响应头', $pageStatus === 200 && $apiStatus === 200
+    && !array_diff($headerValues, $pageHeaders)
+    && !array_diff($headerValues, array_map('strtolower', $edgeAdmin->lastHeaders)));
+
+// 临时库模拟 v6 原地升级，确认重新建表且原账号保留；用一行配额记录验证限流与过期。
+$edgeDb = new PDO('sqlite:' . $tmp . '/data/quizlab.sqlite');
+$edgeDb->exec('DROP TABLE IF EXISTS registration_rate_limits; DELETE FROM schema_migrations WHERE version=7');
+[, $r] = $edgeAdmin->call('me');
+$limitMigrated = (bool)$edgeDb->query("SELECT 1 FROM sqlite_master
+    WHERE type='table' AND name='registration_rate_limits'")->fetchColumn();
+check('v6 原地升级补齐注册限流表并保留账号', $limitMigrated
+    && (bool)$edgeDb->query('SELECT 1 FROM schema_migrations WHERE version=7')->fetchColumn()
+    && ($r['user']['username'] ?? '') === 'admin1');
+if ($limitMigrated) {
+    require_once "$root/app/core/logs.php";
+    $windowStart = time() - 30;
+    $edgeDb->prepare('INSERT INTO registration_rate_limits(ip, window_start, attempts) VALUES(?,?,?)')
+        ->execute(['127.0.0.1', $windowStart, QL_REGISTER_MAX_IP]);
+    $edgeVisitor = new Client($base);
+    $edgeAccount = ['username' => 'rateguard', 'password' => 'rate-pass-1'];
+    [$st, $r] = $edgeVisitor->call('register', 'POST', $edgeAccount);
+    $retry = (int)($r['retry_after'] ?? 0);
+    check('注册额度用满返回 429 + Retry-After 且不写入账号、不续限流窗口', $st === 429
+        && $retry > 0 && $retry <= QL_REGISTER_WINDOW
+        && in_array("retry-after: $retry", array_map('strtolower', $edgeVisitor->lastHeaders), true)
+        && !(bool)$edgeDb->query("SELECT 1 FROM users WHERE username='rateguard'")->fetchColumn()
+        && (int)$edgeDb->query("SELECT window_start FROM registration_rate_limits WHERE ip='127.0.0.1'")->fetchColumn() === $windowStart,
+        "got $st");
+    $edgeDb->exec("UPDATE registration_rate_limits SET window_start=0");
+    [$st, $r] = $edgeVisitor->call('register', 'POST', $edgeAccount);
+    check('注册配额过期后正常恢复', $st === 200 && ($r['user']['username'] ?? '') === 'rateguard', "got $st");
+}
+$edgeDb = null;
 
 // ---------- 汇总 ----------
 echo "\n基线版本 v{$baseVersion}：通过 {$pass}，失败 {$fail}\n";

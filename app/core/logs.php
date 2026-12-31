@@ -98,3 +98,33 @@ function ql_login_retry_after(PDO $pdo, string $username, string $ip): int {
         $retry = max($retry, $fails[count($fails) - QL_LOGIN_FAIL_MAX_IP] + QL_LOGIN_FAIL_WINDOW - time());
     return max(0, $retry);
 }
+
+/** 注册限流：每个 IP 在首次有效注册尝试起 10 分钟内最多 10 次。
+ *  只信 Web 服务器确认的 REMOTE_ADDR；反代由服务器配置可信来源后改写该值。 */
+const QL_REGISTER_WINDOW = 600;
+const QL_REGISTER_MAX_IP = 10;
+function ql_register_retry_after(PDO $pdo): int {
+    $remote=(string)($_SERVER['REMOTE_ADDR'] ?? '');
+    $packed=filter_var($remote,FILTER_VALIDATE_IP) ? inet_pton($remote) : false;
+    if ($packed !== false && strlen($packed) === 16
+        && substr($packed,0,12) === str_repeat("\0",10)."\xff\xff")
+        $packed=substr($packed,12); // IPv4 映射地址与 IPv4 共用配额
+    $ip=$packed === false ? '' : inet_ntop($packed);
+    $now=time();
+    $cutoff=$now-QL_REGISTER_WINDOW;
+    // 单条 SQLite 写入原子地重置过期窗口或增加计数；上限后不写入、不延长窗口。
+    $st=$pdo->prepare("INSERT INTO registration_rate_limits(ip,window_start,attempts) VALUES(?,?,1)
+        ON CONFLICT(ip) DO UPDATE SET
+            window_start=CASE WHEN window_start<=? THEN excluded.window_start ELSE window_start END,
+            attempts=CASE WHEN window_start<=? THEN 1 ELSE attempts+1 END
+        WHERE window_start<=? OR attempts<?");
+    $st->execute([$ip,$now,$cutoff,$cutoff,$cutoff,QL_REGISTER_MAX_IP]);
+    if ($st->rowCount() > 0) {
+        // 只在接受尝试时清除过期配额，不累积长期 IP 记录。
+        $pdo->prepare('DELETE FROM registration_rate_limits WHERE window_start<=?')->execute([$cutoff]);
+        return 0;
+    }
+    $st=$pdo->prepare('SELECT window_start FROM registration_rate_limits WHERE ip=?');
+    $st->execute([$ip]);
+    return max(1,min(QL_REGISTER_WINDOW,(int)$st->fetchColumn()+QL_REGISTER_WINDOW-$now));
+}
