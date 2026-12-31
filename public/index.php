@@ -2,6 +2,10 @@
 // 生产错误输出收口（v1.9.46）：入口第一行无条件关 display_errors、开
 // log_errors，服务器误开时也不向页面输出路径/行号（见 DEPLOYMENT.md）
 ini_set('display_errors', '0'); ini_set('log_errors', '1');
+// 在维护拦截与模块加载前下发，错误和维护响应也使用相同保护。
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: SAMEORIGIN');
+header('Referrer-Policy: strict-origin-when-cross-origin');
 // 更新维护状态（v1.9.4，v1.9.35 强化）：覆盖期间直接出维护页、不加载任何 JS，
 // 避免新旧文件混用；与 api.php 同理内联自包含检查。心跳停滞超过 5 分钟视为
 // 更新中断，触发按持久化状态补完/回滚恢复，校验通过才放行，不直接删标记。

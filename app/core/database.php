@@ -10,9 +10,10 @@ declare(strict_types=1);
  *   v5 后台日志：operation_logs 操作记录 + login_logs 登录日志（保留 180 天）
  *   v6 性能索引（v1.9.37 万级实测后加）：题库科目/状态、学习记录排序（表达式
  *      索引）、登录限流账号+IP/IP 查询；只加索引不动数据
+ *   v7 注册限流：独立 IP 配额表及过期索引，不修改既有业务数据
  * v1.9.3 前只记录 v1/v2 两行，v3/v4 靠列/索引存在性判断；现在四行都记，
  * 老库升级时自动补记缺失行（结构已就绪则只补记、不动数据）。 */
-const QL_SCHEMA_VERSION = 6;
+const QL_SCHEMA_VERSION = 7;
 
 function db(): PDO {
     static $pdo = null;
@@ -63,6 +64,9 @@ SQL);
             'v4' => !in_array(4, $versions, true),
             'v5' => !in_array(5, $versions, true),
             'v6' => !in_array(6, $versions, true),
+            'v7' => !in_array(7, $versions, true) || (int)$pdo->query("SELECT COUNT(*) FROM sqlite_master
+                WHERE (type='table' AND name='registration_rate_limits')
+                   OR (type='index' AND name='idx_registration_rate_limits_window')")->fetchColumn() < 2,
             // v6 索引缺失也算待迁移（防只记了版本行、索引没建成的半成品状态）
             'v6_indexes' => (int)$pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type='index'
                 AND name IN ('idx_questions_subject_status','idx_attempts_user_recent',
@@ -148,7 +152,13 @@ SQL);
                 $pdo->exec("CREATE INDEX IF NOT EXISTS idx_login_logs_ip
                     ON login_logs(ip, success, created_at)");
             }
-            foreach ([1, 2, 3, 4, 5, 6] as $ver)
+            if ($p['v7']) {
+                $pdo->exec("CREATE TABLE IF NOT EXISTS registration_rate_limits(
+                    ip TEXT PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL)");
+                $pdo->exec("CREATE INDEX IF NOT EXISTS idx_registration_rate_limits_window
+                    ON registration_rate_limits(window_start)");
+            }
+            foreach ([1, 2, 3, 4, 5, 6, 7] as $ver)
                 if ($p['v'.$ver])
                     $pdo->prepare("INSERT OR IGNORE INTO schema_migrations VALUES(?,?)")->execute([$ver, time()]);
         }

@@ -3,7 +3,7 @@
 SQLite 3 + PDO，文件 `data/quizlab.sqlite`（WAL 模式，`data/` 需可写、
 禁止 Web 访问）。连接时开外键约束、WAL、5000ms busy_timeout，自动迁移。
 
-## 表结构（14 张）
+## 表结构
 
 | 表 | 用途 |
 | --- | --- |
@@ -19,6 +19,7 @@ SQLite 3 + PDO，文件 `data/quizlab.sqlite`（WAL 模式，`data/` 需可写�
 | `settings` | 站点设置键值（站点名、注册开关、页脚、公告、多选评分策略等） |
 | `operation_logs` | 管理员操作记录（username、action、detail 对象摘要、ip、created_at；保留 180 天） |
 | `login_logs` | 登录日志（username、success 成功/失败、ip、created_at；保留 180 天） |
+| `registration_rate_limits` | 注册 IP 配额（ip 主键、window_start、attempts；接受尝试时清理过期记录） |
 | `schema_migrations` | 迁移记录（version 主键、applied_at） |
 
 索引：`idx_attempt_questions_attempt_sort`（场次题目排序）、
@@ -28,7 +29,7 @@ SQLite 3 + PDO，文件 `data/quizlab.sqlite`（WAL 模式，`data/` 需可写�
 
 ## 迁移机制（结构版本）
 
-当前结构版本 **v6**（v6 只加性能索引：题库科目/状态、学习记录排序表达式索引、登录限流查询索引），代码常量 `QL_SCHEMA_VERSION`（`app/core/database.php`），
+当前结构版本 **v7**，代码常量 `QL_SCHEMA_VERSION`（`app/core/database.php`），
 与 `app/manifest.json` 的 `schema_version` 对应；更新器用它拦截结构降级。
 
 | 版本 | 内容 |
@@ -38,6 +39,8 @@ SQLite 3 + PDO，文件 `data/quizlab.sqlite`（WAL 模式，`data/` 需可写�
 | v3 | `attempt_questions.save_version`（考试保存防乱序覆盖） |
 | v4 | `attempts.scope_key` 回填 + 同范围进行中场次收敛（只留最近活动一场，其余按已结束保存）+ 唯一索引 |
 | v5 | 新增 `operation_logs` 操作记录与 `login_logs` 登录日志两表及时间索引（老库原地升级不丢数据） |
+| v6 | 新增题库科目/状态、学习记录排序与登录限流查询索引 |
+| v7 | 新增注册限流表和窗口索引，不修改已有业务数据 |
 
 执行方式：`db()` 每次连接调用 `migrate()`，先只读检查待迁移项（版本行
 缺失或后加列/索引缺失都算未完成），全部就绪则直接返回、不取写锁；

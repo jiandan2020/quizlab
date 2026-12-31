@@ -1,5 +1,11 @@
 <?php
 declare(strict_types=1);
+function ql_auth_require_post(): void {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') return;
+    header('Allow: POST');
+    json_out(['error'=>'仅支持 POST'],405);
+}
+
 /** 认证：安装/注册/登录/登出/当前用户/改密码。
  *  原 public/api.php 的 case 分支 verbatim 迁移：action 名、参数、权限、
  *  响应与状态码全部不变。返回 true 表示本模块已处理（正常路径均以 json_out 结束），
@@ -41,11 +47,19 @@ case 'install': {
 }
 
 case 'register': {
+    ql_auth_require_post();
     if (!is_installed()) json_out(['error'=>'系统尚未安装'],400);
     if (setting('registration_open','1')!=='1') json_out(['error'=>'注册已关闭，请联系管理员'],403);
     $name=trim(ql_in_string($b,'username','',true)); $pw=ql_in_string($b,'password','',true);
     if (!valid_username($name)) json_out(['error'=>'用户名 2-32 位，限字母数字下划线中文'],400);
     if (!ql_password_ok($pw)) json_out(['error'=>'密码至少 6 个字符且不超过 72 字节'],400);
+    // 先原子占用配额，再算密码哈希；并发请求也不能超额。
+    $retryAfter=ql_register_retry_after($pdo);
+    if ($retryAfter>0) {
+        header('Retry-After: '.$retryAfter);
+        json_out(['error'=>'注册尝试过于频繁，请 '.ceil($retryAfter/60).' 分钟后再试',
+            'retry_after'=>$retryAfter],429);
+    }
     $st=$pdo->prepare("SELECT id FROM users WHERE username=?"); $st->execute([$name]);
     if ($st->fetch()) json_out(['error'=>'用户名已被占用'],400);
     try {
@@ -92,6 +106,7 @@ case 'login': {
 }
 
 case 'logout': {
+    ql_auth_require_post();
     $_SESSION=[];
     if (ini_get('session.use_cookies')) {
         $cp=session_get_cookie_params();
@@ -122,6 +137,7 @@ case 'me': {
 }
 
 case 'change_password': {
+    ql_auth_require_post();
     $u=require_user();
     $st=$pdo->prepare("SELECT * FROM users WHERE id=?"); $st->execute([$u['id']]); $row=$st->fetch();
     $oldPw=ql_in_string($b,'old','',true); $newPw=ql_in_string($b,'new','',true);

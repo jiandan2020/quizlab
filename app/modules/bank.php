@@ -1,5 +1,22 @@
 <?php
 declare(strict_types=1);
+/** 检查整条父链，拦截跨题库、断链、自引用及间接成环。调用方持有写锁。 */
+function ql_chapter_parent_error(PDO $pdo, int $subjectId, ?int $parentId, int $chapterId): ?string {
+    if ($parentId === null) return null;
+    $walk = $pdo->prepare("SELECT subject_id,parent_id FROM chapters WHERE id=?");
+    $seen = [];
+    while ($parentId !== null) {
+        if ($parentId === $chapterId || isset($seen[$parentId])) return '父章节关系不能形成循环';
+        $seen[$parentId] = true;
+        $walk->execute([$parentId]);
+        $row = $walk->fetch();
+        if (!$row) return '父章节不存在';
+        if ((int)$row['subject_id'] !== $subjectId) return '父章节不属于该科目';
+        $parentId = $row['parent_id'] === null ? null : (int)$row['parent_id'];
+    }
+    return null;
+}
+
 /** 题库：科目/章节/题目/批量/搜索。
  *  原 public/api.php 的 case 分支 verbatim 迁移：action 名、参数、权限、
  *  响应与状态码全部不变。返回 true 表示本模块已处理（正常路径均以 json_out 结束），
@@ -13,12 +30,21 @@ case 'subjects': {
         // 类型校验（v1.9.46）：name/description 只认 string，id 整数，is_shared 布尔/0/1
         $shared=ql_in_bool($b,'is_shared',true)?1:0;
         $subId=ql_in_int($b,'id'); $subName=trim(ql_in_string($b,'name','',true));
+        if ($subName === '') json_out(['error'=>'请输入题库名称'],400);
         $subDesc=ql_in_string($b,'description');
-        if ($subId) $pdo->prepare("UPDATE subjects SET name=?,description=?,is_shared=? WHERE id=?")->execute([$subName,$subDesc,$shared,$subId]);
-        else $pdo->prepare("INSERT INTO subjects(name,description,is_shared,created_at) VALUES(?,?,?,?)")->execute([$subName,$subDesc,$shared,time()]);
+        if ($subId) {
+            $upd=$pdo->prepare("UPDATE subjects SET name=?,description=?,is_shared=? WHERE id=?");
+            $upd->execute([$subName,$subDesc,$shared,$subId]);
+            if (!$upd->rowCount()) json_out(['error'=>'题库不存在'],404);
+        } else $pdo->prepare("INSERT INTO subjects(name,description,is_shared,created_at) VALUES(?,?,?,?)")->execute([$subName,$subDesc,$shared,time()]);
         json_out(['ok'=>true,'id'=>$subId ?: (int)$pdo->lastInsertId()]);
     }
-    if ($_SERVER['REQUEST_METHOD']==='DELETE') { require_admin(); $pdo->prepare("DELETE FROM subjects WHERE id=?")->execute([ql_in_int($_GET,'id')]); json_out(['ok'=>true]); }
+    if ($_SERVER['REQUEST_METHOD']==='DELETE') { require_admin();
+        $del=$pdo->prepare("DELETE FROM subjects WHERE id=?");
+        $del->execute([ql_in_int($_GET,'id')]);
+        if (!$del->rowCount()) json_out(['error'=>'题库不存在'],404);
+        json_out(['ok'=>true]);
+    }
     $st=$pdo->prepare("SELECT s.*,
         (SELECT COUNT(*) FROM questions q WHERE q.subject_id=s.id AND q.status=1) qcount,
         (SELECT COUNT(*) FROM question_progress p JOIN questions q ON q.id=p.question_id WHERE p.user_id=? AND q.subject_id=s.id AND p.attempts>0) done_count,
@@ -36,18 +62,44 @@ case 'chapters': {
     if ($_SERVER['REQUEST_METHOD']==='POST') { require_admin();
         $name=trim(ql_in_string($b,'name','',true)); if($name==='')json_out(['error'=>'请输入章节名称'],400);
         $chapId=ql_in_int($b,'id'); $chapSid=ql_in_int($b,'subject_id');
-        $parentIn=array_key_exists('parent_id',$b)?(ql_in_int($b,'parent_id') ?: null):null;
-        if ($chapId) {
-            $st=$pdo->prepare("SELECT subject_id,parent_id FROM chapters WHERE id=?"); $st->execute([$chapId]); $ch=$st->fetch();
-            if(!$ch)json_out(['error'=>'章节不存在'],404);
-            if($chapSid&&$chapSid!==(int)$ch['subject_id'])json_out(['error'=>'章节不属于该科目，不能修改'],400);
-            $parent=array_key_exists('parent_id',$b)?$parentIn:$ch['parent_id'];
-            $pdo->prepare("UPDATE chapters SET name=?,parent_id=? WHERE id=?")->execute([$name,$parent,$chapId]);
-        } else {
-            if($ownErr=validate_subject_chapter($pdo,$chapSid,null))json_out(['error'=>$ownErr],400);
-            $pdo->prepare("INSERT INTO chapters(subject_id,parent_id,name,created_at) VALUES(?,?,?,?)")->execute([$chapSid,$parentIn,$name,time()]);
+        $hasParent=array_key_exists('parent_id',$b);
+        $parent=$hasParent ? (ql_in_int($b,'parent_id') ?: null) : null;
+        // 校验与写入串行化，防止两次并发改动各自合法但合起来成环。
+        $pdo->exec('BEGIN IMMEDIATE');
+        try {
+            $error=null; $status=400;
+            if ($chapId) {
+                $st=$pdo->prepare("SELECT subject_id,parent_id FROM chapters WHERE id=?");
+                $st->execute([$chapId]); $ch=$st->fetch();
+                if (!$ch) { $error='章节不存在'; $status=404; }
+                elseif ($chapSid && $chapSid!==(int)$ch['subject_id']) $error='章节不属于该科目，不能修改';
+                else {
+                    $chapSid=(int)$ch['subject_id'];
+                    // 未提供 parent_id 仅改名，不改动既有层级。
+                    if (!$hasParent) $parent=$ch['parent_id']===null ? null : (int)$ch['parent_id'];
+                }
+            } else {
+                $error=validate_subject_chapter($pdo,$chapSid,null);
+            }
+            if (!$error && (!$chapId || $hasParent))
+                $error=ql_chapter_parent_error($pdo,$chapSid,$parent,$chapId);
+            if ($error) {
+                $pdo->exec('ROLLBACK');
+                json_out(['error'=>$error],$status);
+            }
+            if ($chapId) {
+                $pdo->prepare("UPDATE chapters SET name=?,parent_id=? WHERE id=?")->execute([$name,$parent,$chapId]);
+            } else {
+                $pdo->prepare("INSERT INTO chapters(subject_id,parent_id,name,created_at) VALUES(?,?,?,?)")
+                    ->execute([$chapSid,$parent,$name,time()]);
+            }
+            $id=$chapId ?: (int)$pdo->lastInsertId();
+            $pdo->exec('COMMIT');
+        } catch (Throwable $e) {
+            try { $pdo->exec('ROLLBACK'); } catch (Throwable $ignored) {}
+            throw $e;
         }
-        json_out(['ok'=>true,'id'=>$chapId ?: (int)$pdo->lastInsertId()]);
+        json_out(['ok'=>true,'id'=>$id]);
     }
     if ($_SERVER['REQUEST_METHOD']==='DELETE') { require_admin();
         $cid=ql_in_int($_GET,'id');
@@ -104,7 +156,12 @@ case 'questions': {
             ->execute([$q['subject_id'],$q['chapter_id'],$q['type'],$q['content'],json_encode($q['options'],JSON_UNESCAPED_UNICODE),json_encode($q['answer']),$q['explanation'],$q['difficulty'],$now,$now]);
         json_out(['ok'=>true,'id'=>(int)$pdo->lastInsertId()]);
     }
-    if ($_SERVER['REQUEST_METHOD']==='DELETE') { require_admin(); $pdo->prepare("DELETE FROM questions WHERE id=?")->execute([ql_in_int($_GET,'id')]); json_out(['ok'=>true]); }
+    if ($_SERVER['REQUEST_METHOD']==='DELETE') { require_admin();
+        $del=$pdo->prepare("DELETE FROM questions WHERE id=?");
+        $del->execute([ql_in_int($_GET,'id')]);
+        if (!$del->rowCount()) json_out(['error'=>'试题不存在'],404);
+        json_out(['ok'=>true]);
+    }
     $where=[];$args=[];
     if($u['role']!=='admin')$where[]='s.is_shared=1';
     $fSid=ql_in_int($_GET,'subject_id'); $fCid=ql_in_int($_GET,'chapter_id');

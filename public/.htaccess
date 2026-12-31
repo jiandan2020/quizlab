@@ -6,6 +6,13 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [L,QSA]
 # 带 ?v=版本号 的静态资源可长缓存；版本一变 URL 就变，浏览器自动取新文件
 <IfModule mod_headers.c>
+  # 移除 onsuccess 表的同名头，再覆盖 always 表，防止与 PHP 响应重复。
+  Header onsuccess unset X-Content-Type-Options
+  Header always set X-Content-Type-Options "nosniff"
+  Header onsuccess unset X-Frame-Options
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header onsuccess unset Referrer-Policy
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
   <FilesMatch "\.(js|css)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
