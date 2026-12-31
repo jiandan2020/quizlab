@@ -14,7 +14,7 @@ case 'install': {
     $siteName=trim(ql_in_string($b,'site_name','',true))?:'QuizLab';
     $regOpen=ql_in_bool($b,'registration_open');
     if (!valid_username($name)) json_out(['error'=>'用户名 2-32 位，限字母数字下划线中文'],400);
-    if (!ql_password_ok($pw)) json_out(['error'=>'密码需为 6–128 个字符'],400);
+    if (!ql_password_ok($pw)) json_out(['error'=>'密码至少 6 个字符且不超过 72 字节'],400);
     $hash=password_hash($pw,PASSWORD_DEFAULT); // 哈希在取锁前算，不占写锁
     // 原子初始化：BEGIN IMMEDIATE 串行化并发安装，锁内复查已安装，
     // 管理员账号与站点设置同一事务落库，失败不留半成品
@@ -45,7 +45,7 @@ case 'register': {
     if (setting('registration_open','1')!=='1') json_out(['error'=>'注册已关闭，请联系管理员'],403);
     $name=trim(ql_in_string($b,'username','',true)); $pw=ql_in_string($b,'password','',true);
     if (!valid_username($name)) json_out(['error'=>'用户名 2-32 位，限字母数字下划线中文'],400);
-    if (!ql_password_ok($pw)) json_out(['error'=>'密码需为 6–128 个字符'],400);
+    if (!ql_password_ok($pw)) json_out(['error'=>'密码至少 6 个字符且不超过 72 字节'],400);
     $st=$pdo->prepare("SELECT id FROM users WHERE username=?"); $st->execute([$name]);
     if ($st->fetch()) json_out(['error'=>'用户名已被占用'],400);
     try {
@@ -105,7 +105,7 @@ case 'me': {
     if (!empty($_SESSION['user'])) {
         $st=$pdo->prepare("SELECT id,username,role,status FROM users WHERE id=?");
         $st->execute([$_SESSION['user']['id']]); $r=$st->fetch();
-        if ($r && (int)$r['status']) $user=['id'=>(int)$r['id'],'username'=>$r['username'],'role'=>$r['role']];
+        if ($r && (int)$r['status'] && ql_session_password_current((int)$r['id'])) $user=['id'=>(int)$r['id'],'username'=>$r['username'],'role'=>$r['role']];
         else $_SESSION=[];
         if ($user) $_SESSION['user']=$user;
     }
@@ -126,7 +126,7 @@ case 'change_password': {
     $st=$pdo->prepare("SELECT * FROM users WHERE id=?"); $st->execute([$u['id']]); $row=$st->fetch();
     $oldPw=ql_in_string($b,'old','',true); $newPw=ql_in_string($b,'new','',true);
     if (!password_verify($oldPw,$row['password_hash'])) json_out(['error'=>'原密码错误'],400);
-    if (!ql_password_ok($newPw)) json_out(['error'=>'新密码需为 6–128 个字符'],400);
+    if (!ql_password_ok($newPw)) json_out(['error'=>'新密码至少 6 个字符且不超过 72 字节'],400);
     $pdo->prepare("UPDATE users SET password_hash=? WHERE id=?")->execute([password_hash($newPw,PASSWORD_DEFAULT),$u['id']]);
     // 改密后重生 Session ID 并同步 CSRF（v1.9.37）；密码版本轮换使其他会话失效，
     // 当前会话同步新标记继续有效（明确策略：不保留其他设备登录态）

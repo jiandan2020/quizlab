@@ -15,7 +15,7 @@ case 'users': {
         $roleIn=ql_in_string($b,'role','',true);
         $role=in_array($roleIn,['admin','user'],true)?$roleIn:'user';
         if (!valid_username($name)) json_out(['error'=>'用户名 2-32 位，限字母数字下划线中文'],400);
-        if (!ql_password_ok($pw)) json_out(['error'=>'密码需为 6–128 个字符'],400);
+        if (!ql_password_ok($pw)) json_out(['error'=>'密码至少 6 个字符且不超过 72 字节'],400);
         $st=$pdo->prepare("SELECT id FROM users WHERE username=?"); $st->execute([$name]);
         if ($st->fetch()) json_out(['error'=>'用户名已被占用'],400);
         $pdo->prepare("INSERT INTO users(username,password_hash,role,status,created_at) VALUES(?,?,?,?,?)")
@@ -63,7 +63,7 @@ case 'users_update': {
     $newPw=ql_in_string($b,'new_password','',true);
     $roleIn=ql_in_string($b,'role','',true);
     $statusIn=array_key_exists('status',$b)&&$b['status']!==null?(ql_in_bool($b,'status')?1:0):null;
-    if ($newPw!=='' && !ql_password_ok($newPw)) json_out(['error'=>'新密码需为 6–128 个字符'],400);
+    if ($newPw!=='' && !ql_password_ok($newPw)) json_out(['error'=>'新密码至少 6 个字符且不超过 72 字节'],400);
     $newHash=$newPw!==''?password_hash($newPw,PASSWORD_DEFAULT):null;
     // 目标现状与最后一个管理员的检查都在写事务内复查：并发降级/禁用串行化，不会降到无人管理
     $pdo->exec('BEGIN IMMEDIATE');

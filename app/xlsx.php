@@ -318,7 +318,7 @@ function csv_rows(string $data): array {
     $data = preg_replace('/^\xEF\xBB\xBF/', '', $data);
     $fh = fopen('php://temp', 'r+'); fwrite($fh, $data); rewind($fh);
     $rows = [];
-    while (($r = fgetcsv($fh)) !== false) {
+    while (($r = fgetcsv($fh, escape: '\\')) !== false) {
         $r = array_map(fn($v) => csv_unescape_cell(trim((string)$v)), $r);
         if (implode('', $r) !== '') $rows[] = $r;
     }
@@ -328,7 +328,7 @@ function csv_rows(string $data): array {
 function csv_build(array $rows): string {
     $fh = fopen('php://temp', 'r+');
     fwrite($fh, "\xEF\xBB\xBF"); // BOM，Excel 打开中文不乱码
-    foreach ($rows as $r) fputcsv($fh, array_map('csv_escape_cell', $r));
+    foreach ($rows as $r) fputcsv($fh, array_map('csv_escape_cell', $r), escape: '\\');
     rewind($fh); $out = stream_get_contents($fh); fclose($fh);
     return $out;
 }

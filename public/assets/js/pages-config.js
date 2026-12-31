@@ -151,7 +151,7 @@ const QL_TPL_CONFIG = `  <div v-if="configSheet" class="cfg-mask" @click.self="c
               <span v-if="configStarting" v-html="btnSpin"></span>{{ configStarting ? '加载中…' : (configResume ? '继续练习 ' + (configResume.answered_count || 0) + '/' + configResume.total_count : '开始练习') }}
             </button>
           </div>
-          <button v-if="configResume" type="button" class="cfg-restart" :disabled="configStarting" @click="startConfigured(true)">重新开始</button>
+          <button v-if="configResume" type="button" class="cfg-restart" :disabled="configStarting || configPreview.loading || !!configPreview.error || !configPreview.practice" @click="startConfigured(true)">重新开始</button>
         </template>
         <div v-else class="cfg-foot-row">
           <button type="button" class="cfg-cancel cfg-cancel-exam" :disabled="configStarting" @click="closeConfig">取消</button>

@@ -94,6 +94,24 @@ function attempt_question_withdrawn(int $questionId): bool {
  *  答案/解析与科目章节名，只保留作答/判分/得分（历史成绩不删、快照不删，
  *  重新共享后自动恢复可见）；答案解析仅在已交卷、练习背题、或该题已判分
  *  时下发，未交卷考试无论配置写什么都不下发。 */
+/** 判分所需的历史快照必须包含有效题型、题干、选项与答案。绝不把缺失答案当 [] 判对。 */
+function attempt_snapshot_gradable(mixed $snap): bool {
+    if (!is_array($snap) || !in_array($snap['type'] ?? null, ['single','multiple','boolean'], true)
+        || !is_string($snap['content'] ?? null) || trim($snap['content']) === ''
+        || !is_array($snap['options'] ?? null) || !array_is_list($snap['options']) || count($snap['options']) < 2
+        || !is_array($snap['answer'] ?? null) || !array_is_list($snap['answer']) || !$snap['answer']) return false;
+    $ids = [];
+    foreach ($snap['options'] as $o) {
+        if (!is_array($o) || !is_string($o['id'] ?? null) || $o['id'] === ''
+            || !is_string($o['text'] ?? null) || trim($o['text']) === '' || in_array($o['id'], $ids, true)) return false;
+        $ids[] = $o['id'];
+    }
+    foreach ($snap['answer'] as $answer)
+        if (!is_string($answer) || !in_array($answer, $ids, true)) return false;
+    if (count(array_unique($snap['answer'])) !== count($snap['answer'])) return false;
+    return $snap['type'] === 'multiple' ? count($snap['answer']) >= 2 : count($snap['answer']) === 1;
+}
+
 function attempt_item(array $a, array $r, mixed $snap, bool $withdrawn): array {
     // 快照缺字段/坏 JSON 容错（v1.9.66）：旧场次快照可能缺 type/content/options/
     // answer/explanation 甚至整体解不出（空串），此前直接取字段触发 Warning、
@@ -103,7 +121,7 @@ function attempt_item(array $a, array $r, mixed $snap, bool $withdrawn): array {
     $type = in_array($snap['type'] ?? '', ['single','multiple','boolean'], true) ? $snap['type'] : 'single';
     $options = [];
     foreach ((array)($snap['options'] ?? []) as $o)
-        if (is_array($o) && isset($o['id'])) $options[] = ['id'=>(string)$o['id'],'text'=>(string)($o['text'] ?? '')];
+        if (is_array($o) && is_string($o['id'] ?? null) && is_string($o['text'] ?? null)) $options[] = ['id'=>$o['id'],'text'=>$o['text']];
     $selected = json_decode((string)($r['selected'] ?? '[]'), true);
     $item=['id'=>(int)($r['id'] ?? 0),'question_id'=>(int)($r['question_id'] ?? 0),'type'=>$type,
         'content'=>is_string($snap['content'] ?? null) && $snap['content'] !== '' ? $snap['content'] : '（本题内容缺失）',
@@ -122,6 +140,13 @@ function attempt_item(array $a, array $r, mixed $snap, bool $withdrawn): array {
     $reveal = ($a['status'] ?? '') === 'submitted'
         || practice_attempt_memorize($a)
         || ($r['is_correct'] ?? null) !== null;
+    if (!attempt_snapshot_gradable($snap)) {
+        $item['invalid_snapshot'] = true;
+        $item['options'] = [];
+        if ($item['content'] !== '（本题内容缺失）') $item['content'] = '（本题信息损坏，无法作答）';
+        if ($reveal) { $item['answer'] = []; $item['explanation'] = '本题快照损坏，无法正常显示；已结算成绩以历史记录为准。'; }
+        return $item;
+    }
     if ($reveal) { $item['answer']=is_array($snap['answer'] ?? null) ? array_values($snap['answer']) : [];
         $item['explanation']=is_string($snap['explanation'] ?? null) ? $snap['explanation'] : ''; }
     return $item;
@@ -223,6 +248,12 @@ function submit_exam(array $a): void {
         $st=$pdo->prepare("SELECT * FROM attempt_questions WHERE attempt_id=?");$st->execute([$a['id']]);
         foreach($st->fetchAll() as $r){
             $snap=json_decode($r['snapshot'],true);
+            // 损坏题只影响本题：原快照和选择保留，按零分结算且不写作答时间/累计进度。
+            // 已交卷场次在事务入口提前返回，不重算历史成绩（v1.9.67）。
+            if (!attempt_snapshot_gradable($snap)) {
+                $pdo->prepare("UPDATE attempt_questions SET is_correct=0,score=0,answered_at=NULL WHERE id=?")->execute([$r['id']]);
+                continue;
+            }
             $selected=json_decode($r['selected'],true)?:[];
             [$correct,$ratio]=grade($snap['answer'],$selected,$snap['type'],$strategy,$fixedScore);
             $score=$ratio*(float)$r['max_score'];

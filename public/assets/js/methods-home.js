@@ -20,7 +20,7 @@ const QL_METHODS_HOME = {
         : attempt.questions.map(q => q && q.fav ? 'f' : '.');
       this.cardFilter = 'all'; this.quizDir = 1;
       this.quiz = { attempt, idx: Math.max(0, Math.min(attempt.total_count - 1, idx)), kind, chunked, states, favStates,
-        loadingChunks: 0, chunkError: null, submittingExam: false, finishing: false, submitting: false, savePending: 0, saveFailed: 0, saveConflict: 0, practiceFailed: 0, saveState: '' };
+        loadingChunks: 0, chunkErrors: {}, submittingExam: false, finishing: false, submitting: false, savePending: 0, saveFailed: 0, saveConflict: 0, practiceFailed: 0, saveState: '' };
       const rt = runtimeOf(this.quiz);
       rt.owner = this.user ? (this.user.id || this.user.username) : 'guest'; // 待保存键归属开考时捕获（v1.9.39）
       // 服务器已确认版本从下发数据续起；本地版本与之分开维护，恢复冲突记录也能重试
@@ -291,6 +291,7 @@ const QL_METHODS_HOME = {
     checkConfigResume() { this.refreshPracticePreview(); },
     async startConfigured(forceNew = false) {
       if (this.configStarting || !this.configSheet) return;
+      if (this.configSheet.kind === 'practice' && (this.configPreview.loading || this.configPreview.error || !this.configPreview.practice)) return;
       this.configStarting = true;
       try {
         if (this.configSheet.kind === 'exam') await this.startExam();

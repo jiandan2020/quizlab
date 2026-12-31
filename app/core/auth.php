@@ -10,12 +10,17 @@ function require_user(): array {
     if (!$u || !(int)$u['status']) { $_SESSION = []; json_unauthenticated('账号不存在或已被禁用'); }
     // 改密失效其他会话（v1.9.37）：密码版本标记存 settings，改密/重置时轮换；
     // 旧会话标记对不上即失效，当前会话在改密时同步新标记不受影响
-    $pwToken = setting('pw_token_' . (int)$u['id']);
-    if ($pwToken !== '' && !hash_equals($pwToken, (string)($_SESSION['pw_token'] ?? ''))) {
+    if (!ql_session_password_current((int)$u['id'])) {
         $_SESSION = []; json_unauthenticated('密码已修改，请重新登录');
     }
     $_SESSION['user'] = ['id'=>(int)$u['id'],'username'=>$u['username'],'role'=>$u['role']];
     return $_SESSION['user'];
+}
+
+/** me 与受保护接口共用同一密码版本校验 */
+function ql_session_password_current(int $uid): bool {
+    $token = setting('pw_token_' . $uid);
+    return $token === '' || hash_equals($token, (string)($_SESSION['pw_token'] ?? ''));
 }
 
 /** 登录/注册/安装成功后绑定当前密码版本标记到会话 */
@@ -44,7 +49,8 @@ function ql_password_length(string $pw): int {
 }
 function ql_password_ok(string $pw): bool {
     $n = ql_password_length($pw);
-    return $n >= 6 && $n <= 128;
+    // 新密码不得超过 bcrypt 72 字节；既有哈希与 password_verify 登录不变
+    return $n >= 6 && strlen($pw) <= 72 && !str_contains($pw, "\0");
 }
 
 /** LIKE 字面匹配转义（v1.9.37 统一函数）：% _ \ 按字面查，

@@ -43,10 +43,11 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
       </div>
       <div v-if="quiz.submittingExam && quiz.saveState==='saving'" class="feedback ql-inline-loading"><span v-html="spin"></span>保存中…</div>
       <div v-else-if="quiz.submittingExam" class="feedback ql-inline-loading"><span v-html="spin"></span>交卷中，请勿重复操作</div>
-      <div v-if="!curQ && quiz.chunkError" class="feedback bad" role="alert">试题加载失败，请检查网络后重试。<button type="button" @click="ensureChunk(quiz.idx)">重试</button></div>
+      <div v-if="!curQ && currentChunkError" class="feedback bad" role="alert">试题加载失败，请检查网络后重试。<button type="button" @click="ensureChunk(quiz.idx)">重试</button></div>
       <div v-else-if="quizLoading || !curQ" class="q-content muted ql-inline-loading"><span v-html="spin"></span>加载中…</div>
       <div v-else class="q-anim" :key="quiz.attempt.id + '-' + quiz.idx" :class="quizDir >= 0 ? 'q-dir-next' : 'q-dir-prev'">
       <div class="q-content">{{ curQ.content }}</div>
+      <div v-if="curQ.invalid_snapshot" class="feedback bad" role="alert">本题信息损坏，无法作答，请跳过。<span v-if="quiz.kind==='exam'">交卷时本题按零分结算，不计入累计练习与错题。</span></div>
       <button v-for="(o,i) in curQ.options" :key="o.id" :class="optClass(curQ,o)" :disabled="quiz.submittingExam || quiz.finishing || curQ._grading" :aria-busy="curQ._grading ? 'true' : undefined" :aria-pressed="curQ.selected.includes(o.id)" @click="pick(o.id)">
         <span class="opt-mark" :class="{square: curQ.type==='multiple'}" aria-hidden="true"></span><span class="letter">{{ curQ.type==='boolean' ? '' : String.fromCharCode(65+i)+'.' }}</span><span class="opt-text">{{ o.text }}</span>
         <span v-if="optTag(curQ,o)" class="opt-tag" :class="{missed: optTag(curQ,o)==='漏选'}">{{ optTag(curQ,o) }}</span>

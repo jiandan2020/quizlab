@@ -116,7 +116,8 @@ const QL_ROOT = {
     reportDuration() { if (!this.report||!this.report.submitted_at) return '—'; const s=Math.max(0,this.report.submitted_at-this.report.started_at); return Math.floor(s/60)+' 分 '+String(s%60).padStart(2,'0')+' 秒'; },
     pageKey() { return this.quiz ? 'quiz-' + this.quiz.attempt.id : this.report ? 'report' : (this.adminArea ? 'admin-' : '') + this.view + (this.view === 'bank' ? '-' + this.bank.view + '-' + (this.bank.currentId || '') : this.view === 'admin' ? '-' + this.adminSection : ''); },
     // 加载状态绑定当前场次：旧场次分块响应被丢弃后不会让新场次永久“加载中”
-    quizLoading() { return !!(this.quiz && this.quiz.loadingChunks > 0); },
+    quizLoading() { return !!(this.quiz && !this.quiz.attempt.questions[this.quiz.idx] && this.quiz.loadingChunks > 0); },
+    currentChunkError() { return this.quiz?.chunkErrors?.[Math.floor(this.quiz.idx / 50) * 50] || null; },
     examSaveFailed() { return this.quiz ? (this.quiz.saveFailed || 0) : 0; },
     // 个人选项乱序偏好：未设置（null）时跟站点设置，设置后以个人为准
     effectiveShuffle() {

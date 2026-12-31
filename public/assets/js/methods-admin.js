@@ -130,9 +130,9 @@ const QL_METHODS_ADMIN = {
       } catch (e) { this.toast(e.message); }
     },
     async resetUserPw(u) {
-      const pw = await this.askPrompt({ title: '重置密码', label: '为 ' + u.username + ' 输入新密码（至少 6 位）',
+      const pw = await this.askPrompt({ title: '重置密码', label: '为 ' + u.username + ' 输入新密码（至少 6 个字符，最多 72 字节）',
         placeholder: '输入新密码', inputType: 'password',
-        validate: v => [...v].length >= 6 ? '' : '密码至少 6 位' });
+        validate: v => [...v].length < 6 ? '密码至少 6 位' : new TextEncoder().encode(v).length > 72 ? '密码不得超过 72 字节' : '' });
       if (!pw) return;
       try {
         await this.api('users_update', 'POST', { id: u.id, role: u.role, status: +u.status, new_password: pw });
@@ -154,35 +154,39 @@ const QL_METHODS_ADMIN = {
       updFileRaw = null; this.upd.file = null; this.upd.result = null; this.upd.error = '';
       document.querySelectorAll('.upd-file-input').forEach(el => { el.value = ''; });
     },
-    async applyUpdate(csrfRetried = false) {
+    async applyUpdate(csrfRetried = false, confirmedFile = null, confirmedUserId = null, csrfToken = null) {
       csrfRetried = csrfRetried === true; // 模板误传事件对象时不跳过确认（v1.9.44 截图验收发现）
-      const f = updFileRaw;
-      if (!f || this.upd.phase) return;
+      const f = csrfRetried ? confirmedFile : updFileRaw;
+      const owner = csrfRetried ? confirmedUserId : this.csrfUserId();
+      if (!f || updFileRaw !== f || this.upd.phase || (csrfRetried && !csrfToken)) return;
       if (!csrfRetried && !(await this.askConfirm('用「' + f.name + '」（' + this.fmtSize(f.size) + '）更新系统？\n请确认更新包来自可信来源、文件名与目标版本无误（更新包未做签名验证，服务端会校验包内文件哈希）。\n更新前会自动备份当前代码，数据库不动；失败自动回滚，更新期间站点短暂维护。',
         { title: '系统更新', okText: '确定更新' }))) return;
-      if (updFileRaw !== f || this.upd.phase) return; // 确认期间文件被移除/已在更新，不重复上传
+      if (updFileRaw !== f || this.upd.phase || this.csrfUserId() !== owner) return; // 文件/登录态变化不发送
       const fd = new FormData(); fd.append('file', f);
       const xhr = new XMLHttpRequest();
       this.upd.phase = 'uploading'; this.upd.progress = 0; this.upd.result = null; this.upd.error = '';
       xhr.open('POST', (window.QL_BASE || '/') + 'api.php?action=update_package');
-      if (window.QL_CSRF) xhr.setRequestHeader('X-CSRF-Token', window.QL_CSRF); // CSRF（v1.9.35）
+      if (csrfToken !== null) xhr.setRequestHeader('X-CSRF-Token', csrfToken);
+      else if (window.QL_CSRF) xhr.setRequestHeader('X-CSRF-Token', window.QL_CSRF); // CSRF（v1.9.35）
       xhr.timeout = 120000;
       xhr.upload.onprogress = e => {
         if (e.lengthComputable) this.upd.progress = Math.round(e.loaded / e.total * 100);
         if (this.upd.progress >= 100) this.upd.phase = 'installing';
       };
-      xhr.onload = () => {
+      xhr.onload = async () => {
         this.upd.phase = '';
         let d = null; try { d = JSON.parse(xhr.responseText); } catch (e) {}
-        if (d && d.csrf_token) window.QL_CSRF = d.csrf_token;
         if (xhr.status === 403 && d && d.csrf && !csrfRetried) {
-          // Token 轮换后旧值被拒（更新未执行）：刷新 Token 后重试一次
-          this.upd.phase = '';
-          fetch((window.QL_BASE || '/') + 'api.php?action=me')
-            .then(r => r.json()).then(md => { if (md && md.csrf_token) window.QL_CSRF = md.csrf_token; })
-            .catch(() => {}).finally(() => this.applyUpdate(true));
+          // 重新校验同一账号，只重试用户已确认的原文件；换包或已启动新上传不重试
+          try {
+            const token = await this.refreshCsrfForUser(owner);
+            if (updFileRaw === f && !this.upd.phase) await this.applyUpdate(true, f, owner, token);
+          } catch (e) {
+            if (updFileRaw === f && !this.upd.phase) { this.upd.error = e.message; this.toast(e.message); }
+          }
           return;
         }
+        if (d && d.csrf_token) window.QL_CSRF = d.csrf_token;
         if (xhr.status >= 200 && xhr.status < 300 && d && d.ok) {
           this.upd.result = d; this.settings.version = d.to_version;
           this.toast('更新成功，请刷新页面', 'success');

@@ -12,7 +12,7 @@ const QL_TPL_AUTH = `
           <label for="installSiteName">站点名称</label><input id="installSiteName" class="auth-site-input" v-model="auth.site_name" placeholder="QuizLab">
           <label for="installUsername"><span class="req">*</span>管理员用户名（2-32 位，限字母/数字/下划线/中文）</label>
           <div class="affix"><span class="affix-ic" v-html="icon('user')"></span><input id="installUsername" v-model="auth.username" autocomplete="username" placeholder="请输入用户名"></div>
-          <label for="installPassword"><span class="req">*</span>管理员密码（至少 6 位）</label>
+          <label for="installPassword"><span class="req">*</span>管理员密码（至少 6 个字符，最多 72 字节）</label>
           <div class="affix"><span class="affix-ic" v-html="icon('lock')"></span><input id="installPassword" v-model="auth.password" :type="showPw ? 'text' : 'password'" autocomplete="new-password" placeholder="请输入密码"><button type="button" class="affix-btn" :aria-label="showPw ? '隐藏密码' : '显示密码'" :aria-pressed="showPw" @click="showPw=!showPw" v-html="icon(showPw ? 'eyeoff' : 'eye')"></button></div>
           <label for="installPassword2"><span class="req">*</span>确认密码</label>
           <div class="affix"><span class="affix-ic" v-html="icon('lock')"></span><input id="installPassword2" v-model="auth.password2" :type="showPw2 ? 'text' : 'password'" autocomplete="new-password" placeholder="请再次输入密码" @keydown.enter="doInstall"><button type="button" class="affix-btn" :aria-label="showPw2 ? '隐藏确认密码' : '显示确认密码'" :aria-pressed="showPw2" @click="showPw2=!showPw2" v-html="icon(showPw2 ? 'eyeoff' : 'eye')"></button></div>
@@ -40,7 +40,7 @@ const QL_TPL_AUTH = `
         <div class="auth-form"><div class="auth-mobile-welcome" aria-hidden="true"><div class="auth-mobile-welcome-hi">欢迎注册</div><div class="auth-mobile-welcome-site">{{ site.site_name || 'QuizLab' }}</div></div><h2>注册账号</h2>
           <label for="registerUsername"><span class="req">*</span>用户名（2-32 位，限字母/数字/下划线/中文）</label>
           <div class="affix"><span class="affix-ic" v-html="icon('user')"></span><input id="registerUsername" v-model="auth.username" autocomplete="username" placeholder="请输入用户名"></div>
-          <label for="registerPassword"><span class="req">*</span>密码（至少 6 位）</label>
+          <label for="registerPassword"><span class="req">*</span>密码（至少 6 个字符，最多 72 字节）</label>
           <div class="affix"><span class="affix-ic" v-html="icon('lock')"></span><input id="registerPassword" v-model="auth.password" :type="showPw ? 'text' : 'password'" autocomplete="new-password" placeholder="请输入密码"><button type="button" class="affix-btn" :aria-label="showPw ? '隐藏密码' : '显示密码'" :aria-pressed="showPw" @click="showPw=!showPw" v-html="icon(showPw ? 'eyeoff' : 'eye')"></button></div>
           <label for="registerPassword2"><span class="req">*</span>确认密码</label>
           <div class="affix"><span class="affix-ic" v-html="icon('lock')"></span><input id="registerPassword2" v-model="auth.password2" :type="showPw2 ? 'text' : 'password'" autocomplete="new-password" placeholder="请再次输入密码" @keydown.enter="doRegister"><button type="button" class="affix-btn" :aria-label="showPw2 ? '隐藏确认密码' : '显示确认密码'" :aria-pressed="showPw2" @click="showPw2=!showPw2" v-html="icon(showPw2 ? 'eyeoff' : 'eye')"></button></div>

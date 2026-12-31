@@ -169,7 +169,7 @@ check('/admin/bank 刷新路由解析为题库列表（v1.9.40）',
     str_contains((string)@file_get_contents("$root/public/assets/js/methods-core.js"),
         "if (seg[1] === 'bank' && !seg[2]) return { view: 'bank', admin: true, query };"));
 check('分块加载失败重试入口（chunkError 状态+重试按钮，v1.9.40）',
-    str_contains($methodsPractice, 'quiz.chunkError = { offset, idx, message: lastError.message }')
+    str_contains($methodsPractice, 'errors[offset] = { offset, idx, message: lastError.message }')
     && str_contains($pagesQuiz, '试题加载失败，请检查网络后重试')
     && str_contains($pagesQuiz, '@click="ensureChunk(quiz.idx)">重试</button>'));
 check('学习记录续考统一 pending 上报与超时提示（v1.9.40）',
@@ -1626,10 +1626,10 @@ check('通用弹窗组件（askConfirm/askPrompt/连点去重/排队/校验不�
 check('重置密码弹窗带显隐与长度校验、系统更新站内确认（v1.9.44）',
     str_contains($delAdmin, "askPrompt({ title: '重置密码'")
     && str_contains($delAdmin, "inputType: 'password'")
-    && str_contains($delAdmin, "validate: v => [...v].length >= 6")
+    && str_contains($delAdmin, "validate: v => [...v].length < 6")
     && str_contains($pagesConfig44, 'ql-dialog-eye')
     && str_contains($delAdmin, "askConfirm('用「' + f.name")
-    && str_contains($delAdmin, '确认期间文件被移除/已在更新，不重复上传')
+    && str_contains($delAdmin, '文件/登录态变化不发送')
     && str_contains($pagesAdmin43, '@click="applyUpdate()"')
     && str_contains($delAdmin, 'csrfRetried = csrfRetried === true'));
 check('其余 confirm 全迁移且异步收尾（未保存/交卷/删除/导入，v1.9.44）',
@@ -1783,7 +1783,7 @@ check('分块自动重试2次退避+响应校验offset/覆盖idx+临近边界预
     && str_contains($methodsPractice, 'x.questions[idx - offset]')
     && str_contains($methodsPractice, 'idx - offset >= 40')
     && str_contains($methodsPractice, "{ prefetch: true }")
-    && str_contains($methodsPractice, 'quiz.chunkError = { offset, idx, message: lastError.message }')
+    && str_contains($methodsPractice, 'errors[offset] = { offset, idx, message: lastError.message }')
     && str_contains($pagesQuiz, '@click="ensureChunk(quiz.idx)">重试</button>'));
 check('json_out 坏UTF-8替代不空响应+attempt_item快照缺字段容错（v1.9.66）',
     str_contains($httpPhp, 'JSON_INVALID_UTF8_SUBSTITUTE')
@@ -2139,6 +2139,59 @@ check('坏UTF-8科目名响应不空、替代字符下发', $st === 200 && $pure
     && str_contains($user->lastRaw, "\xEF\xBF\xBD"), "got $st raw=" . substr($user->lastRaw, 0, 160));
 $db66->prepare("DELETE FROM subjects WHERE id=?")->execute([$badSid66]);
 $db66 = null;
+
+// ---------- v1.9.67：损坏快照结算与密码边界 ----------
+echo "== v1.9.67 回归 ==\n";
+[$st] = (new Client($base))->call('register', 'POST', ['username'=>'longpw67','password'=>str_repeat('x',73)]);
+check('新密码超过 bcrypt 72 字节被拒', $st === 400, "got $st");
+[$st] = (new Client($base))->call('register', 'POST', ['username'=>'widepw67','password'=>str_repeat('汉',25)]);
+check('中文新密码超过 72 字节被拒', $st === 400, "got $st");
+$pw67 = str_repeat('汉',24);
+$a67 = new Client($base); $b67 = new Client($base);
+[$st, $r] = $a67->call('register', 'POST', ['username'=>'patch67user','password'=>$pw67]);
+check('72 字节中文密码仍可注册', $st === 200, "got $st");
+$uid67 = (int)($r['user']['id'] ?? 0);
+$b67->call('login','POST',['username'=>'patch67user','password'=>$pw67]);
+[$st] = $a67->call('change_password','POST',['old'=>$pw67,'new'=>'patch-pass-67']);
+check('72 字节密码可验证改密', $st === 200, "got $st");
+[$st, $r] = $b67->call('me');
+check('改密后的旧会话 me 返回未登录', $st === 200 && array_key_exists('user',$r) && $r['user'] === null, "got $st");
+[$st, $r] = $a67->call('me');
+check('改密后的当前会话 me 仍登录', $st === 200 && (int)($r['user']['id'] ?? 0) === $uid67, "got $st");
+$db67 = new PDO('sqlite:' . $tmp . '/data/quizlab.sqlite');
+$db67->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$valid67 = json_encode(['type'=>'single','content'=>'有效试题','options'=>[['id'=>'A','text'=>'甲'],['id'=>'B','text'=>'乙']],'answer'=>['A']], JSON_UNESCAPED_UNICODE);
+$emptyAnswer67 = json_encode(['type'=>'single','content'=>'无答案试题','options'=>[['id'=>'A','text'=>'甲'],['id'=>'B','text'=>'乙']],'answer'=>[],'explanation'=>''], JSON_UNESCAPED_UNICODE);
+$make67 = function (string $kind, ?int $deadline) use ($db67,$uid67,$q1,$q2,$q4,$valid67,$emptyAnswer67): int {
+    $db67->prepare("INSERT INTO attempts(user_id,kind,mode,config,status,started_at,deadline_at,total_score,total_count) VALUES(?,?,'random','{}','doing',?,?,3,3)")->execute([$uid67,$kind,time()-30,$deadline]);
+    $aid = (int)$db67->lastInsertId();
+    $ins = $db67->prepare("INSERT INTO attempt_questions(attempt_id,question_id,sort,snapshot,selected,max_score) VALUES(?,?,?,?,?,1)");
+    $ins->execute([$aid,$q1,0,$valid67,'["A"]']);
+    $ins->execute([$aid,$q4,1,'','["A"]']);
+    $ins->execute([$aid,$q2,2,$emptyAnswer67,'[]']);
+    return $aid;
+};
+$exam67 = $make67('exam',time()+300);
+[$st,$r] = $a67->call('exam_submit','POST',['attempt_id'=>$exam67]);
+$x67 = $r['attempt'] ?? [];
+check('含损坏快照的考试可交卷且仅有效题计分', $st === 200 && ($x67['status'] ?? '') === 'submitted' && (float)($x67['earned_score'] ?? -1) === 1.0 && (int)($x67['correct_count'] ?? -1) === 1 && !empty($x67['questions'][1]['invalid_snapshot']) && !empty($x67['questions'][2]['invalid_snapshot']) && (float)($x67['questions'][1]['score'] ?? -1) === 0.0 && (float)($x67['questions'][2]['score'] ?? -1) === 0.0, "got $st");
+$progress67 = $db67->prepare('SELECT question_id,attempts FROM question_progress WHERE user_id=? ORDER BY question_id');
+$progress67->execute([$uid67]); $p67=$progress67->fetchAll(PDO::FETCH_ASSOC);
+check('损坏题不改累计练习和错题数据', count($p67) === 1 && (int)($p67[0]['question_id'] ?? 0) === (int)$q1 && (int)($p67[0]['attempts'] ?? 0) === 1);
+[$st,$r] = $a67->call('exam_submit','POST',['attempt_id'=>$exam67]);
+$progress67->execute([$uid67]); $again67=$progress67->fetchAll(PDO::FETCH_ASSOC);
+check('损坏快照考试重复交卷仍幂等', $st===200 && $again67===$p67);
+$expired67 = $make67('exam',time()-1);
+[$st,$r] = $a67->call('attempt_resume','GET',null,['attempt_id'=>$expired67]);
+check('损坏快照考试超时也正常自动交卷', $st===200 && !empty($r['expired']) && empty($r['attempt']), "got $st");
+$practice67 = $make67('practice',null);
+$aq67 = (int)$db67->query("SELECT id FROM attempt_questions WHERE attempt_id=$practice67 AND sort=1")->fetchColumn();
+[$st,$r] = $a67->call('practice_answer','POST',['attempt_question_id'=>$aq67,'selected'=>['A']]);
+check('损坏快照练习拒绝判分而非 500/误计分', $st===400, "got $st");
+$goodAq67=(int)$db67->query("SELECT id FROM attempt_questions WHERE attempt_id=$practice67 AND sort=0")->fetchColumn();
+[$st,$r]=$a67->call('practice_answer','POST',['attempt_question_id'=>$goodAq67,'selected'=>['A']]);
+check('缺可选解析的有效快照仍能正常判分',$st===200&&!empty($r['correct'])&&($r['explanation']??null)==='',"got $st");
+$db67=null;
 
 // ---------- 汇总 ----------
 echo "\n基线版本 v{$baseVersion}：通过 {$pass}，失败 {$fail}\n";

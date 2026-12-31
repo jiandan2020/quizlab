@@ -102,13 +102,15 @@ case 'practice_answer': {
     $snap=json_decode($aq['snapshot'],true);
     // 取消共享后普通用户不能再答该题（答题响应会泄露答案解析）；已答记录只回判分不回答案
     $withdrawn=attempt_question_withdrawn((int)$aq['question_id']);
+    $invalidSnapshot=!attempt_snapshot_gradable($snap);
     // 首次提交锁定：已判过的题直接返回已有结果，不再改写学习记录
     if($aq['answered_at']!==null||$aq['is_correct']!==null)
         json_out(['correct'=>(bool)$aq['is_correct'],'ratio'=>(float)$aq['score'],
             'selected'=>json_decode($aq['selected']??'[]',true)?:[],
-            'answer'=>$withdrawn?null:$snap['answer'],
-            'explanation'=>$withdrawn?null:$snap['explanation'],'already'=>true]);
+            'answer'=>($withdrawn||$invalidSnapshot)?null:$snap['answer'],
+            'explanation'=>($withdrawn||$invalidSnapshot)?null:(is_string($snap['explanation']??null)?$snap['explanation']:''),'already'=>true]);
     if($withdrawn)json_out(['error'=>'该题所属题库已取消共享，不能继续作答'],403);
+    if($invalidSnapshot)json_out(['error'=>'本题信息损坏，无法判分，请跳过本题'],400);
     $selected=ql_in_string_list($b,'selected');
     [$correct,$ratio]=grade($snap['answer'],$selected,$snap['type']);
     $pdo->beginTransaction();
@@ -124,14 +126,14 @@ case 'practice_answer': {
             if($aq2&&($aq2['answered_at']!==null||$aq2['is_correct']!==null))
                 json_out(['correct'=>(bool)$aq2['is_correct'],'ratio'=>(float)$aq2['score'],
                     'selected'=>json_decode($aq2['selected']??'[]',true)?:[],
-                    'answer'=>$withdrawn?null:$snap['answer'],
-                    'explanation'=>$withdrawn?null:$snap['explanation'],'already'=>true]);
+                    'answer'=>($withdrawn||$invalidSnapshot)?null:$snap['answer'],
+                    'explanation'=>($withdrawn||$invalidSnapshot)?null:(is_string($snap['explanation']??null)?$snap['explanation']:''),'already'=>true]);
             json_out(['error'=>'只能在进行中的练习里答题'],400);
         }
         update_progress($u['id'],(int)$aq['question_id'],$correct);
         $pdo->commit();
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
-    json_out(['correct'=>(bool)$correct,'ratio'=>$ratio,'selected'=>$selected,'answer'=>$snap['answer'],'explanation'=>$snap['explanation']]);
+    json_out(['correct'=>(bool)$correct,'ratio'=>$ratio,'selected'=>$selected,'answer'=>$snap['answer'],'explanation'=>is_string($snap['explanation']??null)?$snap['explanation']:'']);
 }
 
 case 'attempt_resume': {

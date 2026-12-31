@@ -1,11 +1,31 @@
 // 核心方法：API 请求、通知、偏好/主题、登录注册安装、路由
 const QL_METHODS_CORE = {
-    async fetchJson(url, options = {}, timeoutMs = 15000, validate = null, csrfRetried = false) {
+    csrfUserId() { return this.user?.id == null ? null : String(this.user.id); },
+    async refreshCsrfForUser(expectedUserId, timeoutMs = 15000) {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+      try {
+        const r = await fetch((window.QL_BASE || '/') + 'api.php?action=me', ctrl ? { signal: ctrl.signal } : {});
+        const d = await r.json();
+        const actualId = d?.user?.id == null ? null : String(d.user.id);
+        if (!r.ok || !d || !Object.prototype.hasOwnProperty.call(d, 'user') || this.csrfUserId() !== expectedUserId || actualId !== expectedUserId)
+          throw new Error('登录状态已变化，请刷新页面后重试');
+        if (typeof d.csrf_token !== 'string' || !d.csrf_token) throw new Error('安全校验失败，请刷新页面后重试');
+        window.QL_CSRF = d.csrf_token;
+        return d.csrf_token;
+      } catch (e) {
+        if (e.name === 'AbortError' || e.name === 'TypeError') throw new Error('网络连接失败，请重试');
+        throw e;
+      } finally { if (timer) clearTimeout(timer); }
+    },
+    async fetchJson(url, options = {}, timeoutMs = 15000, validate = null, csrfRetried = false, csrfToken = null) {
+      const requestUserId = this.csrfUserId();
       // 超时覆盖响应头+响应体读取+解析全程；HTTP 200 但非 JSON/结构不对/ok=false 一律算失败
       // CSRF（v1.9.35）：公共请求层统一带 X-CSRF-Token（api/文件导入都经这里），
       // 响应带新 csrf_token 时同步更新（登录/注册/安装/改密码后服务端轮换）
       const headers = { ...(options.headers || {}) };
       if (window.QL_CSRF) headers['X-CSRF-Token'] = window.QL_CSRF;
+      if (csrfToken !== null) headers['X-CSRF-Token'] = csrfToken; // 重试绑定刚校验身份的 Token
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
       try {
@@ -19,17 +39,12 @@ const QL_METHODS_CORE = {
           showMaintenanceNotice();
           const err = new Error(QL_MAINTENANCE_MESSAGE); err.maintenance = true; throw err;
         }
-        if (d && typeof d.csrf_token === 'string' && d.csrf_token) window.QL_CSRF = d.csrf_token;
         if (r.status === 403 && d && d.csrf && !csrfRetried) {
-          // Token 过期/轮换后旧页面持有旧值：取新 Token 后原请求重试一次
-          // （CSRF 被拒说明请求未被服务端处理，重试不会重复执行）
-          try {
-            const mr = await fetch((window.QL_BASE || '/') + 'api.php?action=me', { headers: window.QL_CSRF ? { 'X-CSRF-Token': window.QL_CSRF } : {} });
-            const md = await mr.json();
-            if (md && md.csrf_token) window.QL_CSRF = md.csrf_token;
-          } catch (e) {}
-          return this.fetchJson(url, options, timeoutMs, validate, true);
+          // 仅当 me 仍属于原账号，才以刚确认的 Token 重试一次（v1.9.67）
+          const token = await this.refreshCsrfForUser(requestUserId, timeoutMs);
+          return this.fetchJson(url, options, timeoutMs, validate, true, token);
         }
+        if (d && typeof d.csrf_token === 'string' && d.csrf_token) window.QL_CSRF = d.csrf_token;
         if (r.status === 401 && d && d.unauthenticated) {
           // 会话过期/未登录：统一清登录态回登录页（只处理一次），不弹提示；
           // 登录失败也是 401 但无 unauthenticated 标记，不受影响

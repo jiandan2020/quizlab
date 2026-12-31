@@ -34,17 +34,18 @@ const QL_METHODS_PRACTICE = {
       const total = quiz.attempt.total_count;
       if (idx < 0 || idx >= total) return;
       const offset = Math.floor(idx / 50) * 50;
+      const errors = quiz.chunkErrors || (quiz.chunkErrors = {});
       // 临近本块边界（最后 10 题）预取下一块（v1.9.66）：背题连翻到第 51 题
       // 不再现等一整块请求；预取失败不弹提示、不挡当前题，用户真翻过去时
       // ensureChunk 会再自动重试，失败态也留手动重试入口。
       if (!opts.prefetch && idx - offset >= 40 && offset + 50 < total
         && !quiz.attempt.questions[offset + 50]
-        && !(quiz.chunkError && quiz.chunkError.offset === offset + 50))
+        && !errors[offset + 50])
         this.ensureChunk(offset + 50, { prefetch: true });
       if (quiz.attempt.questions[idx]) return;
       const rt = runtimeOf(quiz);
       if (rt.chunkPromises[offset]) return rt.chunkPromises[offset]; // 同块不重复请求
-      if (quiz.chunkError && quiz.chunkError.offset === offset) quiz.chunkError = null; // 重试先清失败态显示加载中
+      delete errors[offset]; // 重试先清当前块失败态
       quiz.loadingChunks++;
       const promise = (async () => {
         let lastError = null;
@@ -62,7 +63,7 @@ const QL_METHODS_PRACTICE = {
                 && x.questions.length === Math.min(50, total - offset)
                 && !!x.questions[idx - offset] });
             if (this.quiz !== quiz || quiz.attempt.id !== attemptId) { lastError = null; break; } // 已切换练习，丢弃旧响应
-            if (quiz.chunkError && quiz.chunkError.offset === offset) quiz.chunkError = null;
+            delete errors[offset];
             d.questions.forEach((q, i) => {
               quiz.attempt.questions[offset + i] = q;
               rt.serverVersions[q.id] = Math.max(rt.serverVersions[q.id] || 0, q.save_version || 0);
@@ -74,7 +75,7 @@ const QL_METHODS_PRACTICE = {
         }
         if (lastError && this.quiz === quiz) {
           // 自动重试仍失败：记失败态保留手动重试入口（预取不弹提示，翻过去再报）
-          quiz.chunkError = { offset, idx, message: lastError.message };
+          errors[offset] = { offset, idx, message: lastError.message };
           if (!opts.prefetch) this.toast(lastError.message);
         }
         // 只清本场次的加载计数：旧请求晚到不影响新场次的加载状态
@@ -118,7 +119,7 @@ const QL_METHODS_PRACTICE = {
       return '';
     },
     showFeedback(q) {
-      return (q.is_correct !== null || this.isMemorize()) && q.answer;
+      return !q.invalid_snapshot && (q.is_correct !== null || this.isMemorize()) && q.answer;
     },
     // 反馈状态：答对 ok；多选只漏选（已选非空且全对、未选满）partial 黄色；含错选/未答 bad 红色
     feedbackState(q) {
@@ -130,7 +131,7 @@ const QL_METHODS_PRACTICE = {
     },
     async pick(id) {
       const q = this.curQ;
-      if (!q || this.quiz.submittingExam || this.quiz.finishing) return; // 交卷/结束期间锁定作答
+      if (!q || q.invalid_snapshot || this.quiz.submittingExam || this.quiz.finishing) return; // 交卷/结束期间锁定作答
       if (this.quiz.kind === 'practice' && (q.is_correct !== null || q._grading)) return;
       if (q.type === 'multiple') q.selected = q.selected.includes(id) ? q.selected.filter(x => x !== id) : [...q.selected, id];
       else q.selected = [id];
@@ -158,7 +159,7 @@ const QL_METHODS_PRACTICE = {
     // 考试多选自动保存：点选即时落本地待保存（v1.9.39），网络请求防抖 400ms 合并连点，静默无提示
     scheduleExamAutoSave(quiz, q) {
       if (!quiz || quiz.kind !== 'exam' || !q) return;
-      this.stageExamSave(quiz, q.id, { selected: [...q.selected], marked: !!q.marked },
+      const entry = this.stageExamSave(quiz, q.id, { selected: [...q.selected], marked: !!q.marked },
         quiz.attempt.questions.indexOf(q));
       if (q._saveTimer) clearTimeout(q._saveTimer);
       q._saveTimer = setTimeout(() => {
@@ -170,7 +171,9 @@ const QL_METHODS_PRACTICE = {
             quiz.attempt.questions.indexOf(q)))
           .then(() => {
             // 保存期间没再改动才清草稿标记；改过则新一轮防抖已排队，不误清
-            if (JSON.stringify(q.selected) + '|' + !!q.marked === snapshot) q._draft = false;
+            if (entry && runtimeOf(quiz).localVersions[q.id] === entry.version &&
+                !runtimeOf(quiz).stagedSaves[q.id] &&
+                JSON.stringify(q.selected) + '|' + !!q.marked === snapshot) q._draft = false;
           })
           .catch(() => { q._draft = true; }); // 保存失败恢复草稿标记，交卷/重试不丢
       }, 400);
@@ -226,7 +229,7 @@ const QL_METHODS_PRACTICE = {
       // 考试多选已自动保存，下一题直接切；判分中重复点不切题、不重复判分
       const q = this.curQ;
       if (d > 0 && this.quiz.kind === 'practice' && !this.isMemorize(this.quiz)
-        && q && q.type === 'multiple' && q.is_correct === null && q.selected.length) {
+        && q && !q.invalid_snapshot && q.type === 'multiple' && q.is_correct === null && q.selected.length) {
         if (!q._grading) { q._draft = false; this.submitAnswer(this.quiz, q, [...q.selected]); }
         return;
       }
