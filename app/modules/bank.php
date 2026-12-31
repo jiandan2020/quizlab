@@ -32,8 +32,11 @@ case 'subjects': {
         $subId=ql_in_int($b,'id'); $subName=trim(ql_in_string($b,'name','',true));
         if ($subName === '') json_out(['error'=>'请输入题库名称'],400);
         $subDesc=ql_in_string($b,'description');
-        if ($subId) $pdo->prepare("UPDATE subjects SET name=?,description=?,is_shared=? WHERE id=?")->execute([$subName,$subDesc,$shared,$subId]);
-        else $pdo->prepare("INSERT INTO subjects(name,description,is_shared,created_at) VALUES(?,?,?,?)")->execute([$subName,$subDesc,$shared,time()]);
+        if ($subId) {
+            $upd=$pdo->prepare("UPDATE subjects SET name=?,description=?,is_shared=? WHERE id=?");
+            $upd->execute([$subName,$subDesc,$shared,$subId]);
+            if (!$upd->rowCount()) json_out(['error'=>'题库不存在'],404);
+        } else $pdo->prepare("INSERT INTO subjects(name,description,is_shared,created_at) VALUES(?,?,?,?)")->execute([$subName,$subDesc,$shared,time()]);
         json_out(['ok'=>true,'id'=>$subId ?: (int)$pdo->lastInsertId()]);
     }
     if ($_SERVER['REQUEST_METHOD']==='DELETE') { require_admin();

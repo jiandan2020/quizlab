@@ -53,8 +53,6 @@ case 'register': {
     $name=trim(ql_in_string($b,'username','',true)); $pw=ql_in_string($b,'password','',true);
     if (!valid_username($name)) json_out(['error'=>'用户名 2-32 位，限字母数字下划线中文'],400);
     if (!ql_password_ok($pw)) json_out(['error'=>'密码至少 6 个字符且不超过 72 字节'],400);
-    $st=$pdo->prepare("SELECT id FROM users WHERE username=?"); $st->execute([$name]);
-    if ($st->fetch()) json_out(['error'=>'用户名已被占用'],400);
     // 先原子占用配额，再算密码哈希；并发请求也不能超额。
     $retryAfter=ql_register_retry_after($pdo);
     if ($retryAfter>0) {
@@ -62,6 +60,8 @@ case 'register': {
         json_out(['error'=>'注册尝试过于频繁，请 '.ceil($retryAfter/60).' 分钟后再试',
             'retry_after'=>$retryAfter],429);
     }
+    $st=$pdo->prepare("SELECT id FROM users WHERE username=?"); $st->execute([$name]);
+    if ($st->fetch()) json_out(['error'=>'用户名已被占用'],400);
     try {
         $pdo->prepare("INSERT INTO users(username,password_hash,role,status,created_at) VALUES(?,?,'user',1,?)")
             ->execute([$name,password_hash($pw,PASSWORD_DEFAULT),time()]);

@@ -1778,6 +1778,8 @@ check('创建空名题库返回 400', $st === 400, "got $st");
 $edgeSid = (int)($r['id'] ?? 0);
 [$st] = $edgeAdmin->call('subjects', 'POST', ['id' => $edgeSid, 'name' => '']);
 check('修改题库为空名返回 400', $edgeSid > 0 && $st === 400, "got $st");
+[$st] = $edgeAdmin->call('subjects', 'POST', ['id' => $edgeSid, 'name' => '边界测试题库']);
+check('题库更新同值仍成功', $edgeSid > 0 && $st === 200, "got $st");
 [, $r] = $edgeAdmin->call('chapters', 'POST', ['subject_id' => $edgeSid, 'name' => '父章节']);
 $edgeParent = (int)($r['id'] ?? 0);
 [$st, $r] = $edgeAdmin->call('chapters', 'POST',
@@ -1815,6 +1817,8 @@ foreach (['questions' => $edgeQ, 'subjects' => $edgeSid] as $action => $id) {
     check($action . '删除存在项成功、重复删除返回 404', $id > 0 && $deleted === 200 && $missing === 404,
         "got $deleted/$missing");
 }
+[$st, $r] = $edgeAdmin->call('subjects', 'POST', ['id' => $edgeSid, 'name' => '不应写入']);
+check('更新不存在的题库返回 404', $st === 404 && ($r['error'] ?? '') === '题库不存在', "got $st");
 foreach (['logout', 'change_password', 'register'] as $action) {
     [$st] = $edgeAdmin->call($action);
     check($action . ' 拒绝 GET 且声明 Allow: POST', $st === 405
@@ -1855,7 +1859,13 @@ if ($limitMigrated) {
         && !(bool)$edgeDb->query("SELECT 1 FROM users WHERE username='rateguard'")->fetchColumn()
         && (int)$edgeDb->query("SELECT window_start FROM registration_rate_limits WHERE ip='127.0.0.1'")->fetchColumn() === $windowStart,
         "got $st");
+    [$st] = $edgeVisitor->call('register', 'POST', ['username' => 'admin1', 'password' => 'rate-pass-1']);
+    check('注册配额用满时重复用户名同样返回 429', $st === 429, "got $st");
     $edgeDb->exec("UPDATE registration_rate_limits SET window_start=0");
+    [$st] = $edgeVisitor->call('register', 'POST', ['username' => 'admin1', 'password' => 'rate-pass-1']);
+    check('重复用户名返回 400 且消耗注册配额', $st === 400
+        && (int)$edgeDb->query("SELECT attempts FROM registration_rate_limits WHERE ip='127.0.0.1'")->fetchColumn() === 1,
+        "got $st");
     [$st, $r] = $edgeVisitor->call('register', 'POST', $edgeAccount);
     check('注册配额过期后正常恢复', $st === 200 && ($r['user']['username'] ?? '') === 'rateguard', "got $st");
 }
