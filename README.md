@@ -1,6 +1,6 @@
 # QuizLab — 轻量刷题自测系统
 
-版本：v1.9.67（CSRF 重试身份与更新文件校验、分块加载状态、损坏快照安全结算、密码与作答状态修复，Schema v6 不变）。历史版本记录见 `CHANGELOG.md`。
+版本：v1.9.67（CSRF 重试身份与更新文件校验、分块加载状态、损坏快照安全结算、密码与作答状态修复，Schema v6 不变）。历史版本记录见[更新日志](https://github.com/jiandan2020/quizlab/blob/main/CHANGELOG.md)。
 
 PHP 8.3+ + SQLite + Vue 3 全局版（本地 vendored）的轻量模块化单体，
 无构建、无 CDN、无外部服务依赖，上传即部署。多用户刷题/考试系统：
@@ -46,7 +46,7 @@ php -S 127.0.0.1:8765 -t public
 宝塔 Nginx 必须设伪静态 `location / { try_files $uri $uri/ /index.php?$query_string; }`
 否则刷新子路径 404。升级推荐站点管理里上传更新包站内更新（不动数据库），
 也可手动覆盖源码（不要动 `data/`、不要套双层目录）。详见
-`docs/DEPLOYMENT.md`。
+[部署与升级指南](https://github.com/jiandan2020/quizlab/blob/main/docs/DEPLOYMENT.md)。
 
 ## 题库导入格式
 
@@ -62,14 +62,14 @@ Excel 表头（第一行）：`科目 | 章节 | 题型 | 题干 | 选项A | 选
 ## 文档
 
 文档放在顶层 `docs/`，不进站内更新包（更新包只含 `app/`、`public/`、
-`VERSION`、`README.md`，见 `docs/DEPLOYMENT.md` 发布规范）：
+`VERSION`、`README.md`，见[发布规范](https://github.com/jiandan2020/quizlab/blob/main/docs/DEPLOYMENT.md)）：
 
-- `CHANGELOG.md` — 历史版本记录
-- `docs/ARCHITECTURE.md` — 架构、目录职责、更新兼容规则
-- `docs/API.md` — action 一览与权限模型
-- `docs/DATABASE.md` — 表结构、迁移版本、备份恢复
-- `docs/DESIGN.md` — UI 设计规范（变量/深色/布局组件约定）
-- `docs/DEPLOYMENT.md` — 部署、伪静态、升级、本地验证
+- [历史版本记录](https://github.com/jiandan2020/quizlab/blob/main/CHANGELOG.md)
+- [架构、目录职责、更新兼容规则](https://github.com/jiandan2020/quizlab/blob/main/docs/ARCHITECTURE.md)
+- [action 一览与权限模型](https://github.com/jiandan2020/quizlab/blob/main/docs/API.md)
+- [表结构、迁移版本、备份恢复](https://github.com/jiandan2020/quizlab/blob/main/docs/DATABASE.md)
+- [UI 设计规范（变量/深色/布局组件约定）](https://github.com/jiandan2020/quizlab/blob/main/docs/DESIGN.md)
+- [部署、伪静态、升级、本地验证](https://github.com/jiandan2020/quizlab/blob/main/docs/DEPLOYMENT.md)
 
 ## 已知限制
 
@@ -80,7 +80,57 @@ Excel 表头（第一行）：`科目 | 章节 | 题型 | 题干 | 选项A | 选
 
 ## 许可证
 
-[MIT](LICENSE)
+QuizLab 采用 MIT 许可证（源码中的 [LICENSE](https://github.com/jiandan2020/quizlab/blob/main/LICENSE)）。为兼容旧版更新器，许可原文也随本 README 打包：
+
+```text
+MIT License
+
+Copyright (c) 2026 jiandan2020
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+随包附带的 Vue 3.5.13 同样采用 [MIT 许可证](https://github.com/vuejs/core/blob/v3.5.13/LICENSE)：
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2018-present, Yuxi (Evan) You and Vue contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
 
 ## AI 创作声明
 

@@ -50,7 +50,7 @@
         "public/index.php"
     ],
     "files": {
-        "README.md": "fad79c5c081b255fe20a96ede36a6f1050f8cffa5c580696e1b66e81ccada2ee",
+        "README.md": "a1cc01cd59fe9a5921ce050b9a86d68c8550941a42d22e999d053d9396d5ca0e",
         "VERSION": "5032954ed403e84bc4397d83b43121cf18b751372dbbd6662faffb9304fe472b",
         "app/core/attempts.php": "8c8c89641df4e4356404e66e650d209557e1c5dceda3e0b0e225e6b3628eda72",
         "app/core/auth.php": "79dfbb09d93e6eec56486ce89eb6d1fe05d0abde2e3a773da40fe95b4d84580b",
