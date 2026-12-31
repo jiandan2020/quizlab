@@ -18,13 +18,8 @@ jobs:
         with:
           php-version: '8.3'
           extensions: pdo_sqlite, sqlite3, mbstring, curl, zip, xml
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
       - name: PHP syntax check
         run: find app public scripts -name '*.php' -print0 | xargs -0 -n1 php -l
-      - name: PHP regression
+      # 回归只查后端：前端样式/文案/布局不进 CI
+      - name: Backend regression
         run: php scripts/regression.php
-      - name: Frontend regression (v1.9.67)
-        run: node scripts/regression-v1967.js
