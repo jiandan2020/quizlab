@@ -924,6 +924,9 @@ $writeMaint = function (array $state) use ($tmp): void {
     file_put_contents("$tmp/data/update-state.json", $json);
 };
 $curVersion = trim((string)file_get_contents("$tmp/VERSION"));
+$maintDb = new PDO('sqlite:' . $tmp . '/data/quizlab.sqlite');
+$maintSchema = (int)$maintDb->query('SELECT COALESCE(MAX(version),0) FROM schema_migrations')->fetchColumn();
+$maintDb = null;
 $writeMaint(['phase' => 'applying', 'from_version' => $curVersion, 'to_version' => '9.9.10',
     'started_at' => time(), 'updated_at' => time(), 'applied' => [], 'created' => [], 'files' => []]);
 [$st, $r] = $relogin->call('subjects');
@@ -951,7 +954,7 @@ $writeMaint(['phase' => 'applying', 'from_version' => $curVersion, 'to_version' 
     'backup' => 'update-regression-rollback', 'started_at' => time() - 400, 'updated_at' => time() - 400,
     'applied' => ['public/assets/style.css'], 'created' => [],
     'files' => ['public/assets/style.css' => hash('sha256', '目标内容')], 'obsolete' => [],
-    'db_schema_before' => 6, 'target_schema' => 6]);
+    'db_schema_before' => $maintSchema, 'target_schema' => $maintSchema]);
 [$st, $r] = $relogin->call('me');
 check('中断恢复回滚校验通过后放行（坏文件已恢复、标记清除）',
     $st === 200 && ($r['user']['role'] ?? '') === 'admin' && !$markerExists()
@@ -965,7 +968,7 @@ $writeMaint(['phase' => 'verifying', 'from_version' => '9.9.9', 'to_version' => 
     'backup' => 'update-regression-rollback', 'started_at' => time() - 400, 'updated_at' => time() - 400,
     'applied' => ['public/assets/style.css'], 'created' => [],
     'files' => ['public/assets/style.css' => $targetHash], 'obsolete' => [],
-    'db_schema_before' => 6, 'target_schema' => 6]);
+    'db_schema_before' => $maintSchema, 'target_schema' => $maintSchema]);
 [$st] = $relogin->call('subjects');
 $stateAfter = json_decode((string)@file_get_contents("$tmp/data/update-state.json"), true);
 check('中断恢复补完校验通过后放行（状态 completed）',
@@ -976,7 +979,7 @@ $writeMaint(['phase' => 'applying', 'from_version' => $curVersion, 'to_version' 
     'backup' => 'update-not-exists', 'started_at' => time() - 400, 'updated_at' => time() - 400,
     'applied' => ['public/assets/style.css'], 'created' => [],
     'files' => ['public/assets/style.css' => hash('sha256', '目标内容')], 'obsolete' => [],
-    'db_schema_before' => 6, 'target_schema' => 6]);
+    'db_schema_before' => $maintSchema, 'target_schema' => $maintSchema]);
 [$st] = $relogin->call('subjects');
 check('无法恢复时保持维护 503 不放行', $st === 503 && $markerExists(), "got $st");
 // 人工修复文件并清标记（模拟管理员按备份手动恢复后），业务恢复
