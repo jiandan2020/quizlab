@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -13,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
         with:
@@ -25,3 +28,5 @@ jobs:
         run: php scripts/regression.php
       - name: Frontend behavior regression
         run: node scripts/regression-v1967.js
+      - name: Release package regression
+        run: sh scripts/regression-release-package.sh
