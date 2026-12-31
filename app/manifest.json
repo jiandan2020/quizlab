@@ -1,6 +1,6 @@
 {
     "name": "quizlab",
-    "version": "1.9.68",
+    "version": "1.9.69",
     "schema_version": 7,
     "required_files": [
         "README.md",
@@ -50,8 +50,8 @@
         "public/index.php"
     ],
     "files": {
-        "README.md": "21c44b34d1b5a303a01d8a195d778bc54a014359624a4f5e80b05f410aeda42d",
-        "VERSION": "412ed29777674da964db6ed4dd411ca62ea288ac645b4db88fb5ab9cab0276b1",
+        "README.md": "286c0a3a82e1588f7d4335be1d540a510c5a9427e2ed52095356eeac41ea22fe",
+        "VERSION": "9e727e716bcce838d013bd5f35bfa462b63340e4523adcd8163957a9309398f9",
         "app/core/attempts.php": "8c8c89641df4e4356404e66e650d209557e1c5dceda3e0b0e225e6b3628eda72",
         "app/core/auth.php": "79dfbb09d93e6eec56486ce89eb6d1fe05d0abde2e3a773da40fe95b4d84580b",
         "app/core/chapter_sort.php": "f009fe558fa5f56e94c76562f84af3633a2a5402f3f0f665197c17d7e0b6008a",
@@ -97,7 +97,7 @@
         "public/assets/js/state.js": "6e08cdc56b048bc2da739f2d9f30e22d45c49e3837d0eb17dc86706951258b00",
         "public/assets/logo-mobile.png": "4b7e97c043797eb3f51cf65cc8a2ea34e907e7177670ab0e4e4ac646e663ee0d",
         "public/assets/logo.png": "db7c1689151cbfd5b8794e7bebbfd17bd1256575a30f119938d15a604da36b2f",
-        "public/assets/style.css": "aa900ccc60ac3f4882c4233bc2bba4f4a4558cfcfcaeb1f1fe5f2d2079644b50",
+        "public/assets/style.css": "b1d173a20cc46d68c75abaacc270f99bdc74a5bdf4c87cb8b52a3c33ff170aca",
         "public/assets/vue.global.prod.js": "c459ba7cc8db65c982589fa5d64c7ff478877e8e5b0fd75683207cec6a4e89e8",
         "public/index.php": "0be1c2a26176673f3e3ec4097cfc68f965e44585a3c95c0c2674109977f238ff"
     },
