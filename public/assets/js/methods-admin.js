@@ -1,0 +1,205 @@
+// 管理方法：个人设置、站点管理、用户管理、站内更新
+const QL_METHODS_ADMIN = {
+    async viewSettings() { this.settings = await this.api('settings'); if (this.settings.site_name) this.site.site_name = this.settings.site_name; },
+    async saveSettings() {
+      await this.api('settings', 'POST', {
+        site_name: this.settings.site_name,
+        registration_open: this.settings.registration_open === '1' || this.settings.registration_open === true ? '1' : '0',
+        multi_strategy: this.settings.multi_strategy, multi_fixed_score: this.settings.multi_fixed_score,
+        shuffle_options: this.settings.shuffle_options === '1' || this.settings.shuffle_options === true ? '1' : '0',
+        footer_copyright: this.settings.footer_copyright || '', footer_icp: this.settings.footer_icp || '',
+        announcement_enabled: this.settings.announcement_enabled === '1' || this.settings.announcement_enabled === true ? '1' : '0', announcement_text: this.settings.announcement_text || '', brand_title: this.settings.brand_title || 'QuizLab',
+      });
+      // 站点名立刻同步到顶栏与浏览器标题，不用刷新
+      this.site.site_name = (this.settings.site_name || '').trim() || 'QuizLab';
+      this.site.shuffle_options = this.settings.shuffle_options === '1' || this.settings.shuffle_options === true;
+      this.site.footer_copyright = (this.settings.footer_copyright || '').trim();
+      this.site.footer_icp = (this.settings.footer_icp || '').trim();
+      this.settings.footer_copyright = this.site.footer_copyright;
+      this.settings.footer_icp = this.site.footer_icp;
+      this.site.announcement_enabled = this.settings.announcement_enabled === '1' || this.settings.announcement_enabled === true;
+      this.site.announcement_text = (this.settings.announcement_text || '').trim();
+      this.settings.announcement_enabled = this.site.announcement_enabled ? '1' : '0';
+      this.settings.announcement_text = this.site.announcement_text;
+      this.settings.site_name = this.site.site_name;
+      this.site.brand_title = (this.settings.brand_title || '').trim() || 'QuizLab'; this.settings.brand_title = this.site.brand_title;
+      this.toast('已保存');
+    },
+    async changePw() {
+      try {
+        await this.api('change_password', 'POST', { old: this.pw.old, new: this.pw.new });
+        this.pw = { old: '', new: '' }; this.toast('密码已修改');
+      } catch (e) { this.toast(e.message); }
+    },
+    // 站点管理子菜单（v1.9.4）：点子项直达对应子页；go() 会顺手关手机头像菜单
+    goAdmin(section) {
+      this.adminSection = ['dashboard', 'records', 'oplogs', 'loginlogs', 'users', 'site', 'update'].includes(section) ? section : 'dashboard';
+      this.adminMenuOpen = true; this.adminArea = true;
+      this.go('admin', { area: 'admin' });
+    },
+    async viewAdmin() {
+      if (!this.isAdmin) return;
+      if (this.adminSection === 'dashboard') { this.adminDash = await this.api('admin_dashboard'); return; }
+      if (this.adminSection === 'records') { await Promise.all([this.loadSubjects(), this.loadAdminRecords()]); return; }
+      if (this.adminSection === 'oplogs') { await this.loadOpLogs(); return; }
+      if (this.adminSection === 'loginlogs') { await this.loadLoginLogs(); return; }
+      const [d, s] = await Promise.all([this.api('users'), this.api('settings')]);
+      // _origRole 为角色原始快照，判断该行是否改动（v1.9.5）
+      this.adminUsers = d.users.map(u => ({ ...u, _origRole: u.role }));
+      this.settings = s;
+      if (s.site_name) this.site.site_name = s.site_name;
+      this.site.footer_copyright = s.footer_copyright || '';
+      this.site.footer_icp = s.footer_icp || '';
+      this.site.announcement_enabled = s.announcement_enabled === '1';
+      this.site.announcement_text = s.announcement_text || '';
+      this.site.brand_title = s.brand_title || 'QuizLab';
+    },
+    // 关闭记录详情弹窗并作废在途详情请求（筛选/翻页/删除后旧详情不再弹出，v1.9.42）
+    closeAdminRecordDetail() {
+      this.latestSeq('adminRecordDetail');
+      this.adminRecordDetail = null; this.adminRecordDetailLoadingId = null; this.adminRecordDetailLimit = 100;
+    },
+    async loadAdminRecords(page = this.tablePage.adminRecords, _seq) {
+      if (!_seq) this.closeAdminRecordDetail(); // 筛选/翻页清旧详情；越界重拉沿用序号不清
+      const seq = _seq || this.latestSeq('adminRecords');
+      const f = this.adminRecordFilter, q = new URLSearchParams();
+      for (const k of ['keyword', 'kind', 'status', 'subject_id']) if (f[k]) q.set(k, f[k]);
+      q.set('page', page); q.set('page_size', this.tablePageSize);
+      const d = await this.api('admin_records&' + q.toString());
+      if (!this.isLatest('adminRecords', seq)) return;
+      // 删掉末页最后一条等情形页码越界：回最后一页重拉，不停在空页
+      if (d.total > 0 && page > this.pageCount(d.total)) return this.loadAdminRecords(this.pageCount(d.total), seq);
+      this.adminRecords = d.items; this.adminRecordTotal = d.total;
+      this.tableTotal.adminRecords = d.total; this.tablePage.adminRecords = d.page; this.tableJump.adminRecords = d.page;
+    },
+    async viewAdminRecord(r) {
+      if (this.adminRecordDetailLoadingId !== null) return;
+      const seq = this.latestSeq('adminRecordDetail');
+      this.adminRecordDetailLoadingId = r.id;
+      try {
+        const d = await this.api('admin_record_detail&id=' + r.id);
+        if (this.isLatest('adminRecordDetail', seq)) { this.adminRecordDetailLimit = 100; this.adminRecordDetail = d.attempt; }
+      } catch (e) { if (this.isLatest('adminRecordDetail', seq)) this.toast(e.message); }
+      finally { if (this.isLatest('adminRecordDetail', seq) && this.adminRecordDetailLoadingId === r.id) this.adminRecordDetailLoadingId = null; }
+    },
+    async delAdminRecord(r) {
+      if (!(await this.askConfirm('删除 ' + r.username + ' 的这条学习记录？本场成绩与作答进度会一并删除，此操作不可恢复。\n累计答题、错题本与掌握度不受影响，不会重新计算。',
+        { title: '删除学习记录', okText: '删除', danger: true }))) return;
+      try { await this.api('admin_record_delete', 'POST', { attempt_id: r.id }); this.toast('已删除'); this.closeAdminRecordDetail();
+        this.loadAdminRecords(this.adminRecords.length === 1 && this.tablePage.adminRecords > 1 ? this.tablePage.adminRecords - 1 : this.tablePage.adminRecords); }
+      catch (e) { this.toast(e.message); }
+    },
+    async loadOpLogs(page = this.tablePage.opLogs, _seq) {
+      const seq = _seq || this.latestSeq('opLogs');
+      const q = new URLSearchParams({ page, page_size: this.tablePageSize });
+      if (this.opLogKeyword.trim()) q.set('keyword', this.opLogKeyword.trim());
+      const d = await this.api('operation_logs&' + q.toString());
+      if (!this.isLatest('opLogs', seq)) return;
+      if (d.total > 0 && page > this.pageCount(d.total)) return this.loadOpLogs(this.pageCount(d.total), seq);
+      this.opLogs = d.items; this.opLogTotal = d.total;
+      this.tableTotal.opLogs = d.total; this.tablePage.opLogs = d.page; this.tableJump.opLogs = d.page;
+    },
+    async loadLoginLogs(page = this.tablePage.loginLogs, _seq) {
+      const seq = _seq || this.latestSeq('loginLogs');
+      const f = this.loginLogFilter, q = new URLSearchParams({ page, page_size: this.tablePageSize });
+      if (f.keyword.trim()) q.set('keyword', f.keyword.trim());
+      if (f.success !== '') q.set('success', f.success);
+      const d = await this.api('login_logs&' + q.toString());
+      if (!this.isLatest('loginLogs', seq)) return;
+      if (d.total > 0 && page > this.pageCount(d.total)) return this.loadLoginLogs(this.pageCount(d.total), seq);
+      this.loginLogs = d.items; this.loginLogTotal = d.total; this.loginFail24h = d.fail_24h || 0;
+      this.tableTotal.loginLogs = d.total; this.tablePage.loginLogs = d.page; this.tableJump.loginLogs = d.page;
+    },
+    openCreateUser() { this.newUser = { username: '', password: '', role: 'user' }; this.createUserOpen = true; },
+    async createUser() {
+      try {
+        await this.api('users', 'POST', { ...this.newUser });
+        this.newUser = { username: '', password: '', role: 'user' };
+        this.createUserOpen = false;
+        this.toast('已创建'); this.viewAdmin();
+      } catch (e) { this.toast(e.message); } // 失败留在弹窗内，表单不清空
+    },
+    async saveUser(u) {
+      try { await this.api('users_update', 'POST', { id: u.id, role: u.role, status: +u.status }); u._origRole = u.role; this.toast('已保存'); this.viewAdmin(); }
+      catch (e) { this.toast(e.message); this.viewAdmin(); }
+    },
+    async toggleUser(u) {
+      try {
+        await this.api('users_update', 'POST', { id: u.id, role: u.role, status: +u.status ? 0 : 1 });
+        this.toast(+u.status ? '已禁用' : '已启用'); this.viewAdmin();
+      } catch (e) { this.toast(e.message); }
+    },
+    async resetUserPw(u) {
+      const pw = await this.askPrompt({ title: '重置密码', label: '为 ' + u.username + ' 输入新密码（至少 6 位）',
+        placeholder: '输入新密码', inputType: 'password',
+        validate: v => [...v].length >= 6 ? '' : '密码至少 6 位' });
+      if (!pw) return;
+      try {
+        await this.api('users_update', 'POST', { id: u.id, role: u.role, status: +u.status, new_password: pw });
+        this.toast('密码已重置');
+      } catch (e) { this.toast(e.message); }
+    },
+    // ---- 站内更新：上传 zip 更新包，XHR 报上传进度，服务端校验/备份/覆盖/回滚 ----
+    pickUpdFile(f) {
+      if (!f) return;
+      if (!/\.zip$/i.test(f.name)) return this.toast('只支持 .zip 更新包');
+      const maxMb = this.settings.update_max_mb || 20;
+      if (f.size > maxMb * 1048576) return this.toast('更新包超过 ' + maxMb + 'MB 上限');
+      updFileRaw = f; this.upd.file = { name: f.name, size: f.size };
+      this.upd.result = null; this.upd.error = ''; this.upd.phase = ''; this.upd.progress = 0;
+    },
+    onUpdFileChange(e) { this.pickUpdFile(e.target.files[0]); },
+    onUpdDrop(e) { this.upd.drag = false; this.pickUpdFile(e.dataTransfer.files[0]); },
+    clearUpdFile() {
+      updFileRaw = null; this.upd.file = null; this.upd.result = null; this.upd.error = '';
+      document.querySelectorAll('.upd-file-input').forEach(el => { el.value = ''; });
+    },
+    async applyUpdate(csrfRetried = false) {
+      csrfRetried = csrfRetried === true; // 模板误传事件对象时不跳过确认（v1.9.44 截图验收发现）
+      const f = updFileRaw;
+      if (!f || this.upd.phase) return;
+      if (!csrfRetried && !(await this.askConfirm('用「' + f.name + '」（' + this.fmtSize(f.size) + '）更新系统？\n请确认更新包来自可信来源、文件名与目标版本无误（更新包未做签名验证，服务端会校验包内文件哈希）。\n更新前会自动备份当前代码，数据库不动；失败自动回滚，更新期间站点短暂维护。',
+        { title: '系统更新', okText: '确定更新' }))) return;
+      if (updFileRaw !== f || this.upd.phase) return; // 确认期间文件被移除/已在更新，不重复上传
+      const fd = new FormData(); fd.append('file', f);
+      const xhr = new XMLHttpRequest();
+      this.upd.phase = 'uploading'; this.upd.progress = 0; this.upd.result = null; this.upd.error = '';
+      xhr.open('POST', (window.QL_BASE || '/') + 'api.php?action=update_package');
+      if (window.QL_CSRF) xhr.setRequestHeader('X-CSRF-Token', window.QL_CSRF); // CSRF（v1.9.35）
+      xhr.timeout = 120000;
+      xhr.upload.onprogress = e => {
+        if (e.lengthComputable) this.upd.progress = Math.round(e.loaded / e.total * 100);
+        if (this.upd.progress >= 100) this.upd.phase = 'installing';
+      };
+      xhr.onload = () => {
+        this.upd.phase = '';
+        let d = null; try { d = JSON.parse(xhr.responseText); } catch (e) {}
+        if (d && d.csrf_token) window.QL_CSRF = d.csrf_token;
+        if (xhr.status === 403 && d && d.csrf && !csrfRetried) {
+          // Token 轮换后旧值被拒（更新未执行）：刷新 Token 后重试一次
+          this.upd.phase = '';
+          fetch((window.QL_BASE || '/') + 'api.php?action=me')
+            .then(r => r.json()).then(md => { if (md && md.csrf_token) window.QL_CSRF = md.csrf_token; })
+            .catch(() => {}).finally(() => this.applyUpdate(true));
+          return;
+        }
+        if (xhr.status >= 200 && xhr.status < 300 && d && d.ok) {
+          this.upd.result = d; this.settings.version = d.to_version;
+          this.toast('更新成功，请刷新页面', 'success');
+        } else {
+          this.upd.error = (d && d.error) || ('更新失败（HTTP ' + xhr.status + '）');
+          this.toast(this.upd.error);
+        }
+      };
+      xhr.onerror = () => { this.upd.phase = ''; this.upd.error = '网络连接失败，更新结果未确认，请刷新后查看版本'; this.toast(this.upd.error); };
+      xhr.ontimeout = () => { this.upd.phase = ''; this.upd.error = '更新超时，请刷新后查看版本'; this.toast(this.upd.error); };
+      xhr.send(fd);
+    },
+    reloadAfterUpdate() { location.reload(); },
+    async delUser(u) {
+      if (!(await this.askConfirm('删除用户 ' + u.username + '？其练习、错题、收藏和成绩记录会一并删除。',
+        { title: '删除用户', okText: '删除', danger: true }))) return;
+      try { await this.api('users&id=' + u.id, 'DELETE'); this.toast('已删除'); this.viewAdmin(); }
+      catch (e) { this.toast(e.message); }
+    },
+};

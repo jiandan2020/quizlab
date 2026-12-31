@@ -1,0 +1,8 @@
+# Runtime data — never commit the database or user data
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+.env
+*.log

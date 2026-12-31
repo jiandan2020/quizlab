@@ -1,0 +1,93 @@
+# QuizLab 部署与升级
+
+## 环境要求
+
+- PHP ≥ 8.3，扩展 `pdo_sqlite`、`session`、`json`（xlsx 读写另需 zlib，
+  纯 PHP 实现，不依赖 ZipArchive/SimpleXML/PhpSpreadsheet）。
+- Nginx / Apache / 普通虚拟主机均可；网站根目录指向 `public/`，
+  不要把 `app/`、`data/` 暴露为可访问目录；`data/` 对 PHP 进程可写。
+  运行时会在 `data/` 与 `data/backups/` 补齐 `.htaccess`/`web.config`/
+  `index.html` 拒绝访问文件作兜底（Apache/IIS 生效）；Nginx 不认
+  `.htaccess`，若根目录误指项目根，必须在站点配置加
+  `location ^~ /data/ { deny all; }` 与 `location ^~ /app/ { deny all; }`。
+  安装向导检测到 `data/` 位于 Web 根内会警告，先修正部署再安装。
+
+### 生产 PHP 配置（重要）
+
+生产环境必须关闭错误输出、开启错误日志，避免 Warning/异常把服务器
+绝对路径与行号返回给客户端（信息泄露）：
+
+```ini
+display_errors = Off
+display_startup_errors = Off
+log_errors = On
+```
+
+宝塔面板在「软件商店 → PHP 设置 → 配置文件」里改上述三项后重启 PHP。
+v1.9.46 起 `public/api.php` 与 `public/index.php` 入口第一行也会
+`ini_set('display_errors','0')` + `ini_set('log_errors','1')` 兜底，
+但入口文件自身的 parse error 与 PHP startup 阶段错误只能靠服务器
+配置拦截，不能只依赖代码层。排障看 PHP error_log 与 `data/error.log`，
+不要为调试在线上打开 display_errors。
+
+## 首次部署
+
+1. 上传全部文件（更新包带 `quizlab/` 顶层目录时注意不要套双层目录），
+   根目录指 `public/`。
+2. 访问站点自动建库（`data/quizlab.sqlite` + 示例科目 10 题），
+   首次进入安装向导自设管理员账号与站点名（无默认账号密码）。
+
+Nginx 示例：
+
+```nginx
+server {
+    listen 80;
+    server_name quiz.example.com;
+    root /var/www/quizlab/public;
+    index index.php;
+    location / { try_files $uri $uri/ /index.php?$query_string; }
+    location ~ \.php$ { include fastcgi_params; fastcgi_pass unix:/run/php/php8.3-fpm.sock; fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name; }
+}
+```
+
+Apache 将 DocumentRoot 指向 `public/`（自带 `.htaccess` 含 History 路由
+fallback，需 `AllowOverride FileInfo` + `mod_rewrite`）。
+
+### 路由与刷新恢复（重要）
+
+前端用真实 History 路径（`/home`、`/practice`、`/quiz/:attemptId/:index`
+等），刷新时按路径恢复页面。**宝塔面板（Nginx）必须设置伪静态**，否则
+直接刷新子路径会 404（从 `/` 进入后站内导航不受影响）：
+网站 → 设置 → 伪静态填 `location / { try_files $uri $uri/ /index.php?$query_string; }`。
+
+## 升级
+
+- **站内更新（推荐，v1.7.21 起）**：管理员登录 → 站点管理 → 系统更新，
+  上传 `quizlab-vX.Y.Z.zip` 更新包。更新器校验结构/哈希、备份旧代码到
+  `data/backups/`（保留 5 份）、只覆盖 `app/`、`public/`、`VERSION`、
+  `README.md`，数据库永不覆盖，失败自动回滚；普通刷新即拿到新版
+  （静态资源带版本参数防缓存）。站点目录需对 PHP 运行用户可写。
+  更新全程写持久化状态 `data/update-state.json` 并维护拦截全部请求；
+  进程异常中断时心跳停滞超 5 分钟后，下一个请求自动按状态补完或
+  回滚并校验通过才解除维护，无法自动恢复时保持维护页——此时按
+  `data/update-state.json` 的 backup 字段用 `data/backups/` 对应备份
+  手动恢复代码，确认无误后删除 `data/maintenance.json`。
+- **手动覆盖**：解压后覆盖源码文件即可，不要动 `data/`，不要套双层
+  `quizlab/quizlab` 目录（会装上旧版）。数据库原地自动迁移，账号、题库、
+  答题记录保留；升级前建议先做一致性备份（见 DATABASE.md）。
+- 兼容性：旧版更新器可直接装新包；新版更新器可装旧包（无 manifest 的
+  旧包照常接受）；带 manifest 的包会校验文件哈希并拦截数据库结构版本
+  降级，更新成功后自动清理历史废弃文件残留。降级前请自行备份数据库。
+- `scripts/` 不随站内更新同步（更新器忽略该目录），备份/回归/截图脚本
+  只在本地源码里跑；线上需要备份脚本时手动上传 `scripts/backup.php`。
+
+## 本地运行与验证
+
+```bash
+php -S 127.0.0.1:8765 -t public        # 本地试运行，打开 http://127.0.0.1:8765
+php scripts/regression.php             # 回归测试（临时库，不碰真实 data/）
+node scripts/baseline-screenshots.mjs  # 基线截图（桌面/手机 × 浅/深色，需 Chromium）
+php scripts/make-manifest.php          # 发包前最后生成 app/manifest.json
+```
+
+发包格式：文件名带版本号、包内带 `quizlab/` 顶层目录、不含数据库。

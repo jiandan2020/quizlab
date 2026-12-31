@@ -1,0 +1,268 @@
+// 设置与站点管理模板（含布局收尾：页脚、底栏）（Vue 模板字符串片段，由 app.js 外壳按原顺序拼接）
+const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
+    <template v-else-if="view==='settings'">
+      <!-- 个人设置 account/settings（v1.9.61）：桌面左侧菜单 + 右侧表单，手机顶部页签 -->
+      <div class="card account-settings">
+        <nav class="account-menu" aria-label="个人设置">
+          <button type="button" :class="{active: settingsTab==='basic'}" :aria-current="settingsTab==='basic' ? 'page' : undefined" @click="settingsTab='basic'">基本设置</button>
+          <button type="button" :class="{active: settingsTab==='security'}" :aria-current="settingsTab==='security' ? 'page' : undefined" @click="settingsTab='security'">安全设置</button>
+        </nav>
+        <div class="account-main">
+          <template v-if="settingsTab==='basic'">
+            <h2>基本设置</h2>
+            <div class="pro-form account-form">
+              <div class="pro-form-item"><span class="pro-form-label">用户名</span>
+                <div class="pro-form-control"><span class="account-value">{{ user.username }}</span></div></div>
+              <div class="pro-form-item"><span class="pro-form-label">角色</span>
+                <div class="pro-form-control"><span class="account-value">{{ isAdmin ? '管理员' : '普通用户' }}</span></div></div>
+              <div class="pro-form-item"><span class="pro-form-label">选项乱序</span>
+                <div class="pro-form-control"><button type="button" class="ant-switch" :class="{on: effectiveShuffle}" role="switch" aria-label="选项乱序" :aria-checked="effectiveShuffle" @click="toggleShufflePref"><span class="switch-handle"></span></button>
+                <p class="pro-form-extra">默认跟随站点设置（当前：{{ site.shuffle_options ? '开' : '关' }}）；个人设置保存在本机，下一场练习/考试生效。</p></div></div>
+              <div class="pro-form-item"><span class="pro-form-label">深色模式</span>
+                <div class="pro-form-control"><button type="button" class="ant-switch" :class="{on: theme==='dark'}" role="switch" aria-label="深色模式" :aria-checked="theme==='dark'" @click="toggleTheme"><span class="switch-handle"></span></button></div></div>
+              <div class="pro-form-item"><span class="pro-form-label">自动下一题</span>
+                <div class="pro-form-control"><button type="button" class="ant-switch" :class="{on: practicePrefs.autoNext}" role="switch" aria-label="自动下一题" :aria-checked="practicePrefs.autoNext" @click="togglePracticePref('autoNext')"><span class="switch-handle"></span></button>
+                <p class="pro-form-extra">练习答对自动下一题、答错停留，考试选答自动下一题。</p></div></div>
+            </div>
+          </template>
+          <template v-else>
+            <h2>安全设置</h2>
+            <div class="pro-form account-form">
+              <div class="pro-form-item"><span class="pro-form-label">当前账号</span>
+                <div class="pro-form-control"><span class="account-value">{{ user.username }}（{{ isAdmin ? '管理员' : '普通用户' }}）</span></div></div>
+              <div class="pro-form-item"><label class="pro-form-label" for="pwOld">原密码</label>
+                <div class="pro-form-control"><input id="pwOld" v-model="pw.old" type="password" autocomplete="current-password" placeholder="请输入原密码"></div></div>
+              <div class="pro-form-item"><label class="pro-form-label" for="pwNew">新密码</label>
+                <div class="pro-form-control"><input id="pwNew" v-model="pw.new" type="password" autocomplete="new-password" placeholder="请输入新密码"></div></div>
+              <div class="pro-form-item account-form-foot"><span class="pro-form-label" aria-hidden="true"></span>
+                <div class="pro-form-control"><button class="primary" @click="changePw">修改密码</button></div></div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+
+    <!-- 站点管理：子菜单三子页，只显示当前一张卡（v1.9.4） -->
+    <template v-else-if="view==='admin' && isAdmin">
+      <template v-if="adminSection==='dashboard' && adminDash">
+        <div v-if="adminDash.login_fail_24h>=5" class="feedback bad admin-alert">近 24 小时登录失败 {{ adminDash.login_fail_24h }} 次<template v-if="adminDash.login_fail_top.length">，最多：{{ adminDash.login_fail_top[0].username }}（{{ adminDash.login_fail_top[0].ip }}）{{ adminDash.login_fail_top[0].c }} 次</template>。<button type="button" class="link-btn" @click="goAdmin('loginlogs')">查看登录日志</button></div>
+        <div class="card"><h2>数据分析</h2>
+          <div class="admin-stat-grid">
+            <div class="admin-stat"><b>{{ adminDash.user_count }}</b><span>用户数</span></div>
+            <div class="admin-stat"><b>{{ adminDash.subject_count }}</b><span>题库数</span></div>
+            <div class="admin-stat"><b>{{ adminDash.question_count }}</b><span>试题总数</span></div>
+            <div class="admin-stat"><b>{{ adminDash.today_practice }}</b><span>今日练习场次</span></div>
+            <div class="admin-stat"><b>{{ adminDash.today_exam }}</b><span>今日考试场次</span></div>
+            <div class="admin-stat"><b>{{ adminDash.today_answered }}</b><span>今日答题量</span></div>
+            <div class="admin-stat"><b>{{ adminDash.accuracy }}%</b><span>平均正确率（{{ adminDash.correct }}/{{ adminDash.answered }}）</span></div>
+            <div class="admin-stat"><b>{{ adminDash.login_fail_24h }}</b><span>近 24 小时登录失败</span></div>
+          </div>
+        </div>
+        <div class="card"><h2>近 7 天活跃</h2>
+          <div class="admin-trend">
+            <div v-for="d in adminDash.trend" :key="d.day" class="admin-trend-col">
+              <span class="admin-trend-num">{{ d.answered }}</span>
+              <span class="admin-trend-bar" :style="{height: Math.max(4, d.answered / Math.max(1, ...adminDash.trend.map(x=>x.answered)) * 96) + 'px'}"></span>
+              <span class="muted">{{ d.day }}</span><span class="muted">{{ d.attempts }} 场</span>
+            </div>
+          </div>
+          <p class="muted">柱高为当日答题量，下方为开始场次。</p>
+        </div>
+        <div class="card"><h2>科目题量分布</h2>
+          <div v-for="s in adminDash.subjects" :key="s.id" class="admin-subject-row">
+            <span class="admin-subject-name">{{ s.name }}</span>
+            <span class="admin-subject-bar"><span :style="{width: (adminDash.question_count ? s.qcount / adminDash.question_count * 100 : 0) + '%'}"></span></span>
+            <span>{{ s.qcount }} 题</span>
+          </div>
+          <p v-if="!adminDash.subjects.length" class="muted">暂无题库</p>
+        </div>
+      </template>
+      <div v-if="adminSection==='records'" class="card pro-page">
+        <h2>学习记录管理</h2>
+        <div class="admin-filter-row pro-query" :class="{'pro-expanded': proQueryExpanded.adminRecords}">
+          <span class="search-field"><label>用户名</label><input v-model="adminRecordFilter.keyword" placeholder="请输入" aria-label="用户名" @keydown.enter="loadAdminRecords(1)"></span>
+          <span class="search-field"><label>类型</label><select v-model="adminRecordFilter.kind" aria-label="类型" @change="loadAdminRecords(1)"><option value="">全部类型</option><option value="practice">练习</option><option value="exam">考试</option></select></span>
+          <span class="search-field pro-filter-extra"><label>状态</label><select v-model="adminRecordFilter.status" aria-label="状态" @change="loadAdminRecords(1)"><option value="">全部状态</option><option value="doing">进行中</option><option value="submitted">已结束</option></select></span>
+          <span class="search-field pro-filter-extra"><label>科目</label><select v-model="adminRecordFilter.subject_id" aria-label="科目" @change="loadAdminRecords(1)"><option value="">全部科目</option><option v-for="s in subjects" :key="s.id" :value="s.id">{{ s.name }}</option></select></span>
+          <span class="pro-query-actions"><button type="button" @click="adminRecordFilter={keyword:'',kind:'',status:'',subject_id:''}; loadAdminRecords(1)">重置</button><button type="button" class="primary" @click="loadAdminRecords(1)">查询</button><button type="button" class="pro-collapse-btn" :class="{'is-open': proQueryExpanded.adminRecords}" :aria-expanded="proQueryExpanded.adminRecords" @click="proQueryExpanded.adminRecords=!proQueryExpanded.adminRecords"><span>{{ proQueryExpanded.adminRecords ? '收起' : '展开' }}</span><span class="pro-collapse-ic" v-html="icon('chevron')"></span></button></span>
+        </div>
+        <p class="muted">共 {{ adminRecordTotal }} 条</p>
+        <div class="pro-table-head"><span class="pro-table-title">学习记录</span><span class="pro-table-tools"><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="loadAdminRecords()" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
+        <div class="pro-table-wrap"><table class="admin-table">
+          <tr><th>用户</th><th>类型</th><th>科目</th><th>进度</th><th>正确率</th><th>状态</th><th>时间</th><th>操作</th></tr>
+          <tr v-for="r in adminRecords" :key="r.id">
+            <td>{{ r.username }}</td>
+            <td>{{ r.kind==='exam' ? '考试' : '练习' }}<span v-if="r.title" class="muted"> · {{ r.title }}</span><span v-if="r.paper_name" class="muted"> · {{ r.paper_name }}</span></td>
+            <td>{{ r.subject_name }}</td>
+            <td>{{ r.answered_count }}/{{ r.total_count }}</td>
+            <td>{{ r.accuracy }}%</td>
+            <td><span class="status-dot" :class="r.status==='doing' ? 'is-processing' : 'is-default'">{{ r.status==='doing' ? '进行中' : '已结束' }}</span></td>
+            <td class="nowrap">{{ fmtTime(r.submitted_at || r.started_at) }}</td>
+            <td><div class="admin-ops"><button type="button" class="link-btn" :disabled="adminRecordDetailLoadingId!==null" @click="viewAdminRecord(r)">{{ adminRecordDetailLoadingId===r.id ? '加载中…' : '查看' }}</button><button type="button" class="link-btn danger-link" @click="delAdminRecord(r)">删除</button></div></td>
+          </tr>
+        </table></div>
+        <p v-if="!adminRecords.length" class="muted">暂无记录</p>
+        ${pager('adminRecords')}
+      </div>
+      <div v-if="adminSection==='oplogs'" class="card pro-page">
+        <h2>操作记录</h2>
+        <div class="admin-filter-row pro-query"><span class="search-field"><label>关键词</label><input v-model="opLogKeyword" placeholder="账号 / 操作 / 对象" aria-label="关键词" @keydown.enter="loadOpLogs(1)"></span><span class="pro-query-actions"><button type="button" @click="opLogKeyword=''; loadOpLogs(1)">重置</button><button type="button" class="primary" @click="loadOpLogs(1)">查询</button></span></div>
+        <p class="muted">共 {{ opLogTotal }} 条，保留 180 天</p>
+        <div class="pro-table-head"><span class="pro-table-title">操作记录</span><span class="pro-table-tools"><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="loadOpLogs()" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
+        <div class="pro-table-wrap"><table class="admin-table">
+          <tr><th>时间</th><th>账号</th><th>操作</th><th>对象</th><th>IP</th></tr>
+          <tr v-for="l in opLogs" :key="l.id"><td class="nowrap">{{ fmtTime(l.created_at) }}</td><td>{{ l.username }}</td><td>{{ l.action }}</td><td>{{ l.detail || '—' }}</td><td>{{ l.ip || '—' }}</td></tr>
+        </table></div>
+        <p v-if="!opLogs.length" class="muted">暂无记录</p>
+        ${pager('opLogs')}
+      </div>
+      <div v-if="adminSection==='loginlogs'" class="card pro-page">
+        <h2>登录日志</h2>
+        <div v-if="loginFail24h>=5" class="feedback bad admin-alert">近 24 小时登录失败 {{ loginFail24h }} 次，请留意异常尝试。</div>
+        <div class="admin-filter-row pro-query">
+          <span class="search-field"><label>关键词</label><input v-model="loginLogFilter.keyword" placeholder="账号 / IP" aria-label="关键词" @keydown.enter="loadLoginLogs(1)"></span>
+          <span class="search-field"><label>结果</label><select v-model="loginLogFilter.success" aria-label="结果" @change="loadLoginLogs(1)"><option value="">全部结果</option><option value="1">成功</option><option value="0">失败</option></select></span>
+          <span class="pro-query-actions"><button type="button" @click="loginLogFilter={keyword:'',success:''}; loadLoginLogs(1)">重置</button><button type="button" class="primary" @click="loadLoginLogs(1)">查询</button></span>
+        </div>
+        <p class="muted">共 {{ loginLogTotal }} 条，保留 180 天</p>
+        <div class="pro-table-head"><span class="pro-table-title">登录日志</span><span class="pro-table-tools"><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="loadLoginLogs()" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
+        <div class="pro-table-wrap"><table class="admin-table">
+          <tr><th>时间</th><th>账号</th><th>结果</th><th>IP</th></tr>
+          <tr v-for="l in loginLogs" :key="l.id"><td class="nowrap">{{ fmtTime(l.created_at) }}</td><td>{{ l.username }}</td><td><span class="status-dot" :class="l.success ? 'is-success' : 'is-error'">{{ l.success ? '成功' : '失败' }}</span></td><td>{{ l.ip || '—' }}</td></tr>
+        </table></div>
+        <p v-if="!loginLogs.length" class="muted">暂无记录</p>
+        ${pager('loginLogs')}
+      </div>
+      <div v-if="adminSection==='users'" class="card admin-users-card pro-page">
+        <div class="admin-card-head pro-table-head"><span class="pro-table-title">用户管理</span><span class="pro-table-tools"><button type="button" class="primary" @click="openCreateUser">+ 新建用户</button><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="goAdmin('users')" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
+        <div class="pro-table-wrap"><table class="admin-table">
+          <tr><th>用户名</th><th>角色</th><th>状态</th><th>答题数</th><th>场次</th><th>操作</th></tr>
+          <tr v-for="u in adminUsers" :key="u.id">
+            <td>{{ u.username }}<template v-if="u.id===user.id">（我）</template></td>
+            <td><select v-model="u.role"><option value="user">普通用户</option><option value="admin">管理员</option></select></td>
+            <td><span class="status-dot" :class="+u.status ? 'is-success' : 'is-error'">{{ +u.status ? '启用' : '已禁用' }}</span></td><td>{{ u.answered }}</td><td>{{ u.attempt_count }}</td>
+            <td><div class="admin-ops">
+              <button type="button" class="link-btn" :disabled="u.role===u._origRole" :title="u.role===u._origRole ? '角色未修改' : '保存角色修改'" @click="saveUser(u)">保存</button>
+              <button type="button" class="link-btn" :disabled="u.id===user.id" :title="u.id===user.id ? '不能禁用当前登录账号' : ''" @click="toggleUser(u)">{{ +u.status ? '禁用' : '启用' }}</button>
+              <button type="button" class="link-btn" @click="resetUserPw(u)">重置密码</button>
+              <button type="button" class="link-btn danger-link" :disabled="u.id===user.id" :title="u.id===user.id ? '不能删除当前登录账号' : ''" @click="delUser(u)">删除</button>
+            </div></td>
+          </tr>
+        </table></div>
+      </div>
+      <div v-if="adminSection==='users' && createUserOpen" class="cfg-mask" @click.self="createUserOpen=false">
+        <section class="cfg-sheet admin-create-sheet" role="dialog" aria-modal="true" aria-label="新建用户">
+          <header class="cfg-head admin-create-head"><h2>新建用户</h2>
+            <button type="button" class="cfg-close" aria-label="关闭" @click="createUserOpen=false" v-html="icon('close')"></button></header>
+          <div class="cfg-body admin-create-body">
+            <label for="newUserUsername">用户名</label><input id="newUserUsername" v-model="newUser.username" placeholder="输入用户名" autocomplete="off">
+            <label for="newUserPassword">密码</label><input id="newUserPassword" v-model="newUser.password" type="password" placeholder="设置初始密码" autocomplete="off">
+            <label for="newUserRole">角色</label>
+            <div class="admin-create-row">
+              <select id="newUserRole" v-model="newUser.role"><option value="user">普通用户</option><option value="admin">管理员</option></select>
+              <button type="button" class="primary" @click="createUser">创建</button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div v-if="adminSection==='site'" class="card pro-form-card"><h2>站点设置</h2>
+        <div class="pro-form site-form">
+          <section class="pro-form-group"><h3 class="pro-form-group-title">基本设置</h3>
+            <div class="pro-form-item"><label class="pro-form-label" for="settingsSiteName">站点名称</label>
+              <div class="pro-form-control"><input id="settingsSiteName" v-model="settings.site_name"></div></div>
+            <div class="pro-form-item"><label class="pro-form-label" for="settingsBrandTitle">登录页标题</label>
+              <div class="pro-form-control"><input id="settingsBrandTitle" v-model="settings.brand_title" maxlength="60" placeholder="QuizLab">
+              <p class="pro-form-extra">登录页左上角，留空恢复 QuizLab。</p></div></div>
+            <div class="pro-form-item"><span class="pro-form-label">开放注册</span>
+              <div class="pro-form-control"><button type="button" class="ant-switch" :class="{on: settings.registration_open==='1'}" role="switch" aria-label="开放注册" :aria-checked="settings.registration_open==='1'" @click="settings.registration_open=settings.registration_open==='1'?'0':'1'"><span class="switch-handle"></span></button></div></div>
+          </section>
+          <section class="pro-form-group"><h3 class="pro-form-group-title">评分与作答</h3>
+            <div class="pro-form-item"><label class="pro-form-label" for="settingsMultiStrategy">多选评分</label>
+              <div class="pro-form-control"><select id="settingsMultiStrategy" v-model="settings.multi_strategy">
+                <option value="strict">严格模式：全部选对才得分</option>
+                <option value="partial">部分得分：少选按比例，错选不得分</option>
+                <option value="fixed">固定得分：少选无错选得固定分</option></select></div></div>
+            <div class="pro-form-item"><label class="pro-form-label" for="settingsMultiFixedScore">固定得分</label>
+              <div class="pro-form-control"><input id="settingsMultiFixedScore" v-model="settings.multi_fixed_score" type="number" step="0.5" inputmode="decimal"><span class="pro-form-unit">分</span></div></div>
+            <div class="pro-form-item"><span class="pro-form-label">选项乱序</span>
+              <div class="pro-form-control"><button type="button" class="ant-switch" :class="{on: settings.shuffle_options==='1'}" role="switch" aria-label="选项乱序" :aria-checked="settings.shuffle_options==='1'" @click="settings.shuffle_options=settings.shuffle_options==='1'?'0':'1'"><span class="switch-handle"></span></button>
+              <p class="pro-form-extra">站点默认，用户可在个人偏好里改。</p></div></div>
+          </section>
+          <section class="pro-form-group"><h3 class="pro-form-group-title">页脚与公告</h3>
+            <div class="pro-form-item"><label class="pro-form-label" for="settingsFooterCopyright">页脚版权</label>
+              <div class="pro-form-control"><input id="settingsFooterCopyright" v-model="settings.footer_copyright" maxlength="200" placeholder="© {year} {site} 版权所有">
+              <p class="pro-form-extra">留空不显示，{year} 为年份、{site} 为站点名称。</p></div></div>
+            <div class="pro-form-item"><label class="pro-form-label" for="settingsFooterIcp">页脚备案号</label>
+              <div class="pro-form-control"><input id="settingsFooterIcp" v-model="settings.footer_icp" maxlength="200" placeholder="例：苏ICP备xxxxxxxx号">
+              <p class="pro-form-extra">留空不显示。</p></div></div>
+            <div class="pro-form-item"><span class="pro-form-label">登录页公告</span>
+              <div class="pro-form-control"><button type="button" class="ant-switch" :class="{on: settings.announcement_enabled==='1'}" role="switch" aria-label="显示登录页公告" :aria-checked="settings.announcement_enabled==='1'" @click="settings.announcement_enabled=settings.announcement_enabled==='1'?'0':'1'"><span class="switch-handle"></span></button></div></div>
+            <div class="pro-form-item"><label class="pro-form-label" for="settingsAnnouncementText">公告内容</label>
+              <div class="pro-form-control"><textarea id="settingsAnnouncementText" v-model="settings.announcement_text" maxlength="500" rows="3" placeholder="例：本周六晚维护，请提前保存进度"></textarea>
+              <p class="pro-form-extra">留空不显示，最多 500 字；页脚桌面端全站显示，手机端仅首页。</p></div></div>
+          </section>
+        </div>
+        <div class="pro-form-foot"><button class="primary" @click="saveSettings">保存站点设置</button></div>
+        <p class="muted">题库导入、试题编辑、固定试卷组卷仅管理员可用。数据库备份请使用 php scripts/backup.php，不要在运行期间直接复制数据库文件。</p>
+      </div>
+      <div v-if="adminSection==='update'" class="card update-card"><h2>系统更新</h2>
+        <p class="muted">当前版本 <b>v{{ settings.version || '未知' }}</b>。上传 QuizLab 更新包（zip，上限 {{ settings.update_max_mb || 20 }}MB）。更新前自动备份代码，数据库不变；校验失败或覆盖出错自动回滚。</p>
+        <div class="ant-upload-drag" :class="{'is-dragover': upd.drag}" role="button" tabindex="0"
+          @click="$event.currentTarget.querySelector('.upd-file-input').click()"
+          @keydown.enter.prevent="$event.currentTarget.querySelector('.upd-file-input').click()"
+          @dragenter.prevent="upd.drag=true" @dragover.prevent="upd.drag=true"
+          @dragleave.prevent="upd.drag=false" @drop.prevent="onUpdDrop">
+          <p class="upload-icon" v-html="icon('upload')"></p>
+          <p class="upload-text">点击或拖拽更新包到此处</p>
+          <p class="upload-hint">quizlab-vX.Y.Z.zip；仅管理员可用</p>
+          <input type="file" accept=".zip" class="upload-input upd-file-input" @click.stop @change="onUpdFileChange">
+        </div>
+        <div v-if="upd.file" class="upload-file-card">
+          <span class="upload-file-icon" v-html="icon('file')"></span>
+          <span class="upload-file-meta"><span class="upload-file-name">{{ upd.file.name }}</span><span class="muted">{{ fmtSize(upd.file.size) }}</span></span>
+          <button v-if="!upd.phase" type="button" class="link-btn danger-link" @click="clearUpdFile">移除</button>
+        </div>
+        <div v-if="upd.phase" class="upd-progress" role="status">
+          <div class="upd-progress-head">
+            <span v-if="upd.phase==='uploading'">上传中… {{ upd.progress }}%</span>
+            <span v-else class="ql-inline-loading"><span v-html="spin"></span>安装中，请勿关闭页面</span>
+          </div>
+          <div class="upd-bar"><span :style="{width: (upd.phase==='installing' ? 100 : upd.progress) + '%'}"></span></div>
+        </div>
+        <div v-if="upd.result" class="feedback ok upd-result">
+          <p><b>更新成功：v{{ upd.result.from_version }} → v{{ upd.result.to_version }}</b></p>
+          <p class="muted">覆盖 {{ upd.result.files }} 个文件<template v-if="upd.result.ignored">，忽略 {{ upd.result.ignored }} 个无关文件</template>；旧代码备份在 {{ upd.result.backup }}（保留最近 5 份），请刷新页面。</p>
+          <p><button class="primary" @click="reloadAfterUpdate">刷新页面</button></p>
+        </div>
+        <div v-if="upd.error" class="feedback bad upd-result">{{ upd.error }}</div>
+        <p><button class="primary" :disabled="!upd.file || !!upd.phase" @click="applyUpdate()">{{ upd.phase ? '更新中…' : '开始更新' }}</button></p>
+      </div>
+    </template>
+      </main>
+      <footer v-if="footerText" class="site-footer"><span v-if="footerCopyright">{{ footerCopyright }}</span><span v-if="footerCopyright && footerIcp" class="site-footer-sep">·</span><span v-if="footerIcp">{{ footerIcp }}</span></footer>
+      <nav v-if="!adminArea" class="bottom-nav">
+        <button v-for="[v,label,ic] in bottomItems" :key="v" :class="{active: view===v && !quiz && !report}" @click="go(v)">
+          <span class="menu-ic" v-html="icon(ic)"></span><span>{{ label }}</span>
+        </button>
+      </nav>
+    </div>
+    </div>
+  </div>
+  <!-- 后台学习记录详情弹窗：挂在 main 之外，避免 page-anim 动画形成 fixed 包含块把遮罩困在卡片内（v1.9.42） -->
+  <div v-if="adminRecordDetail" class="cfg-mask" @click.self="closeAdminRecordDetail">
+    <section class="cfg-sheet admin-record-sheet" role="dialog" aria-modal="true" :aria-label="adminRecordDetail.username + ' 学习记录详情'">
+      <header class="cfg-head"><h2>{{ adminRecordDetail.username }} · {{ adminRecordDetail.kind==='exam' ? '考试' : '练习' }}详情</h2>
+        <button type="button" class="cfg-close" aria-label="关闭" @click="closeAdminRecordDetail" v-html="icon('close')"></button></header>
+      <div class="cfg-body admin-record-body">
+        <p class="muted">已答 {{ adminRecordDetail.questions.filter(q=>q.selected && q.selected.length).length }}/{{ adminRecordDetail.total_count }} 题</p>
+        <div v-for="(q,i) in adminRecordDetail.questions.slice(0, adminRecordDetailLimit)" :key="q.id" class="admin-detail-q">
+          <p><b>{{ i+1 }}.</b> {{ q.content }} <span :class="q.is_correct===true ? 'admin-ok' : q.is_correct===false ? 'admin-bad' : 'muted'">{{ q.is_correct===true ? '正确' : q.is_correct===false ? '错误' : '未判分' }}</span></p>
+          <p class="muted">作答：{{ (q.selected||[]).join('、') || '未答' }}；答案：{{ (q.answer||[]).join('、') }}</p>
+        </div>
+        <p v-if="!adminRecordDetail.questions.length" class="muted">暂无试题</p>
+        <p v-if="adminRecordDetail.questions.length>adminRecordDetailLimit" class="admin-record-more">
+          <button type="button" class="primary" @click="adminRecordDetailLimit+=100">加载更多（已显示 {{ adminRecordDetailLimit }} / {{ adminRecordDetail.questions.length }}）</button></p>
+      </div>
+    </section>
+  </div>
+`;

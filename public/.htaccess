@@ -1,0 +1,12 @@
+Options -Indexes
+# History 路由 fallback：/home /practice /quiz/1/2 等非真实文件路径交给 index.php
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L,QSA]
+# 带 ?v=版本号 的静态资源可长缓存；版本一变 URL 就变，浏览器自动取新文件
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>

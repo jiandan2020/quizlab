@@ -1,0 +1,76 @@
+<?php
+declare(strict_types=1);
+/** 登录校验、权限、站点设置读取（原 app/lib.php 拆分）。由 app/lib.php 统一加载，勿单独 require 顺序依赖。 */
+
+function require_user(): array {
+    if (empty($_SESSION['user'])) json_unauthenticated();
+    // 每次校验账号仍存在、未被禁用，角色以数据库为准
+    $st = db()->prepare("SELECT id,username,role,status FROM users WHERE id=?");
+    $st->execute([$_SESSION['user']['id']]); $u = $st->fetch();
+    if (!$u || !(int)$u['status']) { $_SESSION = []; json_unauthenticated('账号不存在或已被禁用'); }
+    // 改密失效其他会话（v1.9.37）：密码版本标记存 settings，改密/重置时轮换；
+    // 旧会话标记对不上即失效，当前会话在改密时同步新标记不受影响
+    $pwToken = setting('pw_token_' . (int)$u['id']);
+    if ($pwToken !== '' && !hash_equals($pwToken, (string)($_SESSION['pw_token'] ?? ''))) {
+        $_SESSION = []; json_unauthenticated('密码已修改，请重新登录');
+    }
+    $_SESSION['user'] = ['id'=>(int)$u['id'],'username'=>$u['username'],'role'=>$u['role']];
+    return $_SESSION['user'];
+}
+
+/** 登录/注册/安装成功后绑定当前密码版本标记到会话 */
+function ql_session_bind_password(int $uid): void {
+    $_SESSION['pw_token'] = setting('pw_token_' . $uid);
+}
+/** 改密/管理员重置后轮换密码版本标记：其他设备旧会话下次请求即失效；
+ *  返回新标记，当前会话同步后继续有效。明确策略：不保留其他会话。 */
+function ql_password_rotated(int $uid): string {
+    $token = bin2hex(random_bytes(16));
+    db()->prepare("INSERT INTO settings(key,value) VALUES(?,?)
+        ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+        ->execute(['pw_token_' . $uid, $token]);
+    return $token;
+}
+
+/** 密码长度按字符计（v1.9.37 统一函数）：mbstring→iconv→正则兜底，
+ *  中文/emoji 按 1 字符；只约束新建/改密，已有密码登录不受影响 */
+function ql_password_length(string $pw): int {
+    if (function_exists('mb_strlen')) return mb_strlen($pw, 'UTF-8');
+    if (function_exists('iconv_strlen')) {
+        $n = @iconv_strlen($pw, 'UTF-8');
+        if ($n !== false) return $n;
+    }
+    return preg_match_all('/./us', $pw) ?: strlen($pw);
+}
+function ql_password_ok(string $pw): bool {
+    $n = ql_password_length($pw);
+    return $n >= 6 && $n <= 128;
+}
+
+/** LIKE 字面匹配转义（v1.9.37 统一函数）：% _ \ 按字面查，
+ *  配合 ESCAPE '\\' 使用，参数仍走绑定不拼 SQL */
+function ql_like_escape(string $kw): string {
+    return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $kw);
+}
+function ql_like_pattern(string $kw): string {
+    return '%' . ql_like_escape($kw) . '%';
+}
+
+function require_admin(): array {
+    $u = require_user();
+    if ($u['role'] !== 'admin') json_out(['error'=>'需要管理员权限'], 403);
+    return $u;
+}
+
+function is_installed(): bool {
+    return (int)db()->query("SELECT COUNT(*) c FROM users")->fetch()['c'] > 0;
+}
+
+function valid_username(string $n): bool {
+    return (bool)preg_match('/^[A-Za-z0-9_\-\x{4e00}-\x{9fff}]{2,32}$/u', $n);
+}
+
+function setting(string $k, string $def=''): string {
+    $st = db()->prepare("SELECT value FROM settings WHERE key=?"); $st->execute([$k]);
+    $r = $st->fetch(); return $r ? $r['value'] : $def;
+}
