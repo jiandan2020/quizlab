@@ -1,6 +1,6 @@
 # QuizLab — 轻量刷题自测系统
 
-版本：v1.9.69（夜间模式对比度与一致性修复；Schema v7 不变）。历史版本记录见[更新日志](https://github.com/jiandan2020/quizlab/blob/main/CHANGELOG.md)。
+版本：v1.9.70（手机夜间开放布局特异性根治；Schema v7 不变）。历史版本记录见[更新日志](https://github.com/jiandan2020/quizlab/blob/main/CHANGELOG.md)。
 
 PHP 8.3+ + SQLite + Vue 3 全局版（本地 vendored）的轻量模块化单体，
 无构建、无 CDN、无外部服务依赖，上传即部署。多用户刷题/考试系统：
