@@ -24,9 +24,9 @@ quizlab/
 │   │                       import_export/records/admin
 │   ├── xlsx.php            纯 PHP xlsx 读写（仅需 zlib）
 │   ├── update.php          站内更新（校验/备份/覆盖/回滚/manifest 校验）
-│   ├── manifest.json       更新包清单（版本/哈希/结构版本/废弃文件，发包时生成）
-│   ├── CHANGELOG.md        历史版本记录
-│   └── docs/               本目录（架构/API/数据库/设计/部署）
+│   └── manifest.json       更新包清单（版本/哈希/结构版本/废弃文件，发包时生成）
+├── docs/                   文档（架构/API/数据库/设计/部署/文案规范）
+├── CHANGELOG.md            历史版本记录
 ├── scripts/                本地工具，不随站内更新同步：backup.php（数据库一致性
 │                           备份）、regression.php（后端回归测试）、
 │                           regression-v1967.js（前端行为回归测试）、
@@ -35,9 +35,11 @@ quizlab/
 └── data/                   SQLite 数据库与更新备份（自动生成，需可写，禁止 Web 访问）
 ```
 
-文档与 manifest 放在 `app/` 内而不是顶层，是因为旧版站内更新器的路径白名单
-只放行 `app/`、`public/`、`VERSION`、`README.md`，顶层新文件会让旧站整包
-拒绝、断掉升级路径；放 `app/` 内既随更新同步、旧更新器也放行。
+文档与 CHANGELOG 放在顶层 `docs/`、`CHANGELOG.md`，不进站内更新包；
+manifest 仍放在 `app/` 内，因为站内更新器的路径白名单只放行 `app/`、
+`public/`、`VERSION`、`README.md`，更新包里出现顶层新文件会让旧站整包
+拒绝、断掉升级路径。干净更新包由 `scripts/build-release-package.sh`
+（CI 的 release workflow 调用）从仓库里只挑这四部分打包。
 
 ## 前后端职责
 

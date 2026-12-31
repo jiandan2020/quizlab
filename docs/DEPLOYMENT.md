@@ -98,6 +98,9 @@ php scripts/make-manifest.php          # 发包前最后生成 app/manifest.json
   `scripts/` 等仓库顶层文件，站内更新器会整包拒绝。
 - 附件文件名固定为 `quizlab-v<版本号>.zip`（如 `quizlab-v1.9.67.zip`），
   不要加 `-update` 等后缀。
+- 干净更新包由 CI 自动打：推送 `v<版本号>` tag 触发
+  `.github/workflows/release.yml`，运行 `scripts/build-release-package.sh`
+  生成附件并上传到对应 Release（本地也可直接运行该脚本手动打包）。
 - 干净更新包结构：顶层 `quizlab/` 目录，内含且仅含 `app/`、`public/`、
   `VERSION`、`README.md`；不含 `.gitignore`、`LICENSE`、`scripts/`、
   `data/`、数据库及任何敏感信息（密钥、令牌、账号凭据、站点私有配置）。
