@@ -90,4 +90,16 @@ node scripts/baseline-screenshots.mjs  # 基线截图（桌面/手机 × 浅/深
 php scripts/make-manifest.php          # 发包前最后生成 app/manifest.json
 ```
 
-发包格式：文件名带版本号、包内带 `quizlab/` 顶层目录、不含数据库。
+## 发布规范（GitHub Release）
+
+- 代码与文档编辑统一走 Pull Request，不直接推送 `main`；合并后再发版。
+- 每个 GitHub Release 必须附干净更新包，不能只靠 GitHub 自动生成的
+  源码包（Source code zip/tar.gz）：源码包带 `.gitignore`、`LICENSE`、
+  `scripts/` 等仓库顶层文件，站内更新器会整包拒绝。
+- 附件文件名固定为 `quizlab-v<版本号>.zip`（如 `quizlab-v1.9.67.zip`），
+  不要加 `-update` 等后缀。
+- 干净更新包结构：顶层 `quizlab/` 目录，内含且仅含 `app/`、`public/`、
+  `VERSION`、`README.md`；不含 `.gitignore`、`LICENSE`、`scripts/`、
+  `data/`、数据库及任何敏感信息（密钥、令牌、账号凭据、站点私有配置）。
+- 发版前核对：包内 `VERSION` 与 Release tag 一致，`app/manifest.json`
+  哈希与包内文件一致；上传后回读 Release 资产名称与大小确认。
