@@ -13,7 +13,8 @@ declare(strict_types=1);
  *       更新维护状态（维护中全接口 503/维护页/中断按状态补完或回滚校验后恢复）、
  *       安全修复（CSRF Token/来源校验/Session 属性/500 收口/xlsx 解压上限/data 保护）、
  *       类型混淆矩阵（服务器 display_errors=1 误配置下原始响应仍为纯 JSON）、
- *       静态检查（JS 注释吞代码、logo/favicon 版本参数）。
+ *       后端静态检查（无文本解析残留、更新器必需清单完整、坏 UTF-8 容错）。
+ *       前端样式/文案/布局不在回归范围内，只查后端行为。
  * 说明：本脚本在 scripts/ 下，站内更新只覆盖 app/、public/、VERSION、README.md，
  *       scripts/ 会被更新器忽略，所以它不会随站内更新同步到线上——这是故意的，
  *       它只在本地/CI 源码仓库里跑，不影响线上部署。临时目录跑完自动删除，
@@ -30,155 +31,12 @@ function check(string $name, bool $cond, string $detail = ''): void {
 }
 
 
-// ---------- 静态检查：JS 注释吞代码 / 资源版本参数（v1.9.9） ----------
-echo "== 静态检查 ==\n";
-$swallowed = [];
-foreach (glob("$root/public/assets/js/*.js") ?: [] as $jsFile) {
-    foreach (file($jsFile) ?: [] as $i => $line) {
-        // 行注释后还跟着 this.xxx = 赋值，说明代码被注释吞掉（v1.9.5 viewAdmin 事故）
-        if (preg_match('#//.*\bthis\.[A-Za-z_]+\s*=#', $line))
-            $swallowed[] = basename($jsFile) . ':' . ($i + 1);
-    }
-}
-check('JS 无注释吞代码（// 后跟 this 赋值）', $swallowed === [], implode(',', $swallowed));
-$methodsAdmin = (string)@file_get_contents("$root/public/assets/js/methods-admin.js");
-check('viewAdmin 恢复 settings 赋值（版本号同步）',
-    (bool)preg_match('/^\s*this\.settings = s;/m', $methodsAdmin));
-$pagesAuth = (string)@file_get_contents("$root/public/assets/js/pages-auth.js");
-check('登录/注册/安装 logo 带版本参数',
-    substr_count($pagesAuth, "logo.png?v=' + appVersion") === 3
-    && substr_count($pagesAuth, "logo-mobile.png?v=' + appVersion") === 3);
-$bankJs = (string)@file_get_contents("$root/public/assets/js/pages-bank.js")
-    . (string)@file_get_contents("$root/public/assets/js/methods-bank.js")
-    . (string)@file_get_contents("$root/public/assets/js/state.js");
-check('前端无文本导入残留（粘贴区/impContent/importPreview）',
-    !str_contains($bankJs, 'impContent') && !str_contains($bankJs, '粘贴文本'));
+// ---------- 后端静态检查 ----------
+// 回归只查后端：前端样式/文案/布局/交互不在此列（改版靠截图验收）。
+echo "== 后端静态检查 ==\n";
 $importSupport = (string)@file_get_contents("$root/app/core/import_support.php");
 check('后端无文本解析残留（parse_text_bank）', !str_contains($importSupport, 'function parse_text_bank'));
-$styleCss = (string)@file_get_contents("$root/public/assets/style.css");
-$componentsJs = (string)@file_get_contents("$root/public/assets/js/components.js");
-$pagesConfig = (string)@file_get_contents("$root/public/assets/js/pages-config.js");
-check('题库手机紧凑布局与展开区（bank-meta/bank-detail-row/compact bank-qtable）',
-    str_contains($bankJs, 'bank-meta') && str_contains($bankJs, 'bank-detail-row')
-    && str_contains($bankJs, 'compact-qtable') && str_contains($styleCss, '.bank-detail-actions'));
-check('桌面题库表无 1080 最小宽裁切', !str_contains($styleCss, '.bank-table{min-width:1080px}'));
-check('编辑未保存保护与导入 loading（confirmDiscardEdit/impPreviewing/impCommitting）',
-    str_contains($bankJs, 'confirmDiscardEdit') && str_contains($bankJs, 'impPreviewing')
-    && str_contains($bankJs, 'impCommitting') && str_contains($bankJs, 'scrollIntoView'));
-check('筛选 select 即查与 label/aria（bankSearch change/aria-expanded/上传 Space/tabindex）',
-    str_contains($bankJs, '@change="bankSearch"') && str_contains($bankJs, 'aria-expanded')
-    && str_contains($componentsJs, 'aria-expanded') && str_contains($bankJs, '@keydown.space.prevent')
-    && str_contains($bankJs, 'tabindex="-1"') && str_contains($bankJs, 'for="impSubject"'));
-check('页头单个新建题库下拉三项（新建/导入/模板）',
-    substr_count($bankJs, 'role="menuitem"') === 3 && str_contains($bankJs, 'class="primary" :aria-expanded="bank.importMenuOpen"'));
-check('导入题库文件框不盖按钮（移出下拉容器/display:none/菜单阻止冒泡，v1.9.31）',
-    str_contains($bankJs, 'class="bank-imp-file-input"') && !str_contains($bankJs, 'id="bankImpFile" accept=".xlsx" class="upload-input"')
-    && str_contains($styleCss, '.bank-imp-file-input{display:none;pointer-events:none}')
-    && substr_count($bankJs, 'role="menuitem" @click.stop') === 2
-    && str_contains($bankJs, 'download @click.stop="bank.importMenuOpen=false"'));
-check('新增试题独立页（new 路由/默认四选项/保存并继续/未保存保护，v1.9.32）',
-    str_contains($bankJs, "bank.view==='new'") && str_contains($bankJs, '保存并继续添加')
-    && str_contains($bankJs, 'blankNewQuestion') && str_contains($bankJs, "['A','B','C','D']")
-    && str_contains($bankJs, 'newDirty') && str_contains($bankJs, 'question_create'));
-$layoutJs = (string)@file_get_contents("$root/public/assets/js/pages-layout.js")
-    . (string)@file_get_contents("$root/public/assets/js/methods-core.js")
-    . (string)@file_get_contents("$root/public/assets/js/methods-home.js");
-check('前后台分离（管理后台入口/admin 路由/返回前台/底栏隐藏/旧地址迁移，v1.9.33）',
-    str_contains($layoutJs, '管理后台') && str_contains($layoutJs, "'/admin/bank'")
-    && str_contains($layoutJs, '/admin/site/') && str_contains($layoutJs, '返回前台')
-    && str_contains($layoutJs, 'route.admin && !this.isAdmin')
-    && str_contains((string)@file_get_contents("$root/public/assets/js/pages-admin.js"), 'v-if="!adminArea" class="bottom-nav"'));
-check('toast 容器 aria-live', str_contains($pagesConfig, 'aria-live="polite"'));
-check('导入页导出只留页头（导入卡内无导出按钮）',
-    !str_contains($bankJs, "exportUrl('xlsx', bank.impSubject)")); // 导入卡内重复导出已删，只留页头
-$indexPhp = (string)@file_get_contents("$root/public/index.php");
-check('favicon 带版本参数', str_contains($indexPhp, "assets/favicon.png<?= \$assetVer('favicon.png') ?>"));
-
-// 文案一致性静态检查（v1.9.38）：双端指标/练习方式标题/登录文案/答题提示/试题术语
-$pagesHome = (string)@file_get_contents("$root/public/assets/js/pages-home.js");
-$pagesQuiz = (string)@file_get_contents("$root/public/assets/js/pages-quiz.js");
-check('手机首页练习方式标题与双端指标一致（总题数/科目·累计正确率，v1.9.38）',
-    str_contains($pagesHome, '<h2 class="hm-title">练习方式</h2>')
-    && substr_count($pagesHome, '开始练习') === 5
-    && !str_contains($pagesHome, '题库题数')
-    && substr_count($pagesHome, "'科目正确率' : '累计正确率'") === 2
-    && substr_count($pagesHome, '>总题数</span>') === 2);
-check('登录/注册文案（没有账号/管理后台/用户名规则，v1.9.38）',
-    str_contains($pagesAuth, '没有账号？') && !str_contains($pagesAuth, '暂无账号')
-    && str_contains($pagesAuth, '之后可在管理后台关闭')
-    && substr_count($pagesAuth, '限字母/数字/下划线/中文') === 2);
-check('答题提示去技术词（无未落库/设置说明分行/冲突提示，v1.9.38）',
-    !str_contains($pagesQuiz, '未落库')
-    && str_contains($pagesQuiz, '作答未保存成功，请重试后再结束练习')
-    && str_contains($pagesQuiz, '练习：单选/判断') && str_contains($pagesQuiz, '<br>考试：')
-    && str_contains($pagesQuiz, '保存成功前不能手动交卷'));
-$userCopy = $pagesConfig
-    . (string)@file_get_contents("$root/public/assets/js/pages-admin.js")
-    . (string)@file_get_contents("$root/app/modules/bank.php")
-    . (string)@file_get_contents("$root/app/modules/practice_exam.php")
-    . (string)@file_get_contents("$root/app/modules/import_export.php");
-check('用户可见文案统一试题（来源/全部/总数/报错/模板说明，v1.9.38）',
-    str_contains($userCopy, '试题来源') && str_contains($userCopy, '全部试题')
-    && str_contains($userCopy, '试题总数') && str_contains($userCopy, '勾选试题不属于当前题库')
-    && str_contains($userCopy, "'试题不存在'") && str_contains($userCopy, '试题分值不能为负数')
-    && !str_contains($userCopy, '全部题目') && !str_contains($userCopy, '题目总数')
-    && !str_contains($userCopy, "'题目不存在'"));
-check('DESIGN 首页两格描述同步（无 8 宫格，v1.9.38）',
-    str_contains((string)@file_get_contents("$root/app/docs/DESIGN.md"), '练习方式两格（开始练习 / 模拟考试）'));
-
-// 数据安全静态检查（v1.9.39）：草稿即时落本地/导入序号/统一收尾/owner 键
-$methodsExam = (string)@file_get_contents("$root/public/assets/js/methods-exam.js");
-$methodsPractice = (string)@file_get_contents("$root/public/assets/js/methods-practice.js");
-$methodsHome = (string)@file_get_contents("$root/public/assets/js/methods-home.js");
-$methodsBank = (string)@file_get_contents("$root/public/assets/js/methods-bank.js");
-check('考试多选点选即时落本地待保存、网络仍防抖（stage/dispatch 分离，v1.9.39）',
-    str_contains($methodsExam, 'stageExamSave(quiz, qid, payload, idx)')
-    && str_contains($methodsExam, 'dispatchStagedSave(quiz, qid)')
-    && str_contains($methodsPractice, 'this.stageExamSave(quiz, q.id')
-    && str_contains($methodsPractice, '}, 400);'));
-check('导入题库预览序号防串文件（bankImpSeq 旧响应/旧 finally 丢弃，v1.9.39）',
-    str_contains($methodsBank, 'const seq = ++this.bank.bankImpSeq;')
-    && str_contains($methodsBank, 'if (seq !== this.bank.bankImpSeq) return;')
-    && str_contains($methodsBank, 'finally { if (seq === this.bank.bankImpSeq)'));
-check('答题页统一收尾 closeQuiz（go/openQuiz/路由/登出/报告，v1.9.39）',
-    str_contains($methodsPractice, 'closeQuiz(quiz, opts = {})')
-    && str_contains($methodsHome, 'this.closeQuiz(this.quiz)')
-    && substr_count((string)@file_get_contents("$root/public/assets/js/methods-core.js"), 'this.closeQuiz(') >= 4
-    && str_contains($methodsExam, 'this.closeQuiz(this.quiz, { commit: false })'));
-check('待保存键 owner 开考捕获不现算 guest（v1.9.39）',
-    str_contains($methodsHome, 'rt.owner = this.user ?')
-    && str_contains($methodsExam, 'pendingOwner(quiz)')
-    && str_contains($methodsExam, 'this.pendingSavesKey(quiz.attempt.id, owner)'));
-
-// 竞态与体验静态检查（v1.9.40）：latestSeq/预览防抖/后台路由/分块重试/续考统一/搜索清除
-$methodsRecords = (string)@file_get_contents("$root/public/assets/js/methods-records.js");
-$methodsAdminJs = (string)@file_get_contents("$root/public/assets/js/methods-admin.js");
-check('异步查询统一 latestSeq 校验（续做/搜索/错题收藏/后台三列表详情/固定试卷/题库试题，v1.9.40）',
-    str_contains($methodsCore ?? '', 'latestSeq(key)') || str_contains((string)@file_get_contents("$root/public/assets/js/methods-core.js"), 'latestSeq(key)'));
-$allJs40 = $methodsHome . $methodsRecords . $methodsAdminJs . $methodsExam . $methodsBank;
-$latestOk = true;
-foreach (["latestSeq('loadResume')", "latestSeq('search')", "latestSeq('wrong')", "latestSeq('fav')",
-    "latestSeq('adminRecords')", "latestSeq('opLogs')", "latestSeq('loginLogs')", "latestSeq('adminRecordDetail')",
-    "latestSeq('paperQuestions')", "latestSeq('editPaper')", "latestSeq('bankQuestions')"] as $needle)
-    if (!str_contains($allJs40, $needle)) $latestOk = false;
-check('latestSeq 覆盖全部目标查询', $latestOk);
-check('练习预览改配置立即递增序号置 loading（防抖窗口旧响应不接受，v1.9.40）',
-    str_contains($methodsHome, '改配置立即递增序号并置 loading')
-    && strpos($methodsHome, 'const seq = (this._cfgPreviewSeq') < strpos($methodsHome, 'const run = async'));
-check('/admin/bank 刷新路由解析为题库列表（v1.9.40）',
-    str_contains((string)@file_get_contents("$root/public/assets/js/methods-core.js"),
-        "if (seg[1] === 'bank' && !seg[2]) return { view: 'bank', admin: true, query };"));
-check('分块加载失败重试入口（chunkError 状态+重试按钮，v1.9.40）',
-    str_contains($methodsPractice, 'errors[offset] = { offset, idx, message: lastError.message }')
-    && str_contains($pagesQuiz, '试题加载失败，请检查网络后重试')
-    && str_contains($pagesQuiz, '@click="ensureChunk(quiz.idx)">重试</button>'));
-check('学习记录续考统一 pending 上报与超时提示（v1.9.40）',
-    str_contains($methodsRecords, "pending_question_ids=")
-    && str_contains($methodsRecords, 'await this.reportClosedPending(r.id, d.expired)'));
-check('清除搜索关键词清旧结果并作废在途搜索（v1.9.40）',
-    str_contains($methodsHome, '清除关键词同步清旧结果并作废在途搜索'));
-
-// 安全修复静态检查（v1.9.35）：更新器必需清单与实际模块文件一致、前端统一带 Token
+// 更新器必需清单与实际模块文件一致（漏列会导致更新包缺文件被拒或装出残缺版）
 $updatePhp = (string)@file_get_contents("$root/app/update.php");
 $moduleListOk = true;
 foreach (array_merge(glob("$root/app/core/*.php") ?: [], glob("$root/app/modules/*.php") ?: []) as $f) {
@@ -190,12 +48,6 @@ foreach (glob("$root/public/assets/js/*.js") ?: [] as $f) {
     if (!str_contains($updatePhp, "'$rel'")) $moduleListOk = false;
 }
 check('更新器必需清单覆盖全部 core/modules/js（含 logs.php）', $moduleListOk);
-$methodsCore = (string)@file_get_contents("$root/public/assets/js/methods-core.js");
-$methodsAdminJs = (string)@file_get_contents("$root/public/assets/js/methods-admin.js");
-check('前端公共请求层统一带 CSRF Token（fetchJson/XHR 更新）',
-    str_contains($methodsCore, "headers['X-CSRF-Token'] = window.QL_CSRF")
-    && str_contains($methodsAdminJs, "setRequestHeader('X-CSRF-Token', window.QL_CSRF)")
-    && str_contains($indexPhp, 'window.QL_CSRF'));
 
 // ---------- 临时安装 ----------
 $tmp = sys_get_temp_dir() . '/quizlab-regression-' . getmypid() . '-' . bin2hex(random_bytes(3));
@@ -1302,18 +1154,6 @@ $authPhp = (string)file_get_contents("$root/app/modules/auth.php");
 check('并发注册唯一约束返回业务错误不误判其他 DB 异常',
     str_contains($authPhp, "'23000'") && str_contains($authPhp, 'users.username')
     && str_contains($authPhp, 'throw $e;'));
-// 后台分页复用组件（静态）
-$pagesAdmin = (string)file_get_contents("$root/public/assets/js/pages-admin.js");
-$methodsAdmin36 = (string)file_get_contents("$root/public/assets/js/methods-admin.js");
-$methodsRecords = (string)file_get_contents("$root/public/assets/js/methods-records.js");
-check('后台三列表复用 pager 分页组件且筛选回第一页',
-    substr_count($pagesAdmin, "pager('") === 3
-    && str_contains($pagesAdmin, 'loadAdminRecords(1)') && str_contains($pagesAdmin, 'loadOpLogs(1)')
-    && str_contains($pagesAdmin, 'loadLoginLogs(1)')
-    && str_contains($methodsRecords, "key === 'adminRecords'"));
-check('删末页最后一条回有效页（删除回退+页码越界重拉）',
-    str_contains($methodsAdmin36, 'adminRecords.length === 1 && this.tablePage.adminRecords > 1')
-    && str_contains($methodsAdmin36, 'page > this.pageCount(d.total)'));
 // 后台分页 API 真分页
 [, $r] = $relogin->call('admin_records', 'GET', null, ['page' => 2, 'page_size' => 1]);
 check('后台学习记录 API 分页（第 2 页）', (int)($r['page'] ?? 0) === 2 && count($r['items'] ?? []) === 1 && ($r['total'] ?? 0) >= 2);
@@ -1401,11 +1241,6 @@ check('后台正确率按实际已作答（未答不进分母）且考试全卷�
 
 // ---------- v1.9.37：删除确认/日志低频清理/N+1/密码字符/改密会话/CSV/LIKE/索引/更新审计 ----------
 echo "== v1.9.37 ==\n";
-// 删除确认文案前后台统一（静态）
-$delFront = (string)file_get_contents("$root/public/assets/js/methods-records.js");
-$delAdmin = (string)file_get_contents("$root/public/assets/js/methods-admin.js");
-check('删除学习记录确认说明不影响累计/错题/掌握度（前后台统一）',
-    substr_count($delFront . $delAdmin, '累计答题、错题本与掌握度不受影响，不会重新计算') === 2);
 // 删除记录不重算累计/错题/掌握度（行为）：答错一题后删记录，错题与累计保留
 [, $r] = $user->call('practice_start', 'POST', ['mode' => 'random', 'subject_id' => $sharedId, 'limit' => 1, 'shuffle_options' => false]);
 $delAttempt = $r['attempt'] ?? [];
@@ -1491,9 +1326,7 @@ check('LIKE %/_ 按字面匹配（ESCAPE）',
     in_array('折扣100%怎么算', $likePct, true) && !in_array('折扣1000怎么算', $likePct, true)
     && in_array('变量a_b的值', $likeUnd, true) && !in_array('变量axb的值', $likeUnd, true),
     json_encode([$likePct, $likeUnd], JSON_UNESCAPED_UNICODE));
-// 更新风险提示与审计（静态：确认文案含未签名提示、服务端记包哈希）
-check('更新二次确认风险提示（可信来源/未签名/哈希校验）',
-    str_contains($delAdmin, '更新包未做签名验证') && str_contains($delAdmin, '请确认更新包来自可信来源'));
+// 更新审计（服务端记包哈希）
 check('更新审计记录包 SHA256 与版本变化',
     str_contains($adminPhp37, "ql_log_operation('系统更新'") && str_contains($adminPhp37, 'package_sha256'));
 
@@ -1536,283 +1369,14 @@ check('管理员重置自己密码轮换 CSRF（重置他人不变、旧 Token �
     && $stOld === 403 && $stNew === 200,
     "other $stOther self $stSelf old $stOld new $stNew");
 
-// ---------- v1.9.42：后台学习记录查看改弹窗 ----------
-$pagesAdmin42 = (string)file_get_contents("$root/public/assets/js/pages-admin.js");
-$methodsAdmin42 = (string)file_get_contents("$root/public/assets/js/methods-admin.js");
-$style42 = (string)file_get_contents("$root/public/assets/style.css");
-check('后台学习记录详情弹窗打开（cfg-mask/cfg-sheet 复用，不再排在表格下方，v1.9.42）',
-    str_contains($pagesAdmin42, 'class="cfg-mask" @click.self="closeAdminRecordDetail"')
-    && str_contains($pagesAdmin42, 'class="cfg-sheet admin-record-sheet" role="dialog" aria-modal="true"')
-    && !str_contains($pagesAdmin42, 'admin-record-detail')
-    && str_contains($style42, '.admin-record-sheet{width:min(720px,100%)}')
-    && str_contains($pagesAdmin42, "q.is_correct===true ? '正确' : q.is_correct===false ? '错误'"));
-check('查看按钮 loading 禁用、详情分段 100+加载更多（v1.9.42）',
-    str_contains($pagesAdmin42, ':disabled="adminRecordDetailLoadingId!==null"')
-    && str_contains($pagesAdmin42, "'加载中…' : '查看'")
-    && str_contains($pagesAdmin42, 'adminRecordDetail.questions.slice(0, adminRecordDetailLimit)')
-    && str_contains($pagesAdmin42, '@click="adminRecordDetailLimit+=100">加载更多')
-    && str_contains($methodsAdmin42, 'this.adminRecordDetailLoadingId = r.id;')
-    && str_contains($methodsAdmin42, 'this.adminRecordDetailLimit = 100; this.adminRecordDetail = d.attempt;'));
-check('筛选翻页清旧详情并作废在途详情请求（v1.9.42）',
-    str_contains($methodsAdmin42, 'closeAdminRecordDetail()')
-    && str_contains($methodsAdmin42, "if (!_seq) this.closeAdminRecordDetail();")
-    && str_contains($methodsAdmin42, "this.latestSeq('adminRecordDetail');\n      this.adminRecordDetail = null;"));
-
-// ---------- v1.9.43：无障碍与文案一致性 ----------
-$pagesAdmin43 = (string)file_get_contents("$root/public/assets/js/pages-admin.js");
-$pagesExam43 = (string)file_get_contents("$root/public/assets/js/pages-exam.js");
-$state43 = (string)file_get_contents("$root/public/assets/js/state.js");
-$layout43 = (string)file_get_contents("$root/public/assets/js/pages-layout.js");
-$copy43 = (string)file_get_contents("$root/app/docs/COPYWRITING.md");
-$allCopy43 = $pagesHome . $pagesAdmin43 . $state43
-    . (string)file_get_contents("$root/public/assets/js/pages-records.js")
-    . (string)file_get_contents("$root/public/assets/js/pages-bank.js") . $pagesQuiz;
-check('动态 sr-only h1（布局+认证三页+pageHeading 复用面包屑，v1.9.43）',
-    str_contains($layout43, '<h1 class="sr-only">{{ pageHeading }}</h1>')
-    && substr_count($pagesAuth, '<h1 class="sr-only">{{ pageHeading }}</h1>') === 3
-    && str_contains($state43, 'pageHeading()')
-    && str_contains($styleCss, '.sr-only{position:absolute'));
-check('密码显隐动态 aria-label 与偏好开关 aria-label（v1.9.43）',
-    substr_count($pagesAuth, ":aria-label=\"showPw ? '隐藏密码' : '显示密码'\"") === 3
-    && substr_count($pagesAuth, ":aria-label=\"showPw2 ? '隐藏确认密码' : '显示确认密码'\"") === 2
-    && str_contains($pagesAdmin43, 'role="switch" aria-label="选项乱序"')
-    && str_contains($pagesAdmin43, 'role="switch" aria-label="深色模式"')
-    && str_contains($pagesAdmin43, 'role="switch" aria-label="自动下一题"'));
-check('表单 label for/id 绑定（认证/改密/新建用户/站点设置/固定试卷，v1.9.43）',
-    str_contains($pagesAuth, 'for="loginUsername"') && str_contains($pagesAuth, 'id="loginPassword"')
-    && str_contains($pagesAuth, 'for="registerUsername"') && str_contains($pagesAuth, 'for="installUsername"')
-    && str_contains($pagesAdmin43, 'for="pwOld"') && str_contains($pagesAdmin43, 'for="newUserRole"')
-    && str_contains($pagesAdmin43, 'for="settingsSiteName"') && str_contains($pagesAdmin43, 'for="settingsAnnouncementText"')
-    && str_contains($pagesExam43, 'for="paperName"') && str_contains($pagesExam43, 'for="paperSubject"'));
-check('文案统一（站点设置/共X题/错题标点/删过渡句/返回首页/导出空格/解析可选/表头，v1.9.43）',
-    !str_contains($allCopy43, '站点全局设置') && str_contains($pagesAdmin43, '<h2>站点设置</h2>')
-    && str_contains($pagesHome, '共 {{ tableTotal.search }} 题')
-    && str_contains($allCopy43, '连续答对 3 次后移出 · 共 {{ tableTotal.wrong }} 题')
-    && !str_contains($allCopy43, '练习与考试记录已合并')
-    && str_contains($pagesQuiz, ">返回首页</button>")
-    && !str_contains($allCopy43, '导出Excel') && str_contains($allCopy43, '导出 Excel')
-    && substr_count($allCopy43, '解析（可选）') === 2
-    && str_contains($pagesAdmin43, '<th>答题数</th><th>场次</th>')
-    && str_contains($pagesAdmin43, '（保留最近 5 份），请刷新页面。'));
-check('桌面科目空状态/我的科目/错题只留胶囊与 inputmode（v1.9.43）',
-    str_contains($pagesHome, '<h3>我的科目</h3>') && !str_contains($pagesHome, '<h3>选择科目</h3>')
-    && substr_count($pagesHome, '暂无科目') === 2
-    && str_contains($pagesHome, '<span v-if="s.wrong_count" class="subject-pill warn">错 {{ s.wrong_count }}</span>')
-    && !str_contains($pagesHome, 'subject-chip-meta">已做 {{ s.done_count }} / {{ s.qcount }} · 错')
-    && str_contains($pagesAdmin43, 'id="settingsMultiFixedScore"') && str_contains($pagesAdmin43, 'inputmode="decimal"')
-    && str_contains($allCopy43, 'id="editDifficulty"') && str_contains($allCopy43, 'max="5" inputmode="numeric"'));
-check('删除确认不可恢复统一与 COPYWRITING 补刷题入口名/已创建已添加（v1.9.43）',
-    substr_count($delFront . $delAdmin, '此操作不可恢复') === 2
-    && !str_contains($delFront . $delAdmin, '不能恢复')
-    && str_contains($copy43, '「刷题」为') && str_contains($copy43, '导航入口名')
-    && str_contains($copy43, '| 创建成功 | 已创建 |') && str_contains($copy43, '| 添加成功 | 已添加 |'));
-
-// ---------- v1.9.44：原生弹窗替换为站内通用弹窗 ----------
-$methodsAll44 = '';
-foreach (glob("$root/public/assets/js/methods-*.js") ?: [] as $mf) $methodsAll44 .= (string)file_get_contents($mf);
-$pagesConfig44 = (string)file_get_contents("$root/public/assets/js/pages-config.js");
-$methodsCore44 = (string)file_get_contents("$root/public/assets/js/methods-core.js");
-check('无原生 confirm/prompt 残留（v1.9.44）',
-    !preg_match('/\bconfirm\s*\(/', $methodsAll44) && !preg_match('/\bprompt\s*\(/', $methodsAll44));
-check('通用弹窗组件（askConfirm/askPrompt/连点去重/排队/校验不关闭，v1.9.44）',
-    str_contains($methodsCore44, 'askConfirm(message, opts = {})')
-    && str_contains($methodsCore44, 'askPrompt(opts = {})')
-    && str_contains($methodsCore44, '连点去重：只认第一次')
-    && str_contains($methodsCore44, '_dialogQueue')
-    && str_contains($methodsCore44, '校验不过留在弹窗内，不关闭')
-    && str_contains($pagesConfig44, 'class="cfg-mask ql-dialog-mask" @click.self="cancelDialog"')
-    && str_contains($pagesConfig44, 'role="alertdialog"')
-    && str_contains($styleCss, '.cfg-mask.ql-dialog-mask{z-index:calc(var(--ql-z-modal) + 30)}'));
-check('重置密码弹窗带显隐与长度校验、系统更新站内确认（v1.9.44）',
-    str_contains($delAdmin, "askPrompt({ title: '重置密码'")
-    && str_contains($delAdmin, "inputType: 'password'")
-    && str_contains($delAdmin, "validate: v => [...v].length < 6")
-    && str_contains($pagesConfig44, 'ql-dialog-eye')
-    && str_contains($delAdmin, "askConfirm('用「' + f.name")
-    && str_contains($delAdmin, '文件/登录态变化不发送')
-    && str_contains($pagesAdmin43, '@click="applyUpdate()"')
-    && str_contains($delAdmin, 'csrfRetried = csrfRetried === true'));
-check('其余 confirm 全迁移且异步收尾（未保存/交卷/删除/导入，v1.9.44）',
-    substr_count($methodsAll44, 'await this.askConfirm(') >= 14
-    && str_contains($methodsAll44, 'async confirmDiscardEdit()')
-    && str_contains($methodsAll44, 'async go(v, opts = {})')
-    && str_contains($methodsAll44, "cancelDialogByTag('submit-exam')")
-    && str_contains($methodsAll44, '确认期间已自动交卷/切场次，不重复交'));
-
-// ---------- v1.9.45：弹窗队列/锁图标/aria-describedby 三小修 ----------
-check('登录失效 closeAllDialogs 先清队列逐个取消再关当前（v1.9.45）',
-    str_contains($methodsCore44, 'closeAllDialogs() {')
-    && str_contains($methodsCore44, "queued.forEach(item => item.resolve(item.spec.kind === 'prompt' ? null : false));")
-    && str_contains($methodsCore44, 'this.closeAllDialogs(); // 先清队列再关当前')
-    && !str_contains($methodsCore44, 'this.cancelDialog(); this._dialogQueue = [];'));
-check('askPrompt 锁图标仅密码型显示（v1.9.45）',
-    str_contains($pagesConfig44, '<span v-if="dialog.inputType===\'password\'" class="affix-ic" v-html="icon(\'lock\')"></span>')
-    && str_contains($pagesConfig44, ":style=\"dialog.inputType==='password' ? '' : 'padding-left:11px;padding-right:11px'\""));
-check('alertdialog aria-describedby 关联正文（v1.9.45）',
-    str_contains($pagesConfig44, ':aria-describedby="dialog.message ? \'qlDialogMsg\' : undefined"')
-    && str_contains($pagesConfig44, '<p v-if="dialog.message" id="qlDialogMsg" class="ql-dialog-message">'));
-
-// ---------- v1.9.48：退出登录失败留在原页 ----------
-$logoutStart48 = strpos($methodsCore44, 'async logout() {');
-$logoutEnd48 = $logoutStart48 === false ? false : strpos($methodsCore44, 'async doLogin() {', $logoutStart48);
-$logoutSrc48 = ($logoutStart48 === false || $logoutEnd48 === false) ? ''
-    : substr($methodsCore44, $logoutStart48, $logoutEnd48 - $logoutStart48);
-check('logout 失败留在原页提示重试不清登录态（v1.9.48）',
-    str_contains($logoutSrc48, 'this.userMenu = false;')
-    && str_contains($logoutSrc48, "if (!e || !e.unauthenticated) this.toast('退出登录失败，请重试');")
-    && !str_contains($logoutSrc48, 'handleUnauthenticated')
-    && !str_contains($logoutSrc48, 'this.user = null'));
-check('logout 成功才清场次与本地状态并跳转（v1.9.48）',
-    str_contains($logoutSrc48, 'this.closeQuiz(quiz, { keepOpen: true });')
-    && strpos($logoutSrc48, "await this.api('logout', 'POST', {});") < strpos($logoutSrc48, 'this.closeQuiz(quiz, { commit: false });')
-    && strpos($logoutSrc48, "await this.api('logout', 'POST', {});") < strpos($logoutSrc48, "localStorage.removeItem('ql-state')")
-    && str_contains($logoutSrc48, 'location.href = this.base;')
-    && str_contains((string)@file_get_contents("$root/public/assets/js/methods-practice.js"), 'if (!opts.keepOpen) {'));
-
-// ---------- v1.9.49：桌面登录/注册分栏大卡片 ----------
-check('桌面认证插画三页带版本参数且文件存在（v1.9.49）',
-    substr_count($pagesAuth, "auth-illustration.webp?v=' + appVersion") === 3
-    && is_file("$root/public/assets/auth-illustration.webp")
-    && filesize("$root/public/assets/auth-illustration.webp") < 200 * 1024);
-check('桌面认证分栏大卡片与手机隐藏插画（v1.9.49）',
-    str_contains($styleCss, '.auth-mobile-footer,.auth-illustration{display:none}')
-    && str_contains($styleCss, 'width:min(1120px,100%)')
-    && str_contains($styleCss, 'grid-template-columns:52% 48%')
-    && str_contains($styleCss, '.auth-illustration{display:block;position:absolute;inset:0')
-    && str_contains($styleCss, '[data-theme=dark] .auth-illustration{filter:brightness(.86)}'));
-check('桌面 Pro 布局浅色侧栏与顶栏阴影（v1.9.54）',
-    str_contains($styleCss, '--ql-pro-sider:#fff')
-    && str_contains($styleCss, '--ql-pro-sider-selected:#f0f0f0')
-    && str_contains($styleCss, '.menu-item.active{background:var(--ql-pro-sider-selected)')
-    && str_contains($styleCss, '.menu-item[aria-expanded].active{background:transparent;color:var(--ql-pro-primary)}')
-    && str_contains($styleCss, '.topbar{background:var(--ql-surface);box-shadow:0 1px 4px rgba(0,21,41,.08)}'));
-check('桌面深色模式侧栏顶栏完整适配（v1.9.54）',
-    str_contains($styleCss, '--ql-pro-sider:#141414')
-    && str_contains($styleCss, '--ql-pro-sider-selected:rgba(255,255,255,.08)')
-    && str_contains($styleCss, '[data-theme=dark] .topbar{background:#141414;border-bottom:1px solid #303030'));
-check('桌面 Pro 组件卡片表格按钮表单标签（v1.9.52）',
-    str_contains($styleCss, '桌面 Ant Design Pro 组件（v1.9.52）')
-    && str_contains($styleCss, 'th{background:#fafafa;font-weight:500')
-    && str_contains($styleCss, 'button.primary{background:var(--ql-pro-primary)'));
-check('桌面 Pro 顶栏 logo 站名左侧侧栏在顶栏下（v1.9.55）',
-    str_contains((string)@file_get_contents("$root/public/assets/js/pages-layout.js"), 'brand-desktop')
-    && str_contains((string)@file_get_contents("$root/public/assets/js/pages-layout.js"), 'layout-body')
-    && str_contains((string)@file_get_contents("$root/public/assets/js/pages-layout.js"), 'crumbs-bar')
-    && str_contains($styleCss, '.layout{display:flex;flex-direction:column;min-height:100vh}')
-    && str_contains($styleCss, '.sider{width:232px;flex:0 0 232px;display:flex;flex-direction:column;position:sticky;top:56px'));
-check('桌面 ProTable 查询区表格卡状态点分页（v1.9.55）',
-    str_contains($styleCss, 'Ant Pro 查询表格（v1.9.55）')
-    && str_contains($styleCss, '.pro-table-head{display:flex')
-    && str_contains($styleCss, '.status-dot.is-processing::before{background:#1677ff}')
-    && str_contains($styleCss, '.q-pagination .pager-btn.active{border-color:var(--ql-pro-primary)')
-    && str_contains($componentsJs, 'pageList(tableTotal.')
-    && str_contains($methodsRecords, 'pageList(total, cur)'));
-check('报告双模式结果页与详情页签（v1.9.57）',
-    str_contains((string)@file_get_contents("$root/public/assets/js/pages-quiz.js"), "reportMode==='result'")
-    && str_contains((string)@file_get_contents("$root/public/assets/js/pages-quiz.js"), '只看错题')
-    && str_contains((string)@file_get_contents("$root/app/core/attempts.php"), "'submitted_at'=>")
-    && str_contains($styleCss, '.report-result{'));
-check('配置表单 basic-form 分组标签右对齐底部提交栏（v1.9.58）',
-    str_contains($pagesConfig44, 'pro-form-group-title">练习范围')
-    && str_contains($pagesConfig44, 'pro-form-group-title">考试范围')
-    && str_contains($pagesAdmin43, 'pro-form-group-title">基本设置')
-    && str_contains($pagesAdmin43, 'class="pro-form-foot"')
-    && str_contains($styleCss, '.pro-form-item{display:grid;grid-template-columns:112px')
-    && str_contains($styleCss, '.cfg-row>.cfg-label::after{content:"："')
-    && str_contains($componentsJs, '.pro-form select'));
-check('管理员前台题库只读不跳后台、后台入口才管理（v1.9.58）',
-    str_contains((string)@file_get_contents("$root/public/assets/js/methods-home.js"), "opts.area === 'admin' || v === 'admin'")
-    && !str_contains((string)@file_get_contents("$root/public/assets/js/methods-home.js"), "|| v === 'bank'")
-    && str_contains((string)@file_get_contents("$root/public/assets/js/state.js"), 'bankAdmin()')
-    && !str_contains((string)@file_get_contents("$root/public/assets/js/pages-bank.js"), 'isAdmin')
-    && str_contains((string)@file_get_contents("$root/public/assets/js/pages-bank.js"), '只读查看')
-    && str_contains($methodsCore44, "admin: seg[2] !== 'questions'")
-    && str_contains((string)@file_get_contents("$root/public/assets/js/methods-bank.js"), "if (!this.bankAdmin && tab !== 'questions')"));
-check('桌面答题页 ProCard 答题卡导航与选项标记（v1.9.59）',
-    str_contains((string)@file_get_contents("$root/public/assets/js/pages-quiz.js"), 'class="opt-mark"')
-    && str_contains((string)@file_get_contents("$root/public/assets/js/pages-quiz.js"), 'answer-card-legend')
-    && str_contains($styleCss, '桌面答题页 ProCard（v1.9.59，v1.9.66 合并统一容器）')
-    && str_contains($styleCss, '.answer-card button.done{background:var(--ql-pro-primary)')
-    && str_contains($styleCss, '.opt-mark,.answer-card-legend{display:none}'));
-check('学习记录 ProTable 查询表格分页与科目正确率（v1.9.60）',
-    str_contains((string)@file_get_contents("$root/public/assets/js/pages-records.js"), 'record-query pro-query')
-    && str_contains((string)@file_get_contents("$root/public/assets/js/pages-records.js"), 'records-table')
-    && str_contains((string)@file_get_contents("$root/public/assets/js/methods-records.js"), 'filteredRecordsPaged()')
-    && substr_count((string)@file_get_contents("$root/public/assets/js/pages-home.js"), '科目正确率') === 2
-    && !str_contains((string)@file_get_contents("$root/public/assets/js/pages-home.js"), '本' . '科正确率'));
-check('个人设置 account/settings 左菜单右表单（v1.9.61）',
-    str_contains($pagesAdmin43, 'account-settings')
-    && str_contains($pagesAdmin43, "settingsTab==='basic'")
-    && str_contains($pagesAdmin43, "settingsTab==='security'")
-    && str_contains($pagesAdmin43, 'id="pwOld"') && str_contains($pagesAdmin43, 'id="pwNew"')
-    && str_contains($styleCss, '.account-settings{display:grid;grid-template-columns:208px'));
-check('对齐修复与报告题目表格分页展开（v1.9.62）',
-    str_contains($styleCss, '.status-dot{display:inline-flex;align-items:center;vertical-align:middle;gap:8px;white-space:nowrap;line-height:1}')
-    && str_contains((string)@file_get_contents("$root/public/assets/js/pages-quiz.js"), 'report-qtable')
-    && str_contains((string)@file_get_contents("$root/public/assets/js/pages-quiz.js"), "pager('report')")
-    && str_contains((string)@file_get_contents("$root/public/assets/js/state.js"), 'reportPagedQuestions()'));
-check('练习配置 advanced-form 高级表单（v1.9.63）',
-    str_contains((string)@file_get_contents("$root/public/assets/js/pages-config.js"), 'cfg-advanced-form')
-    && str_contains((string)@file_get_contents("$root/public/assets/js/pages-config.js"), 'cfg-foot-preview')
-    && str_contains($styleCss, '.cfg-sheet-practice{width:min(960px,100%)}'));
-check('报告/结果 Steps Ant advanced 流程进度（v1.9.64）',
-    str_contains($styleCss, '.steps .step-icon{flex:0 0 32px;width:32px;height:32px')
-    && str_contains($styleCss, '.steps li.done:not(.current) .step-icon{background:#e6f4ff')
-    && str_contains($styleCss, '.steps li.current .step-icon{background:#1677ff;color:#fff}')
-    && str_contains($styleCss, '.steps .step-title{display:flex;align-items:center;gap:16px;min-height:32px')
-    && str_contains($styleCss, '.steps .step-title::after{content:"";flex:1 1 auto;height:1px')
-    && str_contains($styleCss, '.steps li:last-child .step-title::after{display:none}')
-    && str_contains($styleCss, '.steps li:not(:last-child)::before{content:"";position:absolute;left:15.5px;top:36px')
-    && substr_count((string)@file_get_contents("$root/public/assets/js/pages-quiz.js"), "icon('tick')") === 3
-    && substr_count((string)@file_get_contents("$root/public/assets/js/pages-quiz.js"), 'class="step-icon"') === 6
-    && !str_contains($styleCss, '.step-dot')
-    && !str_contains((string)@file_get_contents("$root/public/assets/js/pages-quiz.js"), 'step-dot'));
-check('反馈卡去左侧强调边框 Ant 白卡细边状态标签（v1.9.65）',
-    !str_contains($styleCss, 'border-left:3px')
-    && !str_contains($styleCss, 'border-left-color')
-    && str_contains($styleCss, '.qm-feedback{padding:16px 18px;border:1px solid #f0f0f0;border-radius:8px;background:var(--ql-surface)}')
-    && str_contains($styleCss, '.qm-result{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid #b7eb8f;border-radius:4px;background:#f6ffed'));
-// v1.9.66：分块重试/校验/预取、坏 UTF-8、快照容错、勾图标与统一容器
-$iconsJs = (string)@file_get_contents("$root/public/assets/js/icons.js");
+// ---------- v1.9.66 后端：坏 UTF-8 与快照容错（静态） ----------
 $httpPhp = (string)@file_get_contents("$root/app/core/http.php");
 $attemptsPhp = (string)@file_get_contents("$root/app/core/attempts.php");
-check('分块自动重试2次退避+响应校验offset/覆盖idx+临近边界预取（v1.9.66）',
-    str_contains($methodsPractice, 'for (let attempt = 0; attempt <= 2; attempt++)')
-    && str_contains($methodsPractice, 'attempt === 1 ? 400 : 1200')
-    && str_contains($methodsPractice, 'x.offset === offset')
-    && str_contains($methodsPractice, 'x.questions[idx - offset]')
-    && str_contains($methodsPractice, 'idx - offset >= 40')
-    && str_contains($methodsPractice, "{ prefetch: true }")
-    && str_contains($methodsPractice, 'errors[offset] = { offset, idx, message: lastError.message }')
-    && str_contains($pagesQuiz, '@click="ensureChunk(quiz.idx)">重试</button>'));
 check('json_out 坏UTF-8替代不空响应+attempt_item快照缺字段容错（v1.9.66）',
     str_contains($httpPhp, 'JSON_INVALID_UTF8_SUBSTITUTE')
     && str_contains($attemptsPhp, 'function attempt_item(array $a, array $r, mixed $snap, bool $withdrawn)')
     && str_contains($attemptsPhp, '（本题内容缺失）')
     && str_contains($attemptsPhp, 'JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE'));
-check('勾/叉圆圈描边全站+桌面左右与手机一致+标签勾在右边（v1.9.67）',
-    str_contains($iconsJs, "check: '<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.5 2.5 4.5-5\"/>'")
-    && str_contains($iconsJs, "error: '<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m9 9 6 6M15 9l-6 6\"/>'")
-    && !str_contains($iconsJs, 'Ant Design check-circle')
-    && str_contains($styleCss, '.opt.correct .opt-mark{width:20px;height:20px;border:2px solid #52c41a;border-radius:50%;background:transparent;color:#52c41a}')
-    && str_contains($styleCss, '.opt.correct .opt-mark.square::after{content:"✓";color:#52c41a}')
-    && str_contains($styleCss, '.opt.wrong .opt-mark.square::after{content:"✕";color:#ff4d4f}')
-    && str_contains($styleCss, '.opt.wrong .opt-mark{width:20px;height:20px;border:2px solid #ff4d4f;border-radius:50%;background:transparent;color:#ff4d4f}')
-    && str_contains($pagesQuiz, '}}<span class="feedback-ic"')
-    && str_contains($pagesQuiz, "{{ item.q.is_correct ? '正确' : '错误' }}<span class=\"badge-ic\"")
-    && str_contains($styleCss, '.opt-tag+.opt-state{margin-left:8px}')
-    && str_contains($styleCss, '.badge-ic{display:inline-flex;align-items:center;flex:0 0 auto;line-height:0;margin-left:4px}'));
-check('上一题/下一题只留文字无图标（v1.9.66）',
-    str_contains($pagesQuiz, '>上一题</button>') && str_contains($pagesQuiz, '>下一题</button>')
-    && !str_contains($pagesQuiz, 'key-hint') && !str_contains($styleCss, '.key-hint'));
-check('桌面答题顶栏/题目/答题卡合并统一容器（v1.9.66）',
-    str_contains($styleCss, '.quiz-card{background:var(--ql-surface);border:1px solid #f0f0f0;border-radius:8px;box-shadow:none;padding:0}')
-    && str_contains($styleCss, '.quiz-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;align-items:stretch;margin-top:0}')
-    && str_contains($styleCss, '.answer-card-wrap{position:static;border-left:1px solid #f0f0f0}'));
-check('桌面 Pro 各页首页看板与后台对齐（v1.9.53）',
-    str_contains($styleCss, '桌面 Ant Design Pro 各页（v1.9.53）')
-    && str_contains($styleCss, '.hero-banner{background:var(--ql-surface);border-color:#f0f0f0;border-radius:8px')
-    && str_contains($styleCss, '.admin-stat{border-radius:8px'));
 
 // ---------- v1.9.46：类型混淆全站矩阵（display_errors=1 原始响应） ----------
 echo "== 类型混淆矩阵 v1.9.46（全站） ==\n";

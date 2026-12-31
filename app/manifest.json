@@ -63,7 +63,7 @@
         "app/core/logs.php": "8b6366d3a07f622f671d43095a89cce68977157c541d225176b44a17aed84687",
         "app/core/questions.php": "d56c3cb2f19ca718cf1bd50a31c1ab267871512bc75e3c79fca07b1e3a516266",
         "app/docs/API.md": "aad7088754d0a07e237a871a18126d527ec4381975a1b24fb669c15c3fad8156",
-        "app/docs/ARCHITECTURE.md": "f696b039c8ee65ec95b3bdb11b2fd707d004ebbb72c06acbe39d6996d750c86a",
+        "app/docs/ARCHITECTURE.md": "0e8f7af6e0d621a7d3026843b8fe5831c0572ae762e7504f57db79922708c51b",
         "app/docs/COPYWRITING.md": "431d7faed4eb21faa881f6232b6d6c0e9231de9f9f898b31f1bc3346c2659963",
         "app/docs/DATABASE.md": "e66221e4f79509e3bf7d33d8be37a626e8406047a87e3b9eb1d37fa903d3c763",
         "app/docs/DEPLOYMENT.md": "f4f33b5a5197cd38245e40f1f3df393b4bfa45ca2584d32b8e624bd419297b52",
@@ -78,7 +78,7 @@
         "app/update.php": "266b28fe7cfcfa37477f4126c0433ca0de9149b00c60b93f043d58f3180223dd",
         "app/xlsx.php": "c1dfc1311b9f4a8ab86c1222eea26ebd7b8c377f643995d032e6b18d67ae8c4f",
         "public/.htaccess": "813328a0072b780b59440de84990c13f7cd4b8584d07b8f51d81d2f582e42958",
-        "public/api.php": "ec42c5fdd3bc7714d1dd920e914c0ea154d34943631b2a2706983388f8af7f26",
+        "public/api.php": "581a759f141f774c432345f5b2f5a6a364efeb36bf6fc5c272c4074eb7c84e94",
         "public/assets/app.js": "b570f8caf9e8450ad7f0d5c3c7e3d4bda32b86b8e9bf7925b489eab5da9cb407",
         "public/assets/auth-illustration.webp": "30abee3e663f97d59b806fef416b515f1388a0161fde1e5e4e0b513d525e5937",
         "public/assets/favicon.png": "791a1bc6750fe245f150b466c5f23aa02cab8111f863693b0f2b0b01505d8724",
@@ -106,7 +106,7 @@
         "public/assets/logo.png": "db7c1689151cbfd5b8794e7bebbfd17bd1256575a30f119938d15a604da36b2f",
         "public/assets/style.css": "aa900ccc60ac3f4882c4233bc2bba4f4a4558cfcfcaeb1f1fe5f2d2079644b50",
         "public/assets/vue.global.prod.js": "c459ba7cc8db65c982589fa5d64c7ff478877e8e5b0fd75683207cec6a4e89e8",
-        "public/index.php": "9e87da90d97c276683ae44e0d74eca276913c9814dc0d25084fadd55b7e8e5f5"
+        "public/index.php": "51b0f54ae455dd4d73c6f391a45066d9334187ec2f25c99839197ab1647cc4f0"
     },
     "obsolete_files": [
         "public/assets/fonts/misans.css",

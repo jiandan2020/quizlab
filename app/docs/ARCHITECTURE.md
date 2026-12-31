@@ -73,6 +73,9 @@ quizlab/
 
 ## 改代码的规矩
 
+- 入口维护检查在 `public/index.php` 与 `public/api.php` 重复内联：热更新时
+  新入口可能先于 `app/update.php` 落盘，内联自包含是刻意的架构取舍，不要抽
+  公共文件；修改任一处必须同步另一处（两处注释已互相标注）。
 - 样式改 `style.css` 对应分区，不要在文件末尾追加版本覆盖层。
 - 发包前跑 `php scripts/regression.php`（55 条）与基线截图对比；
   所有文件定稿后跑 `php scripts/make-manifest.php` 重新生成 manifest，

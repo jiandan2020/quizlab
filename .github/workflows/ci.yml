@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, sqlite3, mbstring, curl, zip, xml
+      - name: PHP syntax check
+        run: find app public scripts -name '*.php' -print0 | xargs -0 -n1 php -l
+      # 回归只查后端：前端样式/文案/布局不进 CI
+      - name: Backend regression
+        run: php scripts/regression.php
