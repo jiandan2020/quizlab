@@ -50,9 +50,8 @@
         "public/index.php"
     ],
     "files": {
-        "README.md": "8b0ea572774d4ef04700c6032122cd787eed4c2308fd8503f36788c812b791e0",
+        "README.md": "a1cc01cd59fe9a5921ce050b9a86d68c8550941a42d22e999d053d9396d5ca0e",
         "VERSION": "5032954ed403e84bc4397d83b43121cf18b751372dbbd6662faffb9304fe472b",
-        "app/CHANGELOG.md": "2d9f07222c56da914b624eb5b38eab83eb245980e24197d1dc042db69e3e5056",
         "app/core/attempts.php": "8c8c89641df4e4356404e66e650d209557e1c5dceda3e0b0e225e6b3628eda72",
         "app/core/auth.php": "79dfbb09d93e6eec56486ce89eb6d1fe05d0abde2e3a773da40fe95b4d84580b",
         "app/core/chapter_sort.php": "f009fe558fa5f56e94c76562f84af3633a2a5402f3f0f665197c17d7e0b6008a",
@@ -62,12 +61,6 @@
         "app/core/import_support.php": "037744ceb0c1f7c02d3acbfac5dc6c154220ff1f6b709b8d5df70bb1adc90438",
         "app/core/logs.php": "8b6366d3a07f622f671d43095a89cce68977157c541d225176b44a17aed84687",
         "app/core/questions.php": "d56c3cb2f19ca718cf1bd50a31c1ab267871512bc75e3c79fca07b1e3a516266",
-        "app/docs/API.md": "aad7088754d0a07e237a871a18126d527ec4381975a1b24fb669c15c3fad8156",
-        "app/docs/ARCHITECTURE.md": "9dbdc826791b4ba3704fe2f95c0f561b014c5869a757c71f8ceab553cb284774",
-        "app/docs/COPYWRITING.md": "431d7faed4eb21faa881f6232b6d6c0e9231de9f9f898b31f1bc3346c2659963",
-        "app/docs/DATABASE.md": "e66221e4f79509e3bf7d33d8be37a626e8406047a87e3b9eb1d37fa903d3c763",
-        "app/docs/DEPLOYMENT.md": "f4f33b5a5197cd38245e40f1f3df393b4bfa45ca2584d32b8e624bd419297b52",
-        "app/docs/DESIGN.md": "d1b550e96c150359c47c7147ea87c4a06b2cdc5e2f44b3ce09c6121aeb7c0562",
         "app/lib.php": "90f376bb599be35faf737933ac0d3a80d0f4ebf6d8e26c0d35c6d1d6dfc1b0fc",
         "app/modules/admin.php": "25d3e829898ec64bf1abefd4eb5da7b6c7d39139bb9876f173bdd30858d15efe",
         "app/modules/auth.php": "2ba284e22ff6fbbe1906d9f403d8777c49f9206da033b71a0fda58215bb2bee6",
@@ -109,6 +102,13 @@
         "public/index.php": "51b0f54ae455dd4d73c6f391a45066d9334187ec2f25c99839197ab1647cc4f0"
     },
     "obsolete_files": [
+        "app/CHANGELOG.md",
+        "app/docs/API.md",
+        "app/docs/ARCHITECTURE.md",
+        "app/docs/COPYWRITING.md",
+        "app/docs/DATABASE.md",
+        "app/docs/DEPLOYMENT.md",
+        "app/docs/DESIGN.md",
         "public/assets/fonts/misans.css",
         "public/assets/fonts/misans/MiSans-Bold.0173492904cb8c7c.44.woff2",
         "public/assets/fonts/misans/MiSans-Bold.0838f1272c22893b.45.woff2",

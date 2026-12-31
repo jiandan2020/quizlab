@@ -6,3 +6,6 @@ data/
 *.db
 .env
 *.log
+
+# Locally built release packages
+/quizlab-v*.zip

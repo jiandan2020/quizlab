@@ -87,7 +87,9 @@ fallback，需 `AllowOverride FileInfo` + `mod_rewrite`）。
 php -S 127.0.0.1:8765 -t public        # 本地试运行，打开 http://127.0.0.1:8765
 php scripts/regression.php             # 回归测试（临时库，不碰真实 data/）
 node scripts/baseline-screenshots.mjs  # 基线截图（桌面/手机 × 浅/深色，需 Chromium）
-php scripts/make-manifest.php          # 发包前最后生成 app/manifest.json
+php scripts/make-manifest.php          # 暂存新增文件后，刷新 app/manifest.json
+php scripts/make-manifest.php --check  # 只读检查清单是否最新
+sh scripts/regression-release-package.sh # 在独立临时目录验证已提交代码的打包与更新
 ```
 
 ## 发布规范（GitHub Release）
@@ -98,8 +100,14 @@ php scripts/make-manifest.php          # 发包前最后生成 app/manifest.json
   `scripts/` 等仓库顶层文件，站内更新器会整包拒绝。
 - 附件文件名固定为 `quizlab-v<版本号>.zip`（如 `quizlab-v1.9.67.zip`），
   不要加 `-update` 等后缀。
+- 干净更新包由 CI 自动打：推送 `v<版本号>` tag 触发
+  `.github/workflows/release.yml`，运行 `scripts/build-release-package.sh`
+  通过回归后，从 tag 对应的 Git 提交打包；校验 manifest、ZIP 及版本后上传。
+  若已有同名附件，上传会失败而不会覆盖。手动打包时，先提交代码与最新
+  manifest，再运行 `sh scripts/build-release-package.sh`；本地未跟踪文件不入包。
 - 干净更新包结构：顶层 `quizlab/` 目录，内含且仅含 `app/`、`public/`、
   `VERSION`、`README.md`；不含 `.gitignore`、`LICENSE`、`scripts/`、
   `data/`、数据库及任何敏感信息（密钥、令牌、账号凭据、站点私有配置）。
+  QuizLab 与随包 Vue 的完整 MIT 版权与许可声明随 `README.md` 发布，不另加顶层文件。
 - 发版前核对：包内 `VERSION` 与 Release tag 一致，`app/manifest.json`
   哈希与包内文件一致；上传后回读 Release 资产名称与大小确认。

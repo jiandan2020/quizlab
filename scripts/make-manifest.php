@@ -8,6 +8,11 @@ declare(strict_types=1);
  *  顶层 manifest.json 会让旧站整包拒绝。本脚本在 scripts/，不随站内更新同步。 */
 
 $root = dirname(__DIR__);
+$check = $argc === 2 && $argv[1] === '--check';
+if ($argc !== 1 && !$check) {
+    fwrite(STDERR, "用法：php scripts/make-manifest.php [--check]\n"); exit(1);
+}
+require_once $root . '/app/update.php';
 $version = trim((string)file_get_contents($root . '/VERSION'));
 if (!preg_match('/^\d+\.\d+\.\d+$/', $version)) { fwrite(STDERR, "VERSION 不合法：$version\n"); exit(1); }
 
@@ -18,24 +23,30 @@ if (!preg_match('/const QL_SCHEMA_VERSION = (\d+);/', $dbSrc, $mm)) {
 }
 $schemaVersion = (int)$mm[1];
 
-// 收集随包文件：app/、public/ 全部文件 + VERSION + README.md（与更新包内容一致，
-// 不含 data/、scripts/ 与 manifest 自身）
-$files = [];
-$walk = function (string $dir, string $rel) use (&$walk, &$files): void {
-    foreach (scandir($dir) ?: [] as $f) {
-        if ($f === '.' || $f === '..') continue;
-        if (is_dir("$dir/$f")) $walk("$dir/$f", "$rel/$f");
-        else $files[] = "$rel/$f";
-    }
-};
-$walk($root . '/app', 'app');
-$walk($root . '/public', 'public');
-$files[] = 'VERSION';
-$files[] = 'README.md';
-$files = array_values(array_diff($files, ['app/manifest.json']));
-sort($files);
+// 只读 Git 索引中已跟踪的普通文件。新增文件先 git add，未跟踪的本地文件不发包。
+$entries = [];
+exec('git -C ' . escapeshellarg($root) . ' ls-files --stage -- app public VERSION README.md', $entries, $status);
+if ($status !== 0) { fwrite(STDERR, "无法读取 Git 文件清单\n"); exit(1); }
 $hashes = [];
-foreach ($files as $rel) $hashes[$rel] = hash_file('sha256', $root . '/' . $rel);
+foreach ($entries as $entry) {
+    if (!preg_match('#^100(?:644|755) [0-9a-f]+ 0\t([A-Za-z0-9._/-]+)$#D', $entry, $mm)) {
+        fwrite(STDERR, "发布路径存在非普通文件、非法路径或未解决的合并冲突\n"); exit(1);
+    }
+    $rel = $mm[1];
+    if ($rel === 'app/manifest.json') continue; // 自身不计哈希
+    try {
+        if (ql_update_safe_path($rel, '') !== $rel || is_link($root . '/' . $rel)
+            || !is_file($root . '/' . $rel)) {
+            throw new RuntimeException('不是发布所允许的普通文件');
+        }
+        $hashes[$rel] = hash_file('sha256', $root . '/' . $rel);
+        if ($hashes[$rel] === false) throw new RuntimeException('无法计算哈希');
+    } catch (Throwable $err) {
+        fwrite(STDERR, "无法纳入发布清单：$rel（{$err->getMessage()}）\n"); exit(1);
+    }
+}
+ksort($hashes, SORT_STRING);
+$files = array_keys($hashes);
 
 // 必需文件：更新器硬编码清单 + 模块化布局清单（与 app/update.php 保持一致）
 $required = ['VERSION', 'README.md', 'app/lib.php', 'app/xlsx.php', 'app/update.php',
@@ -53,16 +64,20 @@ foreach ($required as $r)
 
 // 废弃清单：只允许 app/、public/ 路径，且不能与随包文件重名
 $obsolete = [];
-foreach (file($root . '/scripts/obsolete-files.txt') ?: [] as $line) {
+$obsoleteLines = file($root . '/scripts/obsolete-files.txt');
+if ($obsoleteLines === false) { fwrite(STDERR, "无法读取废弃文件清单\n"); exit(1); }
+foreach ($obsoleteLines as $line) {
     $line = trim($line);
     if ($line === '' || str_starts_with($line, '#')) continue;
     if (!preg_match('#^(app|public)/[A-Za-z0-9._\-]+(/[A-Za-z0-9._\-]+)*$#', $line)
-        || isset($hashes[$line])) {
+        || str_contains($line, '..') || isset($hashes[$line]) || $line === 'app/manifest.json'
+        || isset($obsolete[$line])) {
         fwrite(STDERR, "废弃清单非法或与现文件重名：$line\n"); exit(1);
     }
-    $obsolete[] = $line;
+    $obsolete[$line] = true;
 }
-sort($obsolete);
+$obsolete = array_keys($obsolete);
+sort($obsolete, SORT_STRING);
 
 $manifest = [
     'name' => 'quizlab',
@@ -73,7 +88,16 @@ $manifest = [
     'obsolete_files' => $obsolete,
 ];
 $json = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n";
-file_put_contents($root . '/app/manifest.json', $json);
-echo "app/manifest.json 已生成：v{$version}，结构版本 v{$schemaVersion}，"
+$manifestPath = $root . '/app/manifest.json';
+if ($check) {
+    if (!is_file($manifestPath) || is_link($manifestPath) || file_get_contents($manifestPath) !== $json) {
+        fwrite(STDERR, "app/manifest.json 与重新生成的清单不一致，请运行 php scripts/make-manifest.php 并提交结果\n");
+        exit(1);
+    }
+} elseif (is_link($manifestPath) || file_put_contents($manifestPath, $json) !== strlen($json)) {
+    fwrite(STDERR, "无法写入 app/manifest.json\n"); exit(1);
+}
+$action = $check ? '校验通过' : '已生成';
+echo "app/manifest.json {$action}：v{$version}，结构版本 v{$schemaVersion}，"
     . count($hashes) . " 个文件哈希，" . count($required) . " 个必需文件，"
     . count($obsolete) . " 个废弃文件\n";

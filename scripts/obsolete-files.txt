@@ -226,3 +226,12 @@ public/assets/fonts/misans/MiSans-Regular.f6e22c429653952a.54.woff2
 public/assets/fonts/misans/MiSans-Regular.f75dd90109057c9a.27.woff2
 public/assets/fonts/misans/MiSans-Regular.f9c51a1f2067a94a.18.woff2
 public/assets/fonts/misans/MiSans-Regular.fadaa16e860391be.43.woff2
+# 文档与 CHANGELOG 已移至顶层 docs/、CHANGELOG.md，不再随更新包同步；
+# 清理已装站点 app/ 内的旧副本
+app/CHANGELOG.md
+app/docs/API.md
+app/docs/ARCHITECTURE.md
+app/docs/COPYWRITING.md
+app/docs/DATABASE.md
+app/docs/DEPLOYMENT.md
+app/docs/DESIGN.md
