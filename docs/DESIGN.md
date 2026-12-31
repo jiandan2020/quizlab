@@ -7,10 +7,39 @@
 
 ## 设计变量（style.css tokens 区）
 
-- 品牌/主操作蓝 `--ql-brand` / `--ql-action`：`#2563eb`（hover `#1d4ed8`，
-  浅底 `--ql-action-tint: #eff6ff`）；主蓝只给最重要的操作，次级操作用
+- 两套主蓝不混用、不强行统一（色值与语义都不同）：品牌蓝
+  `--ql-brand`（浅色 `#2563eb`、深色 `#7db4ff`）给品牌标识、手机端与
+  全局强调（logo/头像底、链接、当前态文字）；实心主按钮用
+  `--ql-action`（两主题均为 `#2563eb`，hover `--ql-action-hover`，浅底
+  `--ql-action-tint: #eff6ff`），保证白字对比度；`--ql-primary` 是
+  brand/action 的别名（浅色指 brand、深色指 action）。
+  Ant Pro 蓝 `--ql-pro-primary`（浅色 `#1677ff`、深色 `#69b1ff`）只给
+  桌面 Ant Design Pro 风格组件（ProTable/表单/答题卡/步骤条的文字与
+  选中态）；其实心底用 `--ql-pro-primary-solid: #1677ff`（深色不提亮），
+  hover/active 用 `--ql-pro-primary-hover: #4096ff` /
+  `--ql-pro-primary-active`，选中浅底/边用 `--ql-pro-selected-bg: #e6f4ff` /
+  `--ql-pro-selected-border: #91caff`。主蓝只给最重要的操作，次级操作用
   浅蓝底 + 深蓝字，不抢戏。
-- 页面底 `--ql-page: #f4f6f9`，表面 `--ql-surface: #fff`，文字
+- Ant 桌面语义变量：边框 `--ql-pro-border: #d9d9d9`（控件边）/
+  `--ql-pro-border-secondary: #f0f0f0`（卡片与分隔边，深色组件覆盖用
+  `--ql-pro-dark-border: #303030`、`--ql-pro-dark-surface: #141414`）；
+  填充 `--ql-pro-fill-secondary/tertiary/quaternary`
+  （`#f0f0f0`/`#f5f5f5`/`#fafafa`），表头与行 hover 分别用
+  `--ql-pro-table-header-bg` / `--ql-pro-row-hover-bg`（同为 `#fafafa`
+  但语义不同，不合并），查询输入填充 `--ql-pro-input-fill`
+  （浅 `#f5f5f5`、深 `#262626`）；文字四级
+  `--ql-pro-text/-secondary/-tertiary/-quaternary`
+  （黑 88%/65%/45%/25%）；弹出阴影 `--ql-pro-shadow-popup`。
+  Ant 状态色 `--ql-ant-success/error/warning`（`#52c41a`/`#ff4d4f`/
+  `#faad14`）及各自 `-text/-bg/-border`（成功/错误浅底边在深色下有
+  对应深值），与站内语义色 `--ql-success/warning/danger` 分开：
+  前者只给 Ant 风格标签、反馈框、状态点与选项标记。
+  图表用 `--ql-chart-bar/-done/-track`，登录输入边 `--ql-auth-border`。
+  剩余硬编码只留一处性色值：登录渐变、入口语义色（紫）、个别深色
+  组件覆盖、打印与遮罩；新增样式优先复用上述变量，不要按色值相同
+  全局替换不同语义。
+- 页面底 `--ql-page: #f0f2f5`（桌面 Pro 灰底；手机浅色 body 用
+  `--ql-surface` 纯白开放式底），表面 `--ql-surface: #fff`，文字
   `--ql-text: #0f172a` / 次级 `--ql-subtle: #475569` / 弱化
   `--ql-meta: #64748b`，边框 `--ql-border: #e2e8f0`。
 - 语义色：成功 `--ql-success: #059669`、警告 `--ql-warning: #d97706`、
@@ -29,7 +58,7 @@
 
 ## 布局与组件约定
 
-- 登录/注册/安装：桌面浅蓝渐变背景 + 居中分栏大卡片（左品牌插画叠 logo 与品牌标题、右盒式表单），手机开放式不显示插画；深色页面深蓝渐变、插画压暗。
+- 登录/注册/安装：桌面浅蓝渐变背景 + 居中分栏大卡片（左品牌插画叠 logo 与品牌标题、右盒式表单），手机开放式不显示插画；深色页面深蓝渐变、插画压暗。手机页脚 `.auth-mobile-footer` 只有一条规则，字号 `clamp(11px, 2.6vw, 12px)`，长页脚文案允许换行（`overflow-wrap:anywhere`）不溢出窄屏。
 - 容器限宽 1120px（答题页可放宽 1280px）；顶栏桌面 56px / 手机 52px，
   无 logo 标志只留站名；面包屑首级为动态站点名。
 - 手机首页顺序：问候 → 概况/继续练习 → 练习方式两格（开始练习 / 模拟考试） → 我的科目 →
