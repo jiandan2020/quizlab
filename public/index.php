@@ -5,6 +5,8 @@ ini_set('display_errors', '0'); ini_set('log_errors', '1');
 // 更新维护状态（v1.9.4，v1.9.35 强化）：覆盖期间直接出维护页、不加载任何 JS，
 // 避免新旧文件混用；与 api.php 同理内联自包含检查。心跳停滞超过 5 分钟视为
 // 更新中断，触发按持久化状态补完/回滚恢复，校验通过才放行，不直接删标记。
+// 注意：本段维护检查与 public/api.php 入口重复内联（热更新时新入口可能先于
+// app/update.php 落盘，故不抽公共文件）；修改此处必须同步 api.php 对应段，反之亦然。
 $qlMaintenanceFile = __DIR__ . '/../data/maintenance.json';
 clearstatcache(true, $qlMaintenanceFile); // 防 realpath 负缓存让刚查过的进程看不到新标记
 if (is_file($qlMaintenanceFile)) {

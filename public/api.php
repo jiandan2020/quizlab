@@ -13,6 +13,8 @@ ini_set('display_errors', '0'); ini_set('log_errors', '1');
 // 才放行，绝不像旧版那样过期直接删标记放行新旧混合代码。此检查内联自包含——
 // 旧站更新中途新 api.php 可能先于新 update.php 落盘，故恢复函数不存在时退而
 // 按 manifest 哈希校验现行代码完整性，通过才解除，否则保持维护。
+// 注意：本段维护检查与 public/index.php 入口重复内联（理由同上）；修改此处
+// 必须同步 index.php 对应段，反之亦然。
 $qlMaintenanceFile = __DIR__ . '/../data/maintenance.json';
 clearstatcache(true, $qlMaintenanceFile); // 防 realpath 负缓存让刚查过的进程看不到新标记
 if (is_file($qlMaintenanceFile)) {
