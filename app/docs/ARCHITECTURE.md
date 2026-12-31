@@ -28,7 +28,8 @@ quizlab/
 │   ├── CHANGELOG.md        历史版本记录
 │   └── docs/               本目录（架构/API/数据库/设计/部署）
 ├── scripts/                本地工具，不随站内更新同步：backup.php（数据库一致性
-│                           备份）、regression.php（回归测试）、
+│                           备份）、regression.php（后端回归测试）、
+│                           regression-v1967.js（前端行为回归测试）、
 │                           baseline-screenshots.mjs（基线截图）、
 │                           make-manifest.php + obsolete-files.txt（生成 manifest）
 └── data/                   SQLite 数据库与更新备份（自动生成，需可写，禁止 Web 访问）
@@ -77,7 +78,8 @@ quizlab/
   新入口可能先于 `app/update.php` 落盘，内联自包含是刻意的架构取舍，不要抽
   公共文件；修改任一处必须同步另一处（两处注释已互相标注）。
 - 样式改 `style.css` 对应分区，不要在文件末尾追加版本覆盖层。
-- 发包前跑 `php scripts/regression.php`（55 条）与基线截图对比；
+- 发包前跑 `php scripts/regression.php`（后端行为）和
+  `node scripts/regression-v1967.js`（前端状态与交互行为），并与基线截图对比；
   所有文件定稿后跑 `php scripts/make-manifest.php` 重新生成 manifest，
   再打包（带 `quizlab/` 顶层目录、不含数据库）。
 - 数据库结构变更要新增编号迁移并同步 `QL_SCHEMA_VERSION` 与 manifest，
