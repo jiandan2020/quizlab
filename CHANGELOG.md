@@ -2,6 +2,10 @@
 
 历史版本记录（新到旧）。当前版本与安装部署见根目录 README.md，架构与规范见 docs/。
 
+## v1.9.70
+
+手机夜间模式特异性根治（Schema v7 不变，无后端与数据库变更）：删除前置残留的深色卡片规则（登录/注册/安装 .auth-card、首页 .hm-overview/.hm-week、当前科目名蓝字），手机开放式无卡片布局在夜间不再被高权重 [data-theme=dark] 规则打回；仅桌面生效的深色规则（.topbar、.card、.hero-banner/.hero-right、.subject-chip/.mode-card、答题选项）包进 @media(min-width:769px)；手机答题卡去掉深色底板、--qm-surface 跟随页面底色，选项恢复无框底线列表。样式写回对应分区、未在尾部追加覆盖层，未使用 !important。登录页/首页/答题页/题库列表手机浅色与夜间截图核对。
+
 ## v1.9.69
 
 夜间模式修复（Schema v7 不变，无后端与数据库变更）：普通 .feedback 深色改用 action-tint/primary-border 变量，.admin-alert 浅深均统一为危险色；下拉禁用项深色不再被普通项覆盖，选中项改亮蓝 var(--ql-pro-primary) 达 WCAG AA，下拉层级降至通知之下；:root/[data-theme=dark] 补 color-scheme，原生控件与滚动条随主题。合并 .qm-feedback 重复深浅覆盖并删除空规则，样式写回对应分区、未在尾部追加覆盖层。
