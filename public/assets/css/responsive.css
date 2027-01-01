@@ -235,3 +235,18 @@
   .batch-bar{background:var(--ql-surface);border:none;border-top:1px solid var(--ql-border);border-radius:0;box-shadow:none}
   [data-theme=dark] .batch-bar{background:var(--ql-page)}
 }
+/* 后台筛选/设置/更新手机对齐（v1.9.79） */
+@media(max-width:768px){
+  .pro-page .pro-query{gap:10px}
+  .pro-page .pro-query .search-field{flex:1 1 calc(50% - 5px);min-width:0}
+  .pro-page .pro-query .search-field input,.pro-page .pro-query .search-field select{flex:1;min-width:0;width:auto}
+  .pro-page .pro-query-actions{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+  .pro-form-control>input,.pro-form-control>select,.pro-form-control>textarea{min-width:0;max-width:100%}
+  .update-card .feedback,.upd-result{overflow-wrap:anywhere}
+  .update-card .feedback pre{max-width:100%;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+  .update-card .feedback button,.update-card .feedback a{flex:none}
+  .upload-file-card{min-width:0}
+  .upload-file-name{white-space:normal;overflow-wrap:anywhere}
+  .ant-upload-drag{padding:24px 12px}
+  .upd-result p{overflow-wrap:anywhere}
+}

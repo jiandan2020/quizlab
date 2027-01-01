@@ -69,16 +69,15 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
             <div v-for="d in adminDash.trend" :key="d.day" class="admin-trend-col">
               <span class="admin-trend-num">{{ d.answered }}</span>
               <span class="admin-trend-bar" :style="{height: Math.max(4, d.answered / Math.max(1, ...adminDash.trend.map(x=>x.answered)) * 96) + 'px'}"></span>
-              <span class="muted">{{ d.day }}</span><span class="muted">{{ d.attempts }} 场</span>
+              <span class="muted admin-trend-day">{{ String(d.day).slice(5) }}</span><span class="muted">{{ d.attempts }} 场</span>
             </div>
           </div>
-          <p class="muted">柱高为当日答题量，下方为开始场次。</p>
         </div>
         <div class="card"><h2>科目题量分布</h2>
           <div v-for="s in adminDash.subjects" :key="s.id" class="admin-subject-row">
             <span class="admin-subject-name">{{ s.name }}</span>
             <span class="admin-subject-bar"><span :style="{width: (adminDash.question_count ? s.qcount / adminDash.question_count * 100 : 0) + '%'}"></span></span>
-            <span>{{ s.qcount }} 题</span>
+            <span class="admin-subject-count">{{ s.qcount }} 题</span>
           </div>
           <p v-if="!adminDash.subjects.length" class="muted">暂无题库</p>
         </div>
@@ -94,16 +93,16 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
         </div>
         <p class="muted">共 {{ adminRecordTotal }} 条</p>
         <div class="pro-table-head"><span class="pro-table-title">学习记录</span><span class="pro-table-tools"><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="loadAdminRecords()" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
-        <div class="pro-table-wrap"><table class="admin-table">
+        <div class="pro-table-wrap"><table class="admin-table admin-card-table">
           <tr><th>用户</th><th>类型</th><th>科目</th><th>进度</th><th>正确率</th><th>状态</th><th>时间</th><th>操作</th></tr>
           <tr v-for="r in adminRecords" :key="r.id">
-            <td>{{ r.username }}</td>
-            <td>{{ r.kind==='exam' ? '考试' : '练习' }}<span v-if="r.title" class="muted"> · {{ r.title }}</span><span v-if="r.paper_name" class="muted"> · {{ r.paper_name }}</span></td>
-            <td>{{ r.subject_name }}</td>
-            <td>{{ r.answered_count }}/{{ r.total_count }}</td>
-            <td>{{ r.accuracy }}%</td>
+            <td><b>{{ r.username }}</b></td>
+            <td data-label="类型"><span>{{ r.kind==='exam' ? '考试' : '练习' }}<span v-if="r.title" class="muted"> · {{ r.title }}</span><span v-if="r.paper_name" class="muted"> · {{ r.paper_name }}</span></span></td>
+            <td data-label="科目">{{ r.subject_name }}</td>
+            <td data-label="进度">{{ r.answered_count }}/{{ r.total_count }}</td>
+            <td data-label="正确率">{{ r.accuracy }}%</td>
             <td data-label="状态"><span class="status-dot" :class="r.status==='doing' ? 'is-processing' : 'is-default'">{{ r.status==='doing' ? '进行中' : '已结束' }}</span></td>
-            <td class="nowrap">{{ fmtTime(r.submitted_at || r.started_at) }}</td>
+            <td data-label="时间">{{ fmtTime(r.submitted_at || r.started_at) }}</td>
             <td data-label="操作"><div class="admin-ops"><button type="button" class="link-btn" :disabled="adminRecordDetailLoadingId!==null" @click="viewAdminRecord(r)">{{ adminRecordDetailLoadingId===r.id ? '加载中…' : '查看' }}</button><button type="button" class="link-btn danger-link" @click="delAdminRecord(r)">删除</button></div></td>
           </tr>
         </table></div>
@@ -115,9 +114,9 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
         <div class="admin-filter-row pro-query"><span class="search-field"><label>关键词</label><input v-model="opLogKeyword" placeholder="账号 / 操作 / 对象" aria-label="关键词" @keydown.enter="loadOpLogs(1)"></span><span class="pro-query-actions"><button type="button" @click="opLogKeyword=''; loadOpLogs(1)">重置</button><button type="button" class="primary" @click="loadOpLogs(1)">查询</button></span></div>
         <p class="muted">共 {{ opLogTotal }} 条，保留 180 天</p>
         <div class="pro-table-head"><span class="pro-table-title">操作记录</span><span class="pro-table-tools"><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="loadOpLogs()" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
-        <div class="pro-table-wrap"><table class="admin-table">
+        <div class="pro-table-wrap"><table class="admin-table admin-card-table">
           <tr><th>时间</th><th>账号</th><th>操作</th><th>对象</th><th>IP</th></tr>
-          <tr v-for="l in opLogs" :key="l.id"><td class="nowrap">{{ fmtTime(l.created_at) }}</td><td>{{ l.username }}</td><td>{{ l.action }}</td><td>{{ l.detail || '—' }}</td><td>{{ l.ip || '—' }}</td></tr>
+          <tr v-for="l in opLogs" :key="l.id"><td><b>{{ fmtTime(l.created_at) }}</b></td><td data-label="账号">{{ l.username }}</td><td data-label="操作">{{ l.action }}</td><td data-label="对象"><span class="admin-cell-wrap">{{ l.detail || '—' }}</span></td><td data-label="IP"><span class="admin-cell-wrap">{{ l.ip || '—' }}</span></td></tr>
         </table></div>
         <p v-if="!opLogs.length" class="muted">暂无记录</p>
         ${pager('opLogs')}
@@ -132,16 +131,16 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
         </div>
         <p class="muted">共 {{ loginLogTotal }} 条，保留 180 天</p>
         <div class="pro-table-head"><span class="pro-table-title">登录日志</span><span class="pro-table-tools"><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="loadLoginLogs()" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
-        <div class="pro-table-wrap"><table class="admin-table">
+        <div class="pro-table-wrap"><table class="admin-table admin-card-table">
           <tr><th>时间</th><th>账号</th><th>结果</th><th>IP</th></tr>
-          <tr v-for="l in loginLogs" :key="l.id"><td class="nowrap">{{ fmtTime(l.created_at) }}</td><td>{{ l.username }}</td><td><span class="status-dot" :class="l.success ? 'is-success' : 'is-error'">{{ l.success ? '成功' : '失败' }}</span></td><td>{{ l.ip || '—' }}</td></tr>
+          <tr v-for="l in loginLogs" :key="l.id"><td><b>{{ fmtTime(l.created_at) }}</b></td><td data-label="账号">{{ l.username }}</td><td data-label="结果"><span class="status-dot" :class="l.success ? 'is-success' : 'is-error'">{{ l.success ? '成功' : '失败' }}</span></td><td data-label="IP"><span class="admin-cell-wrap">{{ l.ip || '—' }}</span></td></tr>
         </table></div>
         <p v-if="!loginLogs.length" class="muted">暂无记录</p>
         ${pager('loginLogs')}
       </div>
       <div v-if="adminSection==='users'" class="card admin-users-card pro-page">
         <div class="admin-card-head pro-table-head"><span class="pro-table-title">用户管理</span><span class="pro-table-tools"><button type="button" class="primary" @click="openCreateUser">+ 新建用户</button><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="goAdmin('users')" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
-        <div class="pro-table-wrap"><table class="admin-table admin-users-table">
+        <div class="pro-table-wrap"><table class="admin-table admin-users-table admin-card-table">
           <tr><th>用户</th><th>角色</th><th>状态</th><th>答题数</th><th>场次</th><th>操作</th></tr>
           <tr v-for="u in adminUsers" :key="u.id">
             <td><span class="admin-user-cell"><span class="avatar admin-user-avatar"><img v-if="u.avatar_url" :src="base + u.avatar_url" alt=""><template v-else>{{ (u.nickname || u.username || '?').slice(0,1).toUpperCase() }}</template></span><span><span>{{ u.nickname || u.username }}<template v-if="u.id===user.id">（我）</template></span><small v-if="u.nickname" class="muted admin-user-username">{{ u.username }}</small></span></span></td>
@@ -184,52 +183,59 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
           </div>
         </section>
       </div>
-      <div v-if="adminSection==='sessions'" class="card pro-page"><h2>考试场次</h2>
-        <p v-if="!examSessions.length" class="muted">暂无场次，在下方新建草稿后发布。</p>
-        <div v-for="s in examSessions" :key="s.id" class="resume-banner">
-          <div class="resume-banner-text">
-            <b>{{ s.name }}</b>
-            <span class="muted">{{ s.paper_name }} · {{ s.qcount }} 题 · {{ fmtTime(s.starts_at) }} 至 {{ fmtTime(s.ends_at) }} · 时长 {{ s.duration_min }} 分钟</span>
-            <span class="muted">状态 {{ {draft:'草稿',upcoming:'未开始',ongoing:'进行中',ended:'已结束'}[s.phase] || s.phase }} · 参与 {{ s.participants }} · 已交卷 {{ s.submitted_count }}<template v-if="s.avg_score!==null"> · 平均分 {{ s.avg_score }}</template> · 成绩{{ s.result_mode==='after_end' ? '结束后公布' : '交卷即看' }}</span>
-          </div>
-          <div class="resume-banner-ops">
-            <button v-if="s.status==='draft'" @click="editSession(s)">编辑</button>
-            <button v-if="s.status==='draft'" class="primary" @click="sessionOp(s,'publish')">发布</button>
-            <button v-if="s.status==='published'" @click="sessionOp(s,'close')">关闭</button>
-            <button @click="loadSessionResults(s)">成绩</button>
-            <button class="link-btn danger-link" @click="sessionOp(s,'delete')">删除</button>
+      <div v-if="adminSection==='sessions'" class="card pro-page">
+        <div class="admin-card-head pro-table-head"><span class="pro-table-title">考试场次</span><span class="pro-table-tools"><button type="button" class="primary" @click="resetSessionForm(); $nextTick(()=>{ const el=document.getElementById('sessionFormCard'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); const n=document.getElementById('sessionName'); if(n) n.focus({preventScroll:true}); })">+ 新建场次</button></span></div>
+        <p v-if="!examSessions.length" class="muted">暂无场次</p>
+        <div v-for="s in examSessions" :key="s.id" class="session-row">
+          <div class="session-row-head"><b>{{ s.name }}</b><span class="status-dot" :class="s.phase==='ongoing' ? 'is-processing' : s.phase==='upcoming' ? 'is-success' : 'is-default'">{{ {draft:'草稿',upcoming:'未开始',ongoing:'进行中',ended:'已结束'}[s.phase] || s.phase }}</span></div>
+          <div class="session-row-meta">{{ s.paper_name }} · {{ s.qcount }} 题 · {{ s.duration_min }} 分钟</div>
+          <div class="session-row-meta">{{ fmtTime(s.starts_at) }} 至 {{ fmtTime(s.ends_at) }}</div>
+          <div class="session-row-meta">参与 {{ s.participants }} · 已交卷 {{ s.submitted_count }}<template v-if="s.avg_score!==null"> · 平均分 {{ s.avg_score }}</template> · {{ s.result_mode==='after_end' ? '结束后公布' : '交卷即看' }}</div>
+          <div class="admin-ops session-row-ops">
+            <button v-if="s.status==='draft'" type="button" class="link-btn" @click="editSession(s)">编辑</button>
+            <button v-if="s.status==='draft'" type="button" class="link-btn" @click="sessionOp(s,'publish')">发布</button>
+            <button v-if="s.status==='published'" type="button" class="link-btn" @click="sessionOp(s,'close')">关闭</button>
+            <button type="button" class="link-btn" @click="loadSessionResults(s)">成绩</button>
+            <button type="button" class="link-btn danger-link" @click="sessionOp(s,'delete')">删除</button>
           </div>
         </div>
-        <div v-if="sessionResults" class="card">
-          <h3>{{ sessionResults.session.name }} · 成绩名单</h3>
-          <p class="muted">参与 {{ sessionResults.stats.participants }} · 已交卷 {{ sessionResults.stats.submitted_count }}<template v-if="sessionResults.stats.avg_score!==null"> · 平均分 {{ sessionResults.stats.avg_score }} · 最高 {{ sessionResults.stats.max_score }} · 最低 {{ sessionResults.stats.min_score }}</template>
-            <button @click="exportSessionCsv">导出 CSV</button></p>
-          <div class="qtable-wrap"><table class="qtable">
-            <thead><tr><th>用户</th><th>状态</th><th>得分</th><th>答对</th><th>交卷时间</th></tr></thead>
-            <tbody><tr v-for="r in sessionResults.results" :key="r.attempt_id">
-              <td>{{ r.nickname || r.username }}<span class="muted">（{{ r.username }}）</span></td>
-              <td>{{ r.status==='submitted' ? '已交卷' : '答题中' }}</td>
-              <td>{{ r.earned_score }} / {{ r.total_score }}</td>
-              <td>{{ r.correct_count }} / {{ r.total_count }}</td>
-              <td>{{ r.submitted_at ? fmtTime(r.submitted_at) : '—' }}</td>
-            </tr></tbody></table></div>
+        <template v-if="sessionResults">
+          <div class="admin-card-head pro-table-head session-results-head"><span class="pro-table-title">{{ sessionResults.session.name }} · 成绩名单</span><span class="pro-table-tools"><button type="button" @click="exportSessionCsv">导出 CSV</button></span></div>
+          <p class="muted">参与 {{ sessionResults.stats.participants }} · 已交卷 {{ sessionResults.stats.submitted_count }}<template v-if="sessionResults.stats.avg_score!==null"> · 平均分 {{ sessionResults.stats.avg_score }} · 最高 {{ sessionResults.stats.max_score }} · 最低 {{ sessionResults.stats.min_score }}</template></p>
+          <div class="pro-table-wrap"><table class="admin-table admin-card-table">
+            <tr><th>用户</th><th>状态</th><th>得分</th><th>答对</th><th>交卷时间</th></tr>
+            <tr v-for="r in sessionResults.results" :key="r.attempt_id">
+              <td><b>{{ r.nickname || r.username }}</b><span v-if="r.nickname" class="muted">（{{ r.username }}）</span></td>
+              <td data-label="状态"><span class="status-dot" :class="r.status==='submitted' ? 'is-success' : 'is-processing'">{{ r.status==='submitted' ? '已交卷' : '答题中' }}</span></td>
+              <td data-label="得分">{{ r.earned_score }} / {{ r.total_score }}</td>
+              <td data-label="答对">{{ r.correct_count }} / {{ r.total_count }}</td>
+              <td data-label="交卷时间">{{ r.submitted_at ? fmtTime(r.submitted_at) : '—' }}</td>
+            </tr>
+          </table></div>
           <p v-if="!sessionResults.results.length" class="muted">暂无参与记录</p>
+        </template>
+        <div id="sessionFormCard" class="session-form">
+          <h3>{{ sessionForm.id ? '编辑场次（草稿）' : '新建场次' }}</h3>
+          <div class="pro-form">
+            <div class="pro-form-item"><label class="pro-form-label" for="sessionName">场次名称</label>
+              <div class="pro-form-control"><input id="sessionName" v-model="sessionForm.name" maxlength="100" placeholder="例如：古代文学期中考试"></div></div>
+            <div class="pro-form-item"><label class="pro-form-label" for="sessionPaper">试卷</label>
+              <div class="pro-form-control"><select id="sessionPaper" v-model="sessionForm.paper_id"><option value="">请选择试卷</option>
+                <option v-for="p in papers" :key="p.id" :value="p.id">{{ p.name }}（{{ p.qcount }}题）</option></select></div></div>
+            <div class="pro-form-item"><label class="pro-form-label" for="sessionStart">开始时间</label>
+              <div class="pro-form-control"><input id="sessionStart" v-model="sessionForm.starts_at" type="datetime-local"></div></div>
+            <div class="pro-form-item"><label class="pro-form-label" for="sessionEnd">结束时间</label>
+              <div class="pro-form-control"><input id="sessionEnd" v-model="sessionForm.ends_at" type="datetime-local"></div></div>
+            <div class="pro-form-item"><label class="pro-form-label" for="sessionDuration">时长（分钟）</label>
+              <div class="pro-form-control"><input id="sessionDuration" v-model.number="sessionForm.duration_min" type="number" min="1" max="600" inputmode="numeric"></div></div>
+            <div class="pro-form-item"><label class="pro-form-label" for="sessionResultMode">成绩公布</label>
+              <div class="pro-form-control"><select id="sessionResultMode" v-model="sessionForm.result_mode">
+                <option value="immediate">交卷即看</option><option value="after_end">考试结束后统一公布</option></select></div></div>
+            <div class="pro-form-item"><span class="pro-form-label">乱序</span>
+              <div class="pro-form-control session-shuffle"><label><input type="checkbox" v-model="sessionForm.shuffle_questions"> 题目乱序</label><label><input type="checkbox" v-model="sessionForm.shuffle_options"> 选项乱序</label></div></div>
+          </div>
+          <div class="pro-form-foot session-form-foot"><button type="button" class="primary" @click="saveSession">保存草稿</button><button type="button" @click="resetSessionForm">取消编辑</button></div>
         </div>
-        <h3>{{ sessionForm.id ? '编辑场次（草稿）' : '新建场次' }}</h3>
-        <label for="sessionName">场次名称</label><input id="sessionName" v-model="sessionForm.name" maxlength="100" placeholder="例如：古代文学期中考试">
-        <label for="sessionPaper">试卷</label>
-        <select id="sessionPaper" v-model="sessionForm.paper_id"><option value="">请选择试卷</option>
-          <option v-for="p in papers" :key="p.id" :value="p.id">{{ p.name }}（{{ p.qcount }}题）</option></select>
-        <label for="sessionStart">开始时间</label><input id="sessionStart" v-model="sessionForm.starts_at" type="datetime-local">
-        <label for="sessionEnd">结束时间</label><input id="sessionEnd" v-model="sessionForm.ends_at" type="datetime-local">
-        <label for="sessionDuration">时长（分钟）</label><input id="sessionDuration" v-model.number="sessionForm.duration_min" type="number" min="1" max="600" inputmode="numeric">
-        <label for="sessionResultMode">成绩公布</label>
-        <select id="sessionResultMode" v-model="sessionForm.result_mode">
-          <option value="immediate">交卷即看</option><option value="after_end">考试结束后统一公布</option></select>
-        <p><label><input type="checkbox" v-model="sessionForm.shuffle_questions"> 题目乱序</label>
-           <label><input type="checkbox" v-model="sessionForm.shuffle_options"> 选项乱序</label></p>
-        <p><button class="primary" @click="saveSession">保存草稿</button>
-           <button @click="resetSessionForm">取消编辑</button></p>
       </div>
       <div v-if="adminSection==='site'" class="card pro-form-card"><h2>站点设置</h2>
         <div class="pro-form site-form">
