@@ -37,8 +37,8 @@
 .opt.locked.selected{opacity:1}
 @media(hover:hover){.opt.locked.selected:hover{border-color:var(--ql-primary);color:var(--ql-text)}}
 .feedback{padding:8px 12px;margin:16px 0;border:1px solid var(--ql-primary-border);background:var(--ql-primary-bg);line-height:1.7;white-space:pre-wrap}
-.feedback-ic{display:inline-flex;vertical-align:-3px;margin-right:6px}
-.qm-result .feedback-ic{margin-right:0}
+.feedback-ic{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;vertical-align:-3px;margin-right:6px}
+.qm-result .feedback-ic{margin-right:0;vertical-align:0;align-self:center}
 .feedback-ic svg{width:18px;height:18px;display:block}
 .answer-card{display:flex;flex-wrap:wrap;gap:8px;max-height:240px;overflow-y:auto;padding:8px}
 .answer-card button{padding:0}
@@ -971,7 +971,6 @@ button.mode-card:focus:not(:focus-visible){outline:none}
 .report-result h2{margin:0 0 8px;font-size:24px}
 .result-panel{background:var(--ql-muted-bg);border-radius:8px;padding:24px;text-align:left;margin:24px 0}
 .result-panel .steps{margin-top:24px}
-.result-times{margin-top:20px;padding-top:16px;border-top:1px solid var(--ql-divider)}
 .result-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0}
 .home-greeting{margin:0 0 16px;font-size:22px;line-height:1.3;color:var(--ql-text);overflow-wrap:anywhere}
 .resume-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:0 0 16px;background:var(--ql-action-tint);border:1px solid var(--ql-border);border-radius:12px}

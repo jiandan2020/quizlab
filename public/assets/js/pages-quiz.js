@@ -127,14 +127,9 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
             <div><span class="desc-label">用时：</span>{{ reportDuration }}</div>
           </div>
           <ol class="steps">
-            <li class="done"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">{{ report.kind==='exam' ? '已交卷' : '已完成' }}</span><small>{{ report.submitted_at ? fmtTime(report.submitted_at) : '' }}</small></div></li>
-            <li class="done current"><span class="step-icon" aria-hidden="true">2</span><div class="step-main"><span class="step-title">已判分</span><small>得分 {{ report.earned_score }} / {{ report.total_score }}</small></div></li>
-            <li><span class="step-icon" aria-hidden="true">3</span><div class="step-main"><span class="step-title">查看解析</span></div></li>
+            <li class="done"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">已开始</span><small>{{ fmtTime(report.started_at) }}</small></div></li>
+            <li class="done current"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">{{ report.kind==='exam' ? '已交卷' : '已完成' }}</span><small>{{ report.submitted_at ? fmtTime(report.submitted_at) : '—' }}</small></div></li>
           </ol>
-          <div class="desc-grid result-times">
-            <div><span class="desc-label">开始时间：</span>{{ fmtTime(report.started_at) }}</div>
-            <div><span class="desc-label">结束时间：</span>{{ report.submitted_at ? fmtTime(report.submitted_at) : '—' }}</div>
-          </div>
         </div>
         <p class="result-actions"><button class="primary" @click="reportMode='detail'; reportTab='all'">查看报告</button> <button @click="go('home')">返回首页</button> <button @click="go('wrong')">看错题本</button></p>
       </div>
@@ -161,9 +156,8 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
       </div>
       <div class="card"><h3 class="report-card-title">作答进度</h3>
         <ol class="steps">
-          <li class="done"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">开始作答</span><small>{{ fmtTime(report.started_at) }}</small></div></li>
-          <li class="done"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">{{ report.kind==='exam' ? '交卷' : '完成' }}</span><small>{{ report.submitted_at ? fmtTime(report.submitted_at) : '' }}</small></div></li>
-          <li class="done current"><span class="step-icon" aria-hidden="true">3</span><div class="step-main"><span class="step-title">判分完成</span><small>答对 {{ report.correct_count }} / {{ report.total_count }}</small></div></li>
+          <li class="done"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">已开始</span><small>{{ fmtTime(report.started_at) }}</small></div></li>
+          <li class="done current"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">{{ report.kind==='exam' ? '已交卷' : '已完成' }}</span><small>{{ report.submitted_at ? fmtTime(report.submitted_at) : '—' }}</small></div></li>
         </ol>
       </div>
       <div class="card"><h3 class="report-card-title">成绩概览</h3>
