@@ -1,11 +1,30 @@
 # QuizLab — 轻量刷题自测系统
 
-版本：v1.9.72（样式按职责拆分到 public/assets/css/ 八文件；Schema v7 不变）。历史版本记录见[更新日志](https://github.com/jiandan2020/quizlab/blob/main/CHANGELOG.md)。
-
 PHP 8.3+ + SQLite + Vue 3 全局版（本地 vendored）的轻量模块化单体，
 无构建、无 CDN、无外部服务依赖，上传即部署。多用户刷题/考试系统：
 题库管理、Excel 导入导出、多种练习模式、模拟考试、错题本、收藏、
 学习统计、站内更新。
+
+当前版本见 [Releases](https://github.com/jiandan2020/quizlab/releases)，
+历史版本记录见[更新日志](CHANGELOG.md)。
+
+## 界面演示
+
+桌面端首页：
+
+![桌面端首页](docs/images/home-desktop.jpg)
+
+桌面端答题（右侧答题卡）：
+
+![桌面端答题](docs/images/quiz-desktop.jpg)
+
+桌面端登录：
+
+![桌面端登录](docs/images/login-desktop.jpg)
+
+手机端首页：
+
+<img src="docs/images/home-mobile.jpg" alt="手机端首页" width="300">
 
 ## 功能
 
@@ -46,7 +65,7 @@ php -S 127.0.0.1:8765 -t public
 宝塔 Nginx 必须设伪静态 `location / { try_files $uri $uri/ /index.php?$query_string; }`
 否则刷新子路径 404。升级推荐站点管理里上传更新包站内更新（不动数据库），
 也可手动覆盖源码（不要动 `data/`、不要套双层目录）。详见
-[部署与升级指南](https://github.com/jiandan2020/quizlab/blob/main/docs/DEPLOYMENT.md)。
+[部署与升级指南](docs/DEPLOYMENT.md)。
 
 ## 题库导入格式
 
@@ -62,14 +81,14 @@ Excel 表头（第一行）：`科目 | 章节 | 题型 | 题干 | 选项A | 选
 ## 文档
 
 文档放在顶层 `docs/`，不进站内更新包（更新包只含 `app/`、`public/`、
-`VERSION`、`README.md`，见[发布规范](https://github.com/jiandan2020/quizlab/blob/main/docs/DEPLOYMENT.md)）：
+`VERSION`、`README.md`，见[发布规范](docs/DEPLOYMENT.md)）：
 
-- [历史版本记录](https://github.com/jiandan2020/quizlab/blob/main/CHANGELOG.md)
-- [架构、目录职责、更新兼容规则](https://github.com/jiandan2020/quizlab/blob/main/docs/ARCHITECTURE.md)
-- [action 一览与权限模型](https://github.com/jiandan2020/quizlab/blob/main/docs/API.md)
-- [表结构、迁移版本、备份恢复](https://github.com/jiandan2020/quizlab/blob/main/docs/DATABASE.md)
-- [UI 设计规范（变量/深色/布局组件约定）](https://github.com/jiandan2020/quizlab/blob/main/docs/DESIGN.md)
-- [部署、伪静态、升级、本地验证](https://github.com/jiandan2020/quizlab/blob/main/docs/DEPLOYMENT.md)
+- [历史版本记录](CHANGELOG.md)
+- [架构、目录职责、更新兼容规则](docs/ARCHITECTURE.md)
+- [action 一览与权限模型](docs/API.md)
+- [表结构、迁移版本、备份恢复](docs/DATABASE.md)
+- [UI 设计规范（变量/深色/布局组件约定）](docs/DESIGN.md)
+- [部署、伪静态、升级、本地验证](docs/DEPLOYMENT.md)
 
 ## 已知限制
 
@@ -80,7 +99,7 @@ Excel 表头（第一行）：`科目 | 章节 | 题型 | 题干 | 选项A | 选
 
 ## 许可证
 
-QuizLab 采用 MIT 许可证（源码中的 [LICENSE](https://github.com/jiandan2020/quizlab/blob/main/LICENSE)）。为兼容旧版更新器，许可原文也随本 README 打包：
+QuizLab 采用 MIT 许可证（源码中的 [LICENSE](LICENSE)）。为兼容旧版更新器，许可原文也随本 README 打包：
 
 ```text
 MIT License
