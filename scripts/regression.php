@@ -353,6 +353,12 @@ check('后台可修改用户昵称', $st === 200 && ($r['user']['nickname'] ?? '
 check('后台可重置用户头像', $st === 200);
 [$st] = $user->call('admin_avatar_delete', 'POST', ['id' => (int)$studentRow['id']]);
 check('普通用户不能重置他人头像', $st === 403, "got $st");
+$png1x1 = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
+[$st] = $admin->upload('admin_avatar_upload', $png1x1, 'avatar.png', ['id' => (int)$studentRow['id']]);
+[, $r] = $user->call('me');
+check('后台可上传用户头像', $st === 200 && ($r['user']['avatar_url'] ?? '') !== '', "got $st");
+[$st] = $user->upload('admin_avatar_upload', $png1x1, 'avatar.png', ['id' => (int)$studentRow['id']]);
+check('普通用户不能上传他人头像', $st === 403, "got $st");
 
 // 退出登录（v1.9.47）：正常 {}、JSON null、BOM 前缀均可退出；标量/列表仍 400 且不退出
 $logoutClient = new Client($base);

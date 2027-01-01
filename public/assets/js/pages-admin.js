@@ -93,7 +93,7 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
         </div>
         <p class="muted">共 {{ adminRecordTotal }} 条</p>
         <div class="pro-table-head"><span class="pro-table-title">学习记录</span><span class="pro-table-tools"><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="loadAdminRecords()" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
-        <div class="pro-table-wrap"><table class="admin-table admin-users-table">
+        <div class="pro-table-wrap"><table class="admin-table">
           <tr><th>用户</th><th>类型</th><th>科目</th><th>进度</th><th>正确率</th><th>状态</th><th>时间</th><th>操作</th></tr>
           <tr v-for="r in adminRecords" :key="r.id">
             <td>{{ r.username }}</td>
@@ -140,13 +140,13 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
       </div>
       <div v-if="adminSection==='users'" class="card admin-users-card pro-page">
         <div class="admin-card-head pro-table-head"><span class="pro-table-title">用户管理</span><span class="pro-table-tools"><button type="button" class="primary" @click="openCreateUser">+ 新建用户</button><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="goAdmin('users')" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
-        <div class="pro-table-wrap"><table class="admin-table">
+        <div class="pro-table-wrap"><table class="admin-table admin-users-table">
           <tr><th>用户</th><th>角色</th><th>状态</th><th>答题数</th><th>场次</th><th>操作</th></tr>
           <tr v-for="u in adminUsers" :key="u.id">
             <td><span class="admin-user-cell"><span class="avatar admin-user-avatar"><img v-if="u.avatar_url" :src="base + u.avatar_url" alt=""><template v-else>{{ (u.nickname || u.username || '?').slice(0,1).toUpperCase() }}</template></span><span><span>{{ u.nickname || u.username }}<template v-if="u.id===user.id">（我）</template></span><small v-if="u.nickname" class="muted admin-user-username">{{ u.username }}</small></span></span></td>
             <td data-label="角色"><select v-model="u.role"><option value="user">普通用户</option><option value="admin">管理员</option></select></td>
-            <td><span class="status-dot" :class="+u.status ? 'is-success' : 'is-error'">{{ +u.status ? '启用' : '已禁用' }}</span></td><td data-label="答题数">{{ u.answered }}</td><td data-label="场次">{{ u.attempt_count }}</td>
-            <td><div class="admin-ops">
+            <td data-label="状态"><span class="status-dot" :class="+u.status ? 'is-success' : 'is-error'">{{ +u.status ? '启用' : '已禁用' }}</span></td><td data-label="答题数">{{ u.answered }}</td><td data-label="场次">{{ u.attempt_count }}</td>
+            <td data-label="操作"><div class="admin-ops">
               <button type="button" class="link-btn" :disabled="u.role===u._origRole" :title="u.role===u._origRole ? '角色未修改' : '保存角色修改'" @click="saveUser(u)">保存</button>
               <button type="button" class="link-btn" :disabled="u.id===user.id" :title="u.id===user.id ? '不能禁用当前登录账号' : ''" @click="toggleUser(u)">{{ +u.status ? '禁用' : '启用' }}</button>
               <button type="button" class="link-btn" @click="openEditUser(u)">编辑资料</button>

@@ -15,6 +15,34 @@ function ql_avatar_path(string $name): ?string {
     return ql_avatar_dir() . '/' . $name;
 }
 
+/** 头像上传共用校验与落盘（个人设置与后台编辑共用，v1.9.76 抽取）：
+ *  校验 $_FILES['file'] 为真实图片（PNG/JPG/WebP/GIF、≤2MB、≤4096px），
+ *  随机文件名存入头像目录，返回文件名；校验失败直接 json_out 报错。 */
+function ql_avatar_store_upload(int $uid): string {
+    $f = $_FILES['file'] ?? null;
+    if (!is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string)($f['tmp_name'] ?? '')))
+        json_out(['error' => '请选择头像图片'], 400);
+    if ((int)($f['size'] ?? 0) <= 0 || (int)$f['size'] > 2 * 1024 * 1024)
+        json_out(['error' => '头像图片不超过 2MB'], 400);
+    $info = @getimagesize((string)$f['tmp_name']);
+    $types = [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_WEBP => 'webp', IMAGETYPE_GIF => 'gif'];
+    if (!$info || !isset($types[$info[2]]) || $info[0] > 4096 || $info[1] > 4096)
+        json_out(['error' => '只支持 PNG、JPG、WebP、GIF 图片'], 400);
+    $dir = ql_avatar_dir();
+    if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir))
+        json_out(['error' => '头像保存失败，请稍后重试'], 500);
+    if (function_exists('ql_ensure_data_protection')) ql_ensure_data_protection(dirname($dir));
+    $name = $uid . '_' . bin2hex(random_bytes(8)) . '.' . $types[$info[2]];
+    if (!move_uploaded_file((string)$f['tmp_name'], $dir . '/' . $name))
+        json_out(['error' => '头像保存失败，请稍后重试'], 500);
+    return $name;
+}
+
+/** 删除旧头像文件（文件名先经 ql_avatar_path 白名单校验） */
+function ql_avatar_delete_file(string $old): void {
+    if ($old !== '' && ($path = ql_avatar_path($old))) @unlink($path);
+}
+
 function require_user(): array {
     if (empty($_SESSION['user'])) json_unauthenticated();
     // 每次校验账号仍存在、未被禁用，角色以数据库为准
