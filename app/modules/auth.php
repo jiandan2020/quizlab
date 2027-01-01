@@ -150,31 +150,15 @@ case 'profile_update': {
 
 case 'avatar_upload': {
     ql_auth_require_post();
-    $u=require_user();
-    $f=$_FILES['file'] ?? null;
-    if (!is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK || !is_uploaded_file((string)($f['tmp_name'] ?? '')))
-        json_out(['error'=>'请选择头像图片'],400);
-    if ((int)($f['size'] ?? 0)<=0 || (int)$f['size']>2*1024*1024)
-        json_out(['error'=>'头像图片不超过 2MB'],400);
-    $info=@getimagesize((string)$f['tmp_name']);
-    $types=[IMAGETYPE_PNG=>['png','image/png'],IMAGETYPE_JPEG=>['jpg','image/jpeg'],
-        IMAGETYPE_WEBP=>['webp','image/webp'],IMAGETYPE_GIF=>['gif','image/gif']];
-    if (!$info || !isset($types[$info[2]]) || $info[0]>4096 || $info[1]>4096)
-        json_out(['error'=>'只支持 PNG、JPG、WebP、GIF 图片'],400);
-    $dir=ql_avatar_dir();
-    if (!is_dir($dir) && !mkdir($dir,0775,true) && !is_dir($dir))
-        json_out(['error'=>'头像保存失败，请稍后重试'],500);
-    if (function_exists('ql_ensure_data_protection')) ql_ensure_data_protection(dirname($dir));
-    $name=(int)$u['id'].'_'.bin2hex(random_bytes(8)).'.'.$types[$info[2]][0];
-    if (!move_uploaded_file((string)$f['tmp_name'],$dir.'/'.$name))
-        json_out(['error'=>'头像保存失败，请稍后重试'],500);
-    $st=$pdo->prepare("SELECT avatar FROM users WHERE id=?"); $st->execute([$u['id']]);
-    $old=(string)($st->fetch()['avatar'] ?? '');
-    $pdo->prepare("UPDATE users SET avatar=? WHERE id=?")->execute([$name,$u['id']]);
-    if ($old!=='' && ($oldPath=ql_avatar_path($old))) @unlink($oldPath);
-    $st=$pdo->prepare("SELECT id,username,nickname,avatar,role FROM users WHERE id=?");
-    $st->execute([$u['id']]); $_SESSION['user']=ql_user_payload($st->fetch());
-    json_out(['ok'=>true,'user'=>$_SESSION['user']]);
+    $u = require_user();
+    $name = ql_avatar_store_upload((int)$u['id']);
+    $st = $pdo->prepare("SELECT avatar FROM users WHERE id=?"); $st->execute([$u['id']]);
+    $old = (string)($st->fetch()['avatar'] ?? '');
+    $pdo->prepare("UPDATE users SET avatar=? WHERE id=?")->execute([$name, $u['id']]);
+    ql_avatar_delete_file($old);
+    $st = $pdo->prepare("SELECT id,username,nickname,avatar,role FROM users WHERE id=?");
+    $st->execute([$u['id']]); $_SESSION['user'] = ql_user_payload($st->fetch());
+    json_out(['ok' => true, 'user' => $_SESSION['user']]);
 }
 
 case 'avatar_delete': {
@@ -183,7 +167,7 @@ case 'avatar_delete': {
     $st=$pdo->prepare("SELECT avatar FROM users WHERE id=?"); $st->execute([$u['id']]);
     $old=(string)($st->fetch()['avatar'] ?? '');
     $pdo->prepare("UPDATE users SET avatar='' WHERE id=?")->execute([$u['id']]);
-    if ($old!=='' && ($oldPath=ql_avatar_path($old))) @unlink($oldPath);
+    ql_avatar_delete_file($old);
     $st=$pdo->prepare("SELECT id,username,nickname,avatar,role FROM users WHERE id=?");
     $st->execute([$u['id']]); $_SESSION['user']=ql_user_payload($st->fetch());
     json_out(['ok'=>true,'user'=>$_SESSION['user']]);

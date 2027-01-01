@@ -229,6 +229,31 @@ const QL_METHODS_ADMIN = {
       xhr.send(fd);
     },
     reloadAfterUpdate() { location.reload(); },
+    openEditUser(u) { this.editUser = { id: u.id, username: u.username, nickname: u.nickname || '', avatar_url: u.avatar_url || '', role: u.role, status: +u.status }; this.editUserOpen = true; },
+    async saveEditUser() {
+      if (!this.editUser || this.editUserSaving) return;
+      this.editUserSaving = true;
+      try { await this.api('users_update', 'POST', { id: this.editUser.id, role: this.editUser.role, status: this.editUser.status, nickname: this.editUser.nickname.trim() });
+        this.toast('已保存'); this.editUserOpen = false; this.viewAdmin(); if (this.editUser.id === this.user.id) this.user.nickname = this.editUser.nickname.trim(); }
+      catch (e) { this.toast(e.message); } finally { this.editUserSaving = false; }
+    },
+    async onAdminAvatarChange(e) {
+      const f = e.target.files && e.target.files[0]; e.target.value = '';
+      if (!f || !this.editUser || this.editUserSaving) return;
+      if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) return this.toast('只支持 PNG、JPG、WebP、GIF 图片');
+      if (f.size > 2 * 1024 * 1024) return this.toast('头像图片不超过 2MB');
+      this.editUserSaving = true;
+      try { const fd = new FormData(); fd.append('file', f); fd.append('id', this.editUser.id);
+        await this.fetchJson((window.QL_BASE || '/') + 'api.php?action=admin_avatar_upload', { method: 'POST', body: fd }, 30000);
+        this.toast('头像已更新'); this.editUserOpen = false; this.viewAdmin(); }
+      catch (err) { this.toast(err.message); } finally { this.editUserSaving = false; }
+    },
+    async resetAdminAvatar() {
+      if (!this.editUser || this.editUserSaving) return;
+      this.editUserSaving = true;
+      try { await this.api('admin_avatar_delete', 'POST', { id: this.editUser.id }); this.editUser.avatar_url = ''; this.toast('头像已重置'); this.viewAdmin(); }
+      catch (e) { this.toast(e.message); } finally { this.editUserSaving = false; }
+    },
     async delUser(u) {
       if (!(await this.askConfirm('删除用户 ' + u.username + '？其练习、错题、收藏和成绩记录会一并删除。',
         { title: '删除用户', okText: '删除', danger: true }))) return;

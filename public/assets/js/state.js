@@ -22,7 +22,7 @@ const QL_ROOT = {
       wrongFilter: { subject_id: '', chapter_id: '', type: '', keyword: '' },
       favFilter: { subject_id: '', chapter_id: '', type: '', keyword: '' }, drawerOpen: false, userMenu: false, showPw: false, showPw2: false, theme: document.documentElement.dataset.theme || 'light',
       settings: {}, pw: { old: '', new: '' }, profile: { nickname: '', saving: false, avatarUploading: false },
-      adminUsers: [], newUser: { username: '', password: '', role: 'user' }, createUserOpen: false,
+      adminUsers: [], newUser: { username: '', password: '', role: 'user' }, createUserOpen: false, editUserOpen: false, editUser: null, editUserSaving: false,
       // 站点管理子菜单（v1.9.4）：当前子页 + 桌面侧栏/手机头像菜单各自的展开状态
       adminSection: 'dashboard', adminDash: null, adminRecords: [], adminRecordTotal: 0, adminRecordFilter: { keyword: '', kind: '', status: '', subject_id: '' }, adminRecordDetail: null, adminRecordDetailLoadingId: null, adminRecordDetailLimit: 100, opLogs: [], opLogTotal: 0, opLogKeyword: '', loginLogs: [], loginLogTotal: 0, loginLogFilter: { keyword: '', success: '' }, loginFail24h: 0, adminMenuOpen: false, adminUserMenuOpen: false, adminArea: false,
       upd: { file: null, drag: false, phase: '', progress: 0, result: null, error: '' },

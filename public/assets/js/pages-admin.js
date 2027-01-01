@@ -101,9 +101,9 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
             <td>{{ r.subject_name }}</td>
             <td>{{ r.answered_count }}/{{ r.total_count }}</td>
             <td>{{ r.accuracy }}%</td>
-            <td><span class="status-dot" :class="r.status==='doing' ? 'is-processing' : 'is-default'">{{ r.status==='doing' ? '进行中' : '已结束' }}</span></td>
+            <td data-label="状态"><span class="status-dot" :class="r.status==='doing' ? 'is-processing' : 'is-default'">{{ r.status==='doing' ? '进行中' : '已结束' }}</span></td>
             <td class="nowrap">{{ fmtTime(r.submitted_at || r.started_at) }}</td>
-            <td><div class="admin-ops"><button type="button" class="link-btn" :disabled="adminRecordDetailLoadingId!==null" @click="viewAdminRecord(r)">{{ adminRecordDetailLoadingId===r.id ? '加载中…' : '查看' }}</button><button type="button" class="link-btn danger-link" @click="delAdminRecord(r)">删除</button></div></td>
+            <td data-label="操作"><div class="admin-ops"><button type="button" class="link-btn" :disabled="adminRecordDetailLoadingId!==null" @click="viewAdminRecord(r)">{{ adminRecordDetailLoadingId===r.id ? '加载中…' : '查看' }}</button><button type="button" class="link-btn danger-link" @click="delAdminRecord(r)">删除</button></div></td>
           </tr>
         </table></div>
         <p v-if="!adminRecords.length" class="muted">暂无记录</p>
@@ -140,15 +140,16 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
       </div>
       <div v-if="adminSection==='users'" class="card admin-users-card pro-page">
         <div class="admin-card-head pro-table-head"><span class="pro-table-title">用户管理</span><span class="pro-table-tools"><button type="button" class="primary" @click="openCreateUser">+ 新建用户</button><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="goAdmin('users')" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
-        <div class="pro-table-wrap"><table class="admin-table">
+        <div class="pro-table-wrap"><table class="admin-table admin-users-table">
           <tr><th>用户</th><th>角色</th><th>状态</th><th>答题数</th><th>场次</th><th>操作</th></tr>
           <tr v-for="u in adminUsers" :key="u.id">
             <td><span class="admin-user-cell"><span class="avatar admin-user-avatar"><img v-if="u.avatar_url" :src="base + u.avatar_url" alt=""><template v-else>{{ (u.nickname || u.username || '?').slice(0,1).toUpperCase() }}</template></span><span><span>{{ u.nickname || u.username }}<template v-if="u.id===user.id">（我）</template></span><small v-if="u.nickname" class="muted admin-user-username">{{ u.username }}</small></span></span></td>
-            <td><select v-model="u.role"><option value="user">普通用户</option><option value="admin">管理员</option></select></td>
-            <td><span class="status-dot" :class="+u.status ? 'is-success' : 'is-error'">{{ +u.status ? '启用' : '已禁用' }}</span></td><td>{{ u.answered }}</td><td>{{ u.attempt_count }}</td>
-            <td><div class="admin-ops">
+            <td data-label="角色"><select v-model="u.role"><option value="user">普通用户</option><option value="admin">管理员</option></select></td>
+            <td data-label="状态"><span class="status-dot" :class="+u.status ? 'is-success' : 'is-error'">{{ +u.status ? '启用' : '已禁用' }}</span></td><td data-label="答题数">{{ u.answered }}</td><td data-label="场次">{{ u.attempt_count }}</td>
+            <td data-label="操作"><div class="admin-ops">
               <button type="button" class="link-btn" :disabled="u.role===u._origRole" :title="u.role===u._origRole ? '角色未修改' : '保存角色修改'" @click="saveUser(u)">保存</button>
               <button type="button" class="link-btn" :disabled="u.id===user.id" :title="u.id===user.id ? '不能禁用当前登录账号' : ''" @click="toggleUser(u)">{{ +u.status ? '禁用' : '启用' }}</button>
+              <button type="button" class="link-btn" @click="openEditUser(u)">编辑资料</button>
               <button type="button" class="link-btn" @click="resetUserPw(u)">重置密码</button>
               <button type="button" class="link-btn danger-link" :disabled="u.id===user.id" :title="u.id===user.id ? '不能删除当前登录账号' : ''" @click="delUser(u)">删除</button>
             </div></td>
@@ -167,6 +168,18 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
               <select id="newUserRole" v-model="newUser.role"><option value="user">普通用户</option><option value="admin">管理员</option></select>
               <button type="button" class="primary" @click="createUser">创建</button>
             </div>
+          </div>
+        </section>
+      </div>
+            <div v-if="adminSection==='users' && editUserOpen && editUser" class="cfg-mask" @click.self="editUserOpen=false">
+        <section class="cfg-sheet admin-create-sheet" role="dialog" aria-modal="true" aria-label="编辑用户资料">
+          <header class="cfg-head admin-create-head"><h2>编辑资料 · {{ editUser.username }}</h2>
+            <button type="button" class="cfg-close" aria-label="关闭" @click="editUserOpen=false" v-html="icon('close')"></button></header>
+          <div class="cfg-body admin-create-body">
+            <label>头像</label>
+            <span class="profile-avatar-row"><span class="avatar profile-avatar"><img v-if="editUser.avatar_url" :src="base + editUser.avatar_url" alt=""><template v-else>{{ (editUser.nickname || editUser.username || '?').slice(0,1).toUpperCase() }}</template></span><label class="profile-avatar-upload">{{ editUserSaving ? '处理中…' : '上传头像' }}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden :disabled="editUserSaving" @change="onAdminAvatarChange"></label><button v-if="editUser.avatar_url" type="button" class="link-btn" :disabled="editUserSaving" @click="resetAdminAvatar">重置头像</button></span>
+            <label for="editUserNickname">昵称</label><input id="editUserNickname" v-model="editUser.nickname" maxlength="32" placeholder="留空显示用户名" autocomplete="off">
+            <div class="admin-create-row"><button type="button" @click="editUser.nickname=''">重置昵称</button><button type="button" class="primary" :disabled="editUserSaving" @click="saveEditUser">{{ editUserSaving ? '保存中…' : '保存' }}</button></div>
           </div>
         </section>
       </div>
