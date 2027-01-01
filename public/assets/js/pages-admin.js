@@ -93,17 +93,18 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
         </div>
         <p class="muted">共 {{ adminRecordTotal }} 条</p>
         <div class="pro-table-head"><span class="pro-table-title">学习记录</span><span class="pro-table-tools"><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="loadAdminRecords()" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
-        <div class="pro-table-wrap"><table class="admin-table admin-card-table">
-          <tr><th>用户</th><th>类型</th><th>科目</th><th>进度</th><th>正确率</th><th>状态</th><th>时间</th><th>操作</th></tr>
+        <div class="pro-table-wrap"><table class="admin-table admin-records-table">
+          <colgroup><col class="col-user"><col class="col-kind"><col class="col-subject"><col class="col-progress"><col class="col-accuracy"><col class="col-status"><col class="col-time"><col class="col-ops"></colgroup>
+          <tr><th>用户</th><th>类型</th><th class="col-hide-mobile">科目</th><th>进度</th><th class="col-hide-mobile">正确率</th><th>状态</th><th class="col-hide-mobile">时间</th><th>操作</th></tr>
           <tr v-for="r in adminRecords" :key="r.id">
-            <td><b>{{ r.username }}</b></td>
-            <td data-label="类型"><span>{{ r.kind==='exam' ? '考试' : '练习' }}<span v-if="r.title" class="muted"> · {{ r.title }}</span><span v-if="r.paper_name" class="muted"> · {{ r.paper_name }}</span></span></td>
-            <td data-label="科目">{{ r.subject_name }}</td>
-            <td data-label="进度">{{ r.answered_count }}/{{ r.total_count }}</td>
-            <td data-label="正确率">{{ r.accuracy }}%</td>
-            <td data-label="状态"><span class="status-dot" :class="r.status==='doing' ? 'is-processing' : 'is-default'">{{ r.status==='doing' ? '进行中' : '已结束' }}</span></td>
-            <td data-label="时间">{{ fmtTime(r.submitted_at || r.started_at) }}</td>
-            <td data-label="操作"><div class="admin-ops"><button type="button" class="link-btn" :disabled="adminRecordDetailLoadingId!==null" @click="viewAdminRecord(r)">{{ adminRecordDetailLoadingId===r.id ? '加载中…' : '查看' }}</button><button type="button" class="link-btn danger-link" @click="delAdminRecord(r)">删除</button></div></td>
+            <td class="cell-ellipsis"><b>{{ r.username }}</b></td>
+            <td><span class="cell-ellipsis">{{ r.kind==='exam' ? '考试' : '练习' }}<span v-if="r.title" class="muted"> · {{ r.title }}</span><span v-if="r.paper_name" class="muted"> · {{ r.paper_name }}</span></span><small class="cell-sub">{{ r.subject_name }} · {{ r.accuracy }}%</small></td>
+            <td class="col-hide-mobile">{{ r.subject_name }}</td>
+            <td>{{ r.answered_count }}/{{ r.total_count }}</td>
+            <td class="col-hide-mobile">{{ r.accuracy }}%</td>
+            <td><span class="status-dot" :class="r.status==='doing' ? 'is-processing' : 'is-default'">{{ r.status==='doing' ? '进行中' : '已结束' }}</span><small class="cell-sub">{{ fmtTimeShort(r.submitted_at || r.started_at) }}</small></td>
+            <td class="nowrap col-hide-mobile">{{ fmtTime(r.submitted_at || r.started_at) }}</td>
+            <td><div class="admin-ops"><button type="button" class="link-btn" :disabled="adminRecordDetailLoadingId!==null" @click="viewAdminRecord(r)">{{ adminRecordDetailLoadingId===r.id ? '加载中…' : '查看' }}</button><button type="button" class="link-btn danger-link" @click="delAdminRecord(r)">删除</button></div></td>
           </tr>
         </table></div>
         <p v-if="!adminRecords.length" class="muted">暂无记录</p>
@@ -114,9 +115,10 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
         <div class="admin-filter-row pro-query"><span class="search-field"><label>关键词</label><input v-model="opLogKeyword" placeholder="账号 / 操作 / 对象" aria-label="关键词" @keydown.enter="loadOpLogs(1)"></span><span class="pro-query-actions"><button type="button" @click="opLogKeyword=''; loadOpLogs(1)">重置</button><button type="button" class="primary" @click="loadOpLogs(1)">查询</button></span></div>
         <p class="muted">共 {{ opLogTotal }} 条，保留 180 天</p>
         <div class="pro-table-head"><span class="pro-table-title">操作记录</span><span class="pro-table-tools"><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="loadOpLogs()" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
-        <div class="pro-table-wrap"><table class="admin-table admin-card-table">
+        <div class="pro-table-wrap"><table class="admin-table admin-log-table admin-oplog-table">
+          <colgroup><col style="width:22%"><col style="width:18%"><col style="width:20%"><col style="width:24%"><col style="width:16%"></colgroup>
           <tr><th>时间</th><th>账号</th><th>操作</th><th>对象</th><th>IP</th></tr>
-          <tr v-for="l in opLogs" :key="l.id"><td><b>{{ fmtTime(l.created_at) }}</b></td><td data-label="账号">{{ l.username }}</td><td data-label="操作">{{ l.action }}</td><td data-label="对象"><span class="admin-cell-wrap">{{ l.detail || '—' }}</span></td><td data-label="IP"><span class="admin-cell-wrap">{{ l.ip || '—' }}</span></td></tr>
+          <tr v-for="l in opLogs" :key="l.id" :class="{'is-expanded': expandedLogIds['op'+l.id]}" @click="expandedLogIds['op'+l.id]=!expandedLogIds['op'+l.id]"><td class="cell-time"><span class="time-full">{{ fmtTime(l.created_at) }}</span><span class="time-short">{{ fmtTimeShort(l.created_at) }}</span></td><td class="cell-ellipsis">{{ l.username }}</td><td class="cell-ellipsis">{{ l.action }}</td><td class="cell-ellipsis">{{ l.detail || '—' }}</td><td class="cell-ellipsis">{{ l.ip || '—' }}</td></tr>
         </table></div>
         <p v-if="!opLogs.length" class="muted">暂无记录</p>
         ${pager('opLogs')}
@@ -131,9 +133,10 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
         </div>
         <p class="muted">共 {{ loginLogTotal }} 条，保留 180 天</p>
         <div class="pro-table-head"><span class="pro-table-title">登录日志</span><span class="pro-table-tools"><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="loadLoginLogs()" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
-        <div class="pro-table-wrap"><table class="admin-table admin-card-table">
+        <div class="pro-table-wrap"><table class="admin-table admin-log-table admin-loginlog-table">
+          <colgroup><col style="width:30%"><col style="width:26%"><col style="width:18%"><col style="width:26%"></colgroup>
           <tr><th>时间</th><th>账号</th><th>结果</th><th>IP</th></tr>
-          <tr v-for="l in loginLogs" :key="l.id"><td><b>{{ fmtTime(l.created_at) }}</b></td><td data-label="账号">{{ l.username }}</td><td data-label="结果"><span class="status-dot" :class="l.success ? 'is-success' : 'is-error'">{{ l.success ? '成功' : '失败' }}</span></td><td data-label="IP"><span class="admin-cell-wrap">{{ l.ip || '—' }}</span></td></tr>
+          <tr v-for="l in loginLogs" :key="l.id" :class="{'is-expanded': expandedLogIds['login'+l.id]}" @click="expandedLogIds['login'+l.id]=!expandedLogIds['login'+l.id]"><td class="cell-time"><span class="time-full">{{ fmtTime(l.created_at) }}</span><span class="time-short">{{ fmtTimeShort(l.created_at) }}</span></td><td class="cell-ellipsis">{{ l.username }}</td><td><span class="status-dot" :class="l.success ? 'is-success' : 'is-error'">{{ l.success ? '成功' : '失败' }}</span></td><td class="cell-ellipsis">{{ l.ip || '—' }}</td></tr>
         </table></div>
         <p v-if="!loginLogs.length" class="muted">暂无记录</p>
         ${pager('loginLogs')}
