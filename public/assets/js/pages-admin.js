@@ -227,25 +227,25 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
       <div v-if="adminSection==='update'" class="card update-card"><h2>系统更新</h2>
         <p class="muted">当前版本 <b>v{{ settings.version || '未知' }}</b>。上传 QuizLab 更新包（zip，上限 {{ settings.update_max_mb || 20 }}MB）。更新前自动备份代码，数据库不变；校验失败或覆盖出错自动回滚。</p>
         <div class="feedback" :class="upd.check && upd.check.has_update && upd.check.dismissed_version!==upd.check.version ? 'ok' : ''" style="margin-bottom:12px">
-          <template v-if="upd.check && upd.check.enabled===false">
+          <template v-if="upd.check && !updateCheckEnabled()">
             <span>自动检测更新已关闭。</span>
           </template>
           <template v-else-if="upd.check && upd.check.has_update">
-            <span>发现新版 <b>v{{ upd.check.version }}</b>（{{ fmtSize(upd.check.asset_size) }}）。<template v-if="upd.check.error">最近一次检测失败（{{ upd.check.error }}），一键更新需检测成功后才能进行。</template></span>
-            <button type="button" class="primary" :disabled="!!upd.ghPhase || !!upd.phase || !!upd.check.error || !upd.check.asset_digest" @click="applyGithubUpdate">{{ upd.ghPhase ? '下载安装中…' : '一键更新' }}</button>
+            <span>发现新版 <b>v{{ upd.check.version }}</b>（{{ fmtSize(upd.check.asset_size) }}）。<template v-if="upd.check.check_error">最近一次检测失败（{{ upd.check.check_error }}），一键更新需检测成功后才能进行。</template></span>
+            <button type="button" class="primary" :disabled="!!upd.ghPhase || !!upd.phase || !!upd.check.check_error || !upd.check.asset_digest" @click="applyGithubUpdate">{{ upd.ghPhase ? '下载安装中…' : '一键更新' }}</button>
             <a :href="upd.check.release_url" target="_blank" rel="noopener">查看 Release</a>
             <button v-if="upd.check.dismissed_version!==upd.check.version" type="button" class="link-btn" @click="dismissUpdate">不再提醒此版本</button>
             <pre v-if="upd.check.notes" class="muted" style="white-space:pre-wrap;max-height:160px;overflow:auto">{{ upd.check.notes }}</pre>
           </template>
-          <template v-else-if="upd.check && upd.check.error">
-            <span>未能检查新版：{{ upd.check.error }}</span>
+          <template v-else-if="upd.check && upd.check.check_error">
+            <span>未能检查新版：{{ upd.check.check_error }}</span>
           </template>
           <template v-else>
             <span>{{ upd.check ? '已是最新版。' : '尚未检测新版。' }}</span>
           </template>
           <div style="margin-top:6px">
-            <button v-if="!upd.check || upd.check.enabled!==false" type="button" class="link-btn" :disabled="upd.checking" @click="checkUpdate(true)">{{ upd.checking ? '检测中…' : '立即检查' }}</button>
-            <button type="button" class="link-btn" @click="toggleUpdateCheck">{{ upd.check && upd.check.enabled===false ? '开启自动检测' : '关闭自动检测' }}</button>
+            <button v-if="updateCheckEnabled()" type="button" class="link-btn" :disabled="upd.checking" @click="checkUpdate(true)">{{ upd.checking ? '检测中…' : '立即检查' }}</button>
+            <button type="button" class="link-btn" @click="toggleUpdateCheck">{{ updateCheckEnabled() ? '关闭自动检测' : '开启自动检测' }}</button>
           </div>
         </div>
         <div class="ant-upload-drag" :class="{'is-dragover': upd.drag}" role="button" tabindex="0"

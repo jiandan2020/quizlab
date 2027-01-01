@@ -70,7 +70,7 @@ $assertThrows = function (array $info, string $v, string $d): bool {
 };
 check('一键安装校验：确认一致可装', !$assertThrows($installable, '9.9.9', $installable['asset_digest']));
 check('一键安装校验：版本变化拒绝', $assertThrows($installable, '9.9.8', $installable['asset_digest']));
-check('一键安装校验：检测失败拒绝（缓存不装）', $assertThrows($installable + ['error' => 'net'], '9.9.9', $installable['asset_digest']));
+check('一键安装校验：检测失败拒绝（缓存不装）', $assertThrows($installable + ['check_error' => 'net'], '9.9.9', $installable['asset_digest']));
 $noDigest = $installable; $noDigest['asset_digest'] = '';
 check('一键安装校验：缺摘要拒绝', $assertThrows($noDigest, '9.9.9', ''));
 
@@ -387,7 +387,7 @@ check('普通用户不能上传他人头像', $st === 403, "got $st");
 // GitHub 检测开关（v1.9.77）：关闭后不外联直接返回；普通用户无权检测/一键更新
 [$st] = $admin->call('update_check_settings', 'POST', ['enabled' => false]);
 [$st, $r] = $admin->call('update_check', 'POST', ['force' => true]);
-check('关闭自动检测后不外联', $st === 200 && ($r['enabled'] ?? null) === false);
+check('关闭自动检测后不外联', $st === 200 && ($r['enabled'] ?? null) === false && !array_key_exists('error', $r));
 [$st] = $user->call('update_check', 'POST', []);
 check('普通用户不能检测更新', $st === 403, "got $st");
 [$st] = $user->call('update_from_github', 'POST', []);

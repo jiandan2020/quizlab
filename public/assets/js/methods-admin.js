@@ -245,10 +245,15 @@ const QL_METHODS_ADMIN = {
         this.upd.check.dismissed_version = this.upd.check.version;
       } catch (e) { this.toast(e.message); }
     },
+    updateCheckEnabled() {
+      if (this.upd.check && typeof this.upd.check.enabled === 'boolean') return this.upd.check.enabled;
+      return this.settings.update_check_enabled !== '0';
+    },
     async toggleUpdateCheck() {
-      const on = !(this.upd.check && this.upd.check.enabled);
+      const on = !this.updateCheckEnabled();
       try {
         const d = await this.api('update_check_settings', 'POST', { enabled: on });
+        this.settings.update_check_enabled = d.enabled ? '1' : '0';
         if (this.upd.check) this.upd.check.enabled = d.enabled;
         if (on) this.checkUpdate(true);
       } catch (e) { this.toast(e.message); }

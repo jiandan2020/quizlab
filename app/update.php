@@ -801,8 +801,8 @@ function ql_update_check(bool $force = false): array {
         return $base + $info + ['checked_at' => time(), 'cached' => false];
     } catch (Throwable $e) {
         if (is_array($cached))
-            return $base + $cached + ['checked_at' => $checkedAt, 'cached' => true, 'error' => $e->getMessage()];
-        return $base + ['has_update' => false, 'error' => $e->getMessage()];
+            return $base + $cached + ['checked_at' => $checkedAt, 'cached' => true, 'check_error' => $e->getMessage()];
+        return $base + ['has_update' => false, 'check_error' => $e->getMessage()];
     }
 }
 
@@ -810,8 +810,8 @@ function ql_update_check(bool $force = false): array {
  *  刷新失败禁止安装）、必须有 SHA-256 digest、且与用户确认的版本/摘要一致 */
 function ql_update_assert_installable(array $info, string $expectVersion, string $expectDigest): void {
     if (empty($info['enabled'])) throw new RuntimeException('自动检测更新已关闭');
-    if (!empty($info['error']))
-        throw new RuntimeException('最新检测失败，已禁止一键安装（可手动上传更新包）：' . $info['error']);
+    if (!empty($info['check_error']))
+        throw new RuntimeException('最新检测失败，已禁止一键安装（可手动上传更新包）：' . $info['check_error']);
     if (empty($info['has_update']))
         throw new RuntimeException('当前已是最新版 v' . ($info['current_version'] ?? ''));
     if (($info['asset_digest'] ?? '') === '')
