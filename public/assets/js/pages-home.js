@@ -2,7 +2,7 @@
 const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规范列表化，见 style.css v1.5.0 统一层 -->
     <template v-else-if="view==='home' && stats">
       <section class="home-mobile" aria-label="首页">
-        <h2 class="home-greeting">你好，{{ user.username }}！</h2>
+        <h2 class="home-greeting">你好，{{ displayName }}！</h2>
         <div class="hm-overview">
           <div class="hm-stats" aria-label="练习概况">
             <div class="hm-stat"><span class="hm-num">{{ seqTotal }}</span><span class="hm-label">总题数</span></div>
@@ -58,7 +58,7 @@ const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规�
       </section>
       <div class="home-desktop">
         <div class="pro-page-head">
-          <h2 class="home-greeting">你好，{{ user.username }}！</h2>
+          <h2 class="home-greeting">你好，{{ displayName }}！</h2>
           <button type="button" class="link-btn" @click="go('records')">学习记录 ›</button>
         </div>
         <div class="pro-welcome-card">

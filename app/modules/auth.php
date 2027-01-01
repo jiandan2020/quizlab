@@ -42,7 +42,7 @@ case 'install': {
         throw $e;
     }
     session_regenerate_id(true);
-    $_SESSION['user']=['id'=>$uid,'username'=>$name,'role'=>'admin']; ql_session_bind_password($uid);
+    $_SESSION['user']=['id'=>$uid,'username'=>$name,'nickname'=>'','avatar_url'=>'','role'=>'admin']; ql_session_bind_password($uid);
     json_out(['user'=>$_SESSION['user'],'installed'=>true,'csrf_token'=>ql_csrf_rotate()]);
 }
 
@@ -73,7 +73,7 @@ case 'register': {
         throw $e;
     }
     session_regenerate_id(true);
-    $_SESSION['user']=['id'=>(int)$pdo->lastInsertId(),'username'=>$name,'role'=>'user']; ql_session_bind_password((int)$_SESSION['user']['id']);
+    $_SESSION['user']=['id'=>(int)$pdo->lastInsertId(),'username'=>$name,'nickname'=>'','avatar_url'=>'','role'=>'user']; ql_session_bind_password((int)$_SESSION['user']['id']);
     json_out(['user'=>$_SESSION['user'],'csrf_token'=>ql_csrf_rotate()]);
 }
 
@@ -101,7 +101,7 @@ case 'login': {
     }
     ql_log_login($u['username'], true, (int)$u['id']);
     session_regenerate_id(true);
-    $_SESSION['user']=['id'=>(int)$u['id'],'username'=>$u['username'],'role'=>$u['role']]; ql_session_bind_password((int)$u['id']);
+    $_SESSION['user']=ql_user_payload($u); ql_session_bind_password((int)$u['id']);
     json_out(['user'=>$_SESSION['user'],'csrf_token'=>ql_csrf_rotate()]);
 }
 
@@ -118,9 +118,9 @@ case 'logout': {
 case 'me': {
     $user=null;
     if (!empty($_SESSION['user'])) {
-        $st=$pdo->prepare("SELECT id,username,role,status FROM users WHERE id=?");
+        $st=$pdo->prepare("SELECT id,username,nickname,avatar,role,status FROM users WHERE id=?");
         $st->execute([$_SESSION['user']['id']]); $r=$st->fetch();
-        if ($r && (int)$r['status'] && ql_session_password_current((int)$r['id'])) $user=['id'=>(int)$r['id'],'username'=>$r['username'],'role'=>$r['role']];
+        if ($r && (int)$r['status'] && ql_session_password_current((int)$r['id'])) $user=ql_user_payload($r);
         else $_SESSION=[];
         if ($user) $_SESSION['user']=$user;
     }
@@ -134,6 +134,73 @@ case 'me': {
         // 安装预检（v1.9.35）：data/ 落在 Web 根内时警告（数据库可能被直接下载），
         // 仅未安装时下发给安装向导展示；保护文件已由 db() 运行时补齐作兜底
         'data_warning'=>!is_installed() && ql_data_dir_web_exposed(__DIR__.'/../../data')]);
+}
+
+case 'profile_update': {
+    ql_auth_require_post();
+    $u=require_user();
+    $nickname=trim(ql_in_string($b,'nickname','',true));
+    if (ql_password_length($nickname)>32 || preg_match('/[\x00-\x1F\x7F]/u',$nickname))
+        json_out(['error'=>'昵称不超过 32 个字符'],400);
+    $pdo->prepare("UPDATE users SET nickname=? WHERE id=?")->execute([$nickname,$u['id']]);
+    $st=$pdo->prepare("SELECT id,username,nickname,avatar,role FROM users WHERE id=?");
+    $st->execute([$u['id']]); $_SESSION['user']=ql_user_payload($st->fetch());
+    json_out(['ok'=>true,'user'=>$_SESSION['user']]);
+}
+
+case 'avatar_upload': {
+    ql_auth_require_post();
+    $u=require_user();
+    $f=$_FILES['file'] ?? null;
+    if (!is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK || !is_uploaded_file((string)($f['tmp_name'] ?? '')))
+        json_out(['error'=>'请选择头像图片'],400);
+    if ((int)($f['size'] ?? 0)<=0 || (int)$f['size']>2*1024*1024)
+        json_out(['error'=>'头像图片不超过 2MB'],400);
+    $info=@getimagesize((string)$f['tmp_name']);
+    $types=[IMAGETYPE_PNG=>['png','image/png'],IMAGETYPE_JPEG=>['jpg','image/jpeg'],
+        IMAGETYPE_WEBP=>['webp','image/webp'],IMAGETYPE_GIF=>['gif','image/gif']];
+    if (!$info || !isset($types[$info[2]]) || $info[0]>4096 || $info[1]>4096)
+        json_out(['error'=>'只支持 PNG、JPG、WebP、GIF 图片'],400);
+    $dir=ql_avatar_dir();
+    if (!is_dir($dir) && !mkdir($dir,0775,true) && !is_dir($dir))
+        json_out(['error'=>'头像保存失败，请稍后重试'],500);
+    if (function_exists('ql_ensure_data_protection')) ql_ensure_data_protection(dirname($dir));
+    $name=(int)$u['id'].'_'.bin2hex(random_bytes(8)).'.'.$types[$info[2]][0];
+    if (!move_uploaded_file((string)$f['tmp_name'],$dir.'/'.$name))
+        json_out(['error'=>'头像保存失败，请稍后重试'],500);
+    $st=$pdo->prepare("SELECT avatar FROM users WHERE id=?"); $st->execute([$u['id']]);
+    $old=(string)($st->fetch()['avatar'] ?? '');
+    $pdo->prepare("UPDATE users SET avatar=? WHERE id=?")->execute([$name,$u['id']]);
+    if ($old!=='' && ($oldPath=ql_avatar_path($old))) @unlink($oldPath);
+    $st=$pdo->prepare("SELECT id,username,nickname,avatar,role FROM users WHERE id=?");
+    $st->execute([$u['id']]); $_SESSION['user']=ql_user_payload($st->fetch());
+    json_out(['ok'=>true,'user'=>$_SESSION['user']]);
+}
+
+case 'avatar_delete': {
+    ql_auth_require_post();
+    $u=require_user();
+    $st=$pdo->prepare("SELECT avatar FROM users WHERE id=?"); $st->execute([$u['id']]);
+    $old=(string)($st->fetch()['avatar'] ?? '');
+    $pdo->prepare("UPDATE users SET avatar='' WHERE id=?")->execute([$u['id']]);
+    if ($old!=='' && ($oldPath=ql_avatar_path($old))) @unlink($oldPath);
+    $st=$pdo->prepare("SELECT id,username,nickname,avatar,role FROM users WHERE id=?");
+    $st->execute([$u['id']]); $_SESSION['user']=ql_user_payload($st->fetch());
+    json_out(['ok'=>true,'user'=>$_SESSION['user']]);
+}
+
+case 'avatar': {
+    require_user();
+    $id=ql_in_int($_GET,'id');
+    $st=$pdo->prepare("SELECT avatar FROM users WHERE id=?"); $st->execute([$id]);
+    $row=$st->fetch(); $path=$row ? ql_avatar_path((string)$row['avatar']) : null;
+    if (!$path || !is_file($path)) json_out(['error'=>'头像不存在'],404);
+    $mime=['png'=>'image/png','jpg'=>'image/jpeg','webp'=>'image/webp','gif'=>'image/gif']
+        [strtolower(pathinfo($path,PATHINFO_EXTENSION))] ?? 'application/octet-stream';
+    header('Content-Type: '.$mime);
+    header('Content-Length: '.filesize($path));
+    header('Cache-Control: private, max-age=86400');
+    readfile($path); exit;
 }
 
 case 'change_password': {
