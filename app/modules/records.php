@@ -123,9 +123,10 @@ case 'practice_records': {
 case 'practice_record_delete': {
     $u=require_user();
     $id=ql_in_int($b,'attempt_id');
-    $st=$pdo->prepare("SELECT id FROM attempts WHERE id=? AND user_id=?");
-    $st->execute([$id,$u['id']]);
-    if(!$st->fetch())json_out(['error'=>'记录不存在'],404);
+    $st=$pdo->prepare("SELECT id,session_id FROM attempts WHERE id=? AND user_id=?");
+    $st->execute([$id,$u['id']]);$rec=$st->fetch();
+    if(!$rec)json_out(['error'=>'记录不存在'],404);
+    if(!empty($rec['session_id']))json_out(['error'=>'正式考试场次记录不能删除'],403);
     $pdo->beginTransaction();
     try{
         $pdo->prepare("DELETE FROM attempt_questions WHERE attempt_id=?")->execute([$id]);
@@ -164,7 +165,7 @@ case 'stats': {
     $byChapter->execute([$u['id']]);
     $trend=$pdo->prepare("SELECT id,submitted_at,earned_score,total_score,correct_count,total_count,session_id FROM attempts WHERE user_id=? AND kind='exam' AND status='submitted' ORDER BY submitted_at DESC LIMIT 20");
     $trend->execute([$u['id']]);$trendRows=array_reverse($trend->fetchAll());
-    $daily=$pdo->prepare("SELECT date(aq.answered_at,'unixepoch','localtime') day, COUNT(*) answered, COALESCE(SUM(aq.is_correct),0) correct FROM attempt_questions aq JOIN attempts a ON a.id=aq.attempt_id LEFT JOIN exam_sessions es ON es.id=a.session_id WHERE a.user_id=? AND aq.answered_at IS NOT NULL AND aq.answered_at>=? AND NOT (es.result_mode='after_end' AND es.status<>'closed' AND es.ends_at>?) GROUP BY day ORDER BY day");
+    $daily=$pdo->prepare("SELECT date(aq.answered_at,'unixepoch','localtime') day, COUNT(*) answered, COALESCE(SUM(aq.is_correct),0) correct FROM attempt_questions aq JOIN attempts a ON a.id=aq.attempt_id LEFT JOIN exam_sessions es ON es.id=a.session_id WHERE a.user_id=? AND aq.answered_at IS NOT NULL AND aq.answered_at>=? AND (es.id IS NULL OR NOT (es.result_mode='after_end' AND es.status<>'closed' AND es.ends_at>?)) GROUP BY day ORDER BY day");
     $daily->execute([$u['id'],time()-14*86400,time()]);
     $maskRows=function(array $rows): array { foreach($rows as &$r){ $r['result_hidden']=attempt_result_hidden($r); if($r['result_hidden']){$r['earned_score']=0;$r['correct_count']=0;} } return $rows; };
     $fav=$one("SELECT COUNT(*) c FROM favorites f JOIN questions q ON q.id=f.question_id JOIN subjects s ON s.id=q.subject_id WHERE f.user_id=?$visQ",[$u['id']])['c'];

@@ -434,6 +434,16 @@ check('管理员成绩名单可见', ($r['stats']['submitted_count'] ?? 0) === 1
     && ($r['results'][0]['username'] ?? '') === 'student1');
 [$st] = $user->call('exam_session_results', 'GET', null, ['id' => $liveSessionId]);
 check('普通用户不能看成绩名单', $st === 403, "got $st");
+[$st] = $user->call('practice_record_delete', 'POST', ['attempt_id' => $sessionAttemptId]);
+check('正式场次记录不能删除', $st === 403, "got $st");
+[$st] = $user->call('exam_start_paper', 'POST', ['paper_id' => $sessionPaperId]);
+check('正式试卷不能模拟练习', $st === 403, "got $st");
+[, $r] = $user->call('papers');
+check('正式试卷不在固定试卷列表', !in_array($sessionPaperId, array_map(fn($p) => (int)$p['id'], $r['papers'] ?? []), true));
+[, $r] = $user->call('exam_sessions');
+check('场次列表不下发试卷快照', !isset($r['sessions'][0]['paper_snapshot']));
+[, $r] = $user->call('stats');
+check('每日统计保留普通练习', is_array($r['daily'] ?? null));
 
 // 退出登录（v1.9.47）：正常 {}、JSON null、BOM 前缀均可退出；标量/列表仍 400 且不退出
 $logoutClient = new Client($base);

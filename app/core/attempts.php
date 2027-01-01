@@ -166,6 +166,16 @@ function ql_apply_due_session_progress(int $uid): void {
         }
     }
 }
+/** 结算超时未交卷的场次作答（离线考生到点自动交卷）：读名单/列表前调用。 */
+function ql_settle_expired_session_attempts(?int $sessionId = null): void {
+    $pdo = db(); $now = time();
+    $sql = "SELECT a.* FROM attempts a JOIN exam_sessions s ON s.id=a.session_id
+        WHERE a.status='doing' AND (s.status='closed' OR s.ends_at<=? OR (a.deadline_at IS NOT NULL AND a.deadline_at<?))";
+    $args = [$now, $now];
+    if ($sessionId) { $sql .= " AND a.session_id=?"; $args[] = $sessionId; }
+    $st = $pdo->prepare($sql); $st->execute($args);
+    foreach ($st->fetchAll() as $a) submit_exam($a);
+}
 function attempt_item(array $a, array $r, mixed $snap, bool $withdrawn): array {
     // 快照缺字段/坏 JSON 容错（v1.9.66）：旧场次快照可能缺 type/content/options/
     // answer/explanation 甚至整体解不出（空串），此前直接取字段触发 Warning、

@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_attempt_questions_attempt_sort ON attempt_questions(attempt_id, sort);
 CREATE TABLE IF NOT EXISTS operation_logs(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT NOT NULL DEFAULT '', action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS login_logs(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT NOT NULL DEFAULT '', success INTEGER NOT NULL DEFAULT 0, ip TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS exam_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, paper_id INTEGER NOT NULL REFERENCES papers(id), name TEXT NOT NULL, starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL, duration_min INTEGER NOT NULL DEFAULT 60, status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','closed')), result_mode TEXT NOT NULL DEFAULT 'immediate' CHECK(result_mode IN ('immediate','after_end')), shuffle_questions INTEGER NOT NULL DEFAULT 0, shuffle_options INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS exam_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, paper_id INTEGER NOT NULL REFERENCES papers(id), name TEXT NOT NULL, starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL, duration_min INTEGER NOT NULL DEFAULT 60, status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','closed')), result_mode TEXT NOT NULL DEFAULT 'immediate' CHECK(result_mode IN ('immediate','after_end')), shuffle_questions INTEGER NOT NULL DEFAULT 0, shuffle_options INTEGER NOT NULL DEFAULT 0, paper_snapshot TEXT, created_by INTEGER, created_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_operation_logs_created ON operation_logs(created_at);
 CREATE INDEX IF NOT EXISTS idx_login_logs_created ON login_logs(created_at);
 SQL);
@@ -68,7 +68,7 @@ SQL);
             'v5' => !in_array(5, $versions, true),
             'v6' => !in_array(6, $versions, true),
             'v8' => !in_array(8, $versions, true) || !$hasCol('users', 'nickname') || !$hasCol('users', 'avatar'),
-            'v9' => !in_array(9, $versions, true) || !$hasCol('attempts', 'session_id')
+            'v9' => !in_array(9, $versions, true) || !$hasCol('attempts', 'session_id') || !$hasCol('exam_sessions', 'paper_snapshot')
                 || !(bool)$pdo->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='exam_sessions'")->fetchColumn()
                 || !(bool)$pdo->query("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_attempts_user_session'")->fetchColumn(),
             'v7' => !in_array(7, $versions, true) || (int)$pdo->query("SELECT COUNT(*) FROM sqlite_master
@@ -172,9 +172,11 @@ SQL);
                     ON registration_rate_limits(window_start)");
             }
             if ($p['v9']) {
-                $pdo->exec("CREATE TABLE IF NOT EXISTS exam_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, paper_id INTEGER NOT NULL REFERENCES papers(id), name TEXT NOT NULL, starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL, duration_min INTEGER NOT NULL DEFAULT 60, status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','closed')), result_mode TEXT NOT NULL DEFAULT 'immediate' CHECK(result_mode IN ('immediate','after_end')), shuffle_questions INTEGER NOT NULL DEFAULT 0, shuffle_options INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at INTEGER NOT NULL)");
+                $pdo->exec("CREATE TABLE IF NOT EXISTS exam_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, paper_id INTEGER NOT NULL REFERENCES papers(id), name TEXT NOT NULL, starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL, duration_min INTEGER NOT NULL DEFAULT 60, status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','closed')), result_mode TEXT NOT NULL DEFAULT 'immediate' CHECK(result_mode IN ('immediate','after_end')), shuffle_questions INTEGER NOT NULL DEFAULT 0, shuffle_options INTEGER NOT NULL DEFAULT 0, paper_snapshot TEXT, created_by INTEGER, created_at INTEGER NOT NULL)");
                 if (!$hasCol('attempts', 'session_id'))
                     $pdo->exec("ALTER TABLE attempts ADD COLUMN session_id INTEGER REFERENCES exam_sessions(id)");
+                if (!$hasCol('exam_sessions', 'paper_snapshot'))
+                    $pdo->exec("ALTER TABLE exam_sessions ADD COLUMN paper_snapshot TEXT");
                 $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_attempts_user_session
                     ON attempts(user_id, session_id) WHERE session_id IS NOT NULL");
             }
