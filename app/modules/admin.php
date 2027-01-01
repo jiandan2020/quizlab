@@ -161,7 +161,8 @@ case 'settings': {
         'registration_open'=>setting('registration_open','1'),'site_name'=>setting('site_name','QuizLab'),
         'footer_copyright'=>setting('footer_copyright','© {year} {site} 版权所有'),'footer_icp'=>setting('footer_icp',''),
         'announcement_enabled'=>setting('announcement_enabled','0'),'announcement_text'=>setting('announcement_text',''),'brand_title'=>setting('brand_title','QuizLab')?:'QuizLab',
-        'version'=>ql_current_version(),'update_max_mb'=>QL_UPDATE_MAX_UPLOAD/1048576]);
+        'version'=>ql_current_version(),'update_max_mb'=>QL_UPDATE_MAX_UPLOAD/1048576,
+        'update_check_enabled'=>setting('update_check_enabled','1')]);
 }
 
 case 'update_package': {
@@ -192,6 +193,42 @@ case 'update_package': {
         json_out($result);
     } catch (Throwable $e) {
         ql_log_operation('系统更新失败', '包SHA256:'.substr($pkgSha,0,16).' '.$e->getMessage());
+        json_out(['error'=>$e->getMessage()],400);
+    }
+}
+
+case 'update_check': {
+    // GitHub 版本检测（v1.9.77）：仅管理员；force 跳过 6 小时缓存
+    require_admin();
+    if ($_SERVER['REQUEST_METHOD']!=='POST') json_out(['error'=>'仅支持 POST'],405);
+    json_out(['ok'=>true] + ql_update_check(!empty($b['force'])));
+}
+
+case 'update_check_settings': {
+    require_admin();
+    if ($_SERVER['REQUEST_METHOD']!=='POST') json_out(['error'=>'仅支持 POST'],405);
+    if (array_key_exists('enabled',$b))
+        ql_update_setting_set('update_check_enabled', !empty($b['enabled']) ? '1' : '0');
+    if (array_key_exists('dismissed_version',$b)) {
+        $v=trim(ql_in_string($b,'dismissed_version','',true));
+        if ($v!=='' && !preg_match('/^\d+\.\d+\.\d+$/',$v)) json_out(['error'=>'版本号不合法'],400);
+        ql_update_setting_set('update_dismissed_version',$v);
+    }
+    json_out(['ok'=>true,'enabled'=>setting('update_check_enabled','1')==='1',
+        'dismissed_version'=>setting('update_dismissed_version','')]);
+}
+
+case 'update_from_github': {
+    // 一键更新（v1.9.77）：下载 GitHub Release 资产，digest 校验后走原更新流程
+    require_admin();
+    if ($_SERVER['REQUEST_METHOD']!=='POST') json_out(['error'=>'仅支持 POST'],405);
+    try {
+        $result=ql_update_from_github();
+        ql_log_operation('系统更新（GitHub一键）', 'v'.($result['from_version']??'?').'→v'.($result['to_version']??'?')
+            .' 包SHA256:'.substr((string)($result['package_sha256']??''),0,16).' 文件:'.($result['files']??0));
+        json_out($result);
+    } catch (Throwable $e) {
+        ql_log_operation('系统更新失败（GitHub一键）', $e->getMessage());
         json_out(['error'=>$e->getMessage()],400);
     }
 }
