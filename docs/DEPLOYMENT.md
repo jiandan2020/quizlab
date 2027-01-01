@@ -122,6 +122,11 @@ sh scripts/regression-release-package.sh # 在独立临时目录验证已提交�
 - 发版前核对：包内 `VERSION` 与 Release tag 一致，`app/manifest.json`
   哈希与包内文件一致；上传后回读 Release 资产名称与大小确认。
 
+- README 规范：README 不写当前版本号、不随每次发版改版本行；当前版本以
+  `VERSION` 文件与 GitHub Releases 为准，历史记录在 `CHANGELOG.md`。
+  README 只在功能、部署方式或界面演示变化时更新，演示图放在
+  `docs/images/`（不进站内更新包）。
+
 ### Release 说明规范
 
 每个 GitHub Release 的说明必须写清本版改了什么、修复了什么，不能只贴
