@@ -49,12 +49,9 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
       <div class="q-content">{{ curQ.content }}</div>
       <div v-if="curQ.invalid_snapshot" class="feedback bad" role="alert">本题信息损坏，无法作答，请跳过。<span v-if="quiz.kind==='exam'">交卷时本题按零分结算，不计入累计练习与错题。</span></div>
       <button v-for="(o,i) in curQ.options" :key="o.id" :class="optClass(curQ,o)" :disabled="quiz.submittingExam || quiz.finishing || curQ._grading" :aria-busy="curQ._grading ? 'true' : undefined" :aria-pressed="curQ.selected.includes(o.id)" @click="pick(o.id)">
-        <span class="opt-mark" :class="{square: curQ.type==='multiple'}" aria-hidden="true"></span><span class="letter">{{ curQ.type==='boolean' ? '' : String.fromCharCode(65+i)+'.' }}</span><span class="opt-text">{{ o.text }}</span>
+        <span class="opt-mark" :class="[{square: curQ.type==='multiple'}, optResult(curQ,o) ? optResult(curQ,o).cls : '']" aria-hidden="true"><span v-if="optResult(curQ,o)" class="opt-mark-icon" v-html="icon(optResult(curQ,o).icon)"></span></span><span class="letter">{{ curQ.type==='boolean' ? '' : String.fromCharCode(65+i)+'.' }}</span><span class="opt-text">{{ o.text }}</span>
         <span v-if="optTag(curQ,o)" class="opt-tag" :class="{missed: optTag(curQ,o)==='漏选'}">{{ optTag(curQ,o) }}</span>
-        <span v-if="curQ.type==='multiple' && curQ.is_correct!==null && curQ.answer && curQ.answer.includes(o.id) && !curQ.selected.includes(o.id)" class="opt-state missed" v-html="icon('warn')"></span>
-        <span v-else-if="showFeedback(curQ) && curQ.answer.includes(o.id)" class="opt-state ok" v-html="icon('check')"></span>
-        <span v-else-if="showFeedback(curQ) && curQ.selected.includes(o.id)" class="opt-state bad" v-html="icon('error')"></span>
-        <span v-else-if="curQ.selected.includes(o.id)" class="opt-state sel" v-html="icon('check')"></span>
+        <span v-if="optResult(curQ,o)" class="opt-state" :class="optResult(curQ,o).cls" v-html="icon(optResult(curQ,o).icon)"></span>
       </button>
       <!-- 多选复盘图例：选对/漏选/选错与选项标签、边框对应 -->
       <div v-if="curQ.type==='multiple' && curQ.is_correct!==null" class="opt-legend" aria-label="选项状态说明">
@@ -130,14 +127,9 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
             <div><span class="desc-label">用时：</span>{{ reportDuration }}</div>
           </div>
           <ol class="steps">
-            <li class="done"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">{{ report.kind==='exam' ? '已交卷' : '已完成' }}</span><small>{{ report.submitted_at ? fmtTime(report.submitted_at) : '' }}</small></div></li>
-            <li class="done current"><span class="step-icon" aria-hidden="true">2</span><div class="step-main"><span class="step-title">已判分</span><small>得分 {{ report.earned_score }} / {{ report.total_score }}</small></div></li>
-            <li><span class="step-icon" aria-hidden="true">3</span><div class="step-main"><span class="step-title">查看解析</span></div></li>
+            <li class="done"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">已开始</span><small>{{ fmtTime(report.started_at) }}</small></div></li>
+            <li class="done current"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">{{ report.kind==='exam' ? '已交卷' : '已完成' }}</span><small>{{ report.submitted_at ? fmtTime(report.submitted_at) : '—' }}</small></div></li>
           </ol>
-          <div class="desc-grid result-times">
-            <div><span class="desc-label">开始时间：</span>{{ fmtTime(report.started_at) }}</div>
-            <div><span class="desc-label">结束时间：</span>{{ report.submitted_at ? fmtTime(report.submitted_at) : '—' }}</div>
-          </div>
         </div>
         <p class="result-actions"><button class="primary" @click="reportMode='detail'; reportTab='all'">查看报告</button> <button @click="go('home')">返回首页</button> <button @click="go('wrong')">看错题本</button></p>
       </div>
@@ -164,9 +156,8 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
       </div>
       <div class="card"><h3 class="report-card-title">作答进度</h3>
         <ol class="steps">
-          <li class="done"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">开始作答</span><small>{{ fmtTime(report.started_at) }}</small></div></li>
-          <li class="done"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">{{ report.kind==='exam' ? '交卷' : '完成' }}</span><small>{{ report.submitted_at ? fmtTime(report.submitted_at) : '' }}</small></div></li>
-          <li class="done current"><span class="step-icon" aria-hidden="true">3</span><div class="step-main"><span class="step-title">判分完成</span><small>答对 {{ report.correct_count }} / {{ report.total_count }}</small></div></li>
+          <li class="done"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">已开始</span><small>{{ fmtTime(report.started_at) }}</small></div></li>
+          <li class="done current"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">{{ report.kind==='exam' ? '已交卷' : '已完成' }}</span><small>{{ report.submitted_at ? fmtTime(report.submitted_at) : '—' }}</small></div></li>
         </ol>
       </div>
       <div class="card"><h3 class="report-card-title">成绩概览</h3>
