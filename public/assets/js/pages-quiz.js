@@ -4,7 +4,7 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
       <!-- 答题专用顶栏：返回 + 练习名称 + 设置（自动提交/自动下一题收在设置里） -->
       <div class="qm-head">
         <button type="button" class="qm-icon-btn" aria-label="返回首页" @click="go('home')" v-html="icon('back')"></button>
-        <div class="qm-title">{{ quiz.kind==='exam' ? (quiz.attempt.paper_name ? '固定试卷 · '+quiz.attempt.paper_name : '模拟考试') : (quiz.attempt.title || MODES[quiz.attempt.mode] || quiz.attempt.mode) }}</div>
+        <div class="qm-title">{{ quiz.kind==='exam' ? (quiz.attempt.session_name || (quiz.attempt.paper_name ? '固定试卷 · '+quiz.attempt.paper_name : '模拟考试')) : (quiz.attempt.title || MODES[quiz.attempt.mode] || quiz.attempt.mode) }}</div>
         <button v-if="quiz.kind==='practice'" type="button" class="qm-end-btn" :disabled="quiz.finishing" @click="finishPractice">{{ quiz.finishing ? '结束中…' : '结束练习' }}</button>
         <button type="button" class="qm-icon-btn" aria-label="答题设置" @click="quizSheet=true" v-html="icon('gear')"></button>
       </div>

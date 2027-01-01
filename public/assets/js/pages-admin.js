@@ -230,7 +230,6 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
            <label><input type="checkbox" v-model="sessionForm.shuffle_options"> 选项乱序</label></p>
         <p><button class="primary" @click="saveSession">保存草稿</button>
            <button @click="resetSessionForm">取消编辑</button></p>
-        <p class="muted">试卷在刷题页「模拟考试 · 固定试卷」中新建与编辑；已发布场次不能改试卷与时间，只能关闭。</p>
       </div>
       <div v-if="adminSection==='site'" class="card pro-form-card"><h2>站点设置</h2>
         <div class="pro-form site-form">

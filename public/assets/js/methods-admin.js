@@ -350,7 +350,7 @@ const QL_METHODS_ADMIN = {
     },
     exportSessionCsv() {
       const d = this.sessionResults; if (!d) return;
-      const esc = v => '"' + String(v ?? '').replaceAll('"', '""') + '"';
+      const esc = v => { const s = String(v ?? ''); return '"' + (/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replaceAll('"', '""') + '"'; };
       const lines = [['用户名', '昵称', '状态', '得分', '总分', '答对', '总题数', '交卷时间'].join(',')];
       for (const r of d.results)
         lines.push([r.username, r.nickname || '', r.status === 'submitted' ? '已交卷' : '答题中', r.earned_score, r.total_score,
