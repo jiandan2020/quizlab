@@ -107,7 +107,7 @@ sh scripts/regression-release-package.sh # 在独立临时目录验证已提交�
 `node scripts/regression-css.mjs --baseline <上一版 tag>`，脚本以同一探针
 DOM 在 390/768/769/1280 视口 × 浅/深色下对比基准与当前工作区的
 `getComputedStyle` 关键属性及元素尺寸（优先 Playwright，未装则 Chromium
-CDP 兜底，零新增依赖）。无差异退出码 0；有意改动用 `--allow` 清单逐条
+CDP 兜底，零新增依赖；要求 Node >= 22，CDP 兜底用全局 WebSocket）。无差异退出码 0；有意改动用 `--allow` 清单逐条
 豁免（探针名 + 属性名）并在 PR 说明，未豁免差异退出码 1、不得合并。
 截图验收（baseline-screenshots.mjs）照常保留，两者互补；本检查不进 CI
 必过项（前端样式不进 CI 的既定规则不变），由改样式的人本地跑并贴结果。
