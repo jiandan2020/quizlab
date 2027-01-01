@@ -168,6 +168,18 @@ table.admin-table th,table.admin-table td{white-space:nowrap}
 .admin-card-head h2{margin:0}
 .admin-card-head>button{height:36px;min-height:36px;padding:0 14px;white-space:nowrap}
 @media(min-width:769px){.admin-users-card{margin-left:-32px;margin-right:-32px}}
+@media(max-width:768px){
+  .admin-users-card .pro-table-wrap{overflow:visible}
+  table.admin-users-table{min-width:0;width:100%}
+  table.admin-users-table tr:first-child{display:none}
+  table.admin-users-table tr{display:block;padding:12px 0;border-bottom:1px solid var(--ql-border)}
+  table.admin-users-table td{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;border:none;white-space:normal}
+  table.admin-users-table td::before{content:attr(data-label);color:var(--ql-meta);font-size:13px;flex:none}
+  table.admin-users-table td:first-child::before{content:none}
+  table.admin-users-table td select{max-width:160px}
+  table.admin-users-table .admin-ops{flex-wrap:wrap;justify-content:flex-end}
+  .admin-user-cell{min-width:0}
+}
 .admin-create-sheet{width:min(440px,100%)}
 .admin-create-head h2{font-size:16px;font-weight:600;color:var(--ql-text)}
 .admin-create-body label:first-child{margin-top:8px}

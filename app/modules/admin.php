@@ -66,6 +66,8 @@ case 'users_update': {
     $newPw=ql_in_string($b,'new_password','',true);
     $roleIn=ql_in_string($b,'role','',true);
     $statusIn=array_key_exists('status',$b)&&$b['status']!==null?(ql_in_bool($b,'status')?1:0):null;
+    $nicknameIn=array_key_exists('nickname',$b)&&$b['nickname']!==null?trim(ql_in_string($b,'nickname','',true)):null;
+    if ($nicknameIn!==null && (ql_password_length($nicknameIn)>32 || preg_match('/[\x00-\x1F\x7F]/u',$nicknameIn))) json_out(['error'=>'昵称不超过 32 个字符'],400);
     if ($newPw!=='' && !ql_password_ok($newPw)) json_out(['error'=>'新密码至少 6 个字符且不超过 72 字节'],400);
     $newHash=$newPw!==''?password_hash($newPw,PASSWORD_DEFAULT):null;
     // 目标现状与最后一个管理员的检查都在写事务内复查：并发降级/禁用串行化，不会降到无人管理
@@ -78,7 +80,7 @@ case 'users_update': {
         $lastAdmin = $t['role']==='admin' && (int)$pdo->query("SELECT COUNT(*) c FROM users WHERE role='admin' AND status=1")->fetch()['c']<=1;
         if ($lastAdmin && ($role!=='admin' || !$status)){$pdo->exec('ROLLBACK');json_out(['error'=>'不能降级或禁用最后一个管理员'],400);}
         if ($id===$me['id'] && !$status){$pdo->exec('ROLLBACK');json_out(['error'=>'不能禁用自己'],400);}
-        $pdo->prepare("UPDATE users SET role=?,status=? WHERE id=?")->execute([$role,$status,$id]);
+        $pdo->prepare("UPDATE users SET role=?,status=?,nickname=? WHERE id=?")->execute([$role,$status,$nicknameIn ?? (string)($t['nickname'] ?? ''),$id]);
         if ($newHash!==null)
             $pdo->prepare("UPDATE users SET password_hash=? WHERE id=?")->execute([$newHash,$id]);
         $pdo->exec('COMMIT');
@@ -96,6 +98,43 @@ case 'users_update': {
         if ($id===(int)$me['id']) { $_SESSION['pw_token']=$token; session_regenerate_id(true); $selfPwReset=true; }
     }
     json_out(['ok'=>true,'csrf_token'=>$selfPwReset?ql_csrf_rotate():ql_csrf_token()]);
+}
+
+case 'admin_avatar_upload': {
+    require_admin();
+    if ($_SERVER['REQUEST_METHOD']!=='POST') json_out(['error'=>'请用 POST 上传头像'],405);
+    $id=ql_in_int($_POST,'id');
+    $st=$pdo->prepare("SELECT id,avatar FROM users WHERE id=?"); $st->execute([$id]); $t=$st->fetch();
+    if (!$t) json_out(['error'=>'用户不存在'],404);
+    $f=$_FILES['file'] ?? null;
+    if (!is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK || !is_uploaded_file((string)($f['tmp_name'] ?? '')))
+        json_out(['error'=>'请选择头像图片'],400);
+    if ((int)($f['size'] ?? 0)<=0 || (int)$f['size']>2*1024*1024) json_out(['error'=>'头像图片不超过 2MB'],400);
+    $info=@getimagesize((string)$f['tmp_name']);
+    $types=[IMAGETYPE_PNG=>'png',IMAGETYPE_JPEG=>'jpg',IMAGETYPE_WEBP=>'webp',IMAGETYPE_GIF=>'gif'];
+    if (!$info || !isset($types[$info[2]]) || $info[0]>4096 || $info[1]>4096)
+        json_out(['error'=>'只支持 PNG、JPG、WebP、GIF 图片'],400);
+    $dir=ql_avatar_dir();
+    if (!is_dir($dir) && !mkdir($dir,0775,true) && !is_dir($dir)) json_out(['error'=>'头像保存失败，请稍后重试'],500);
+    if (function_exists('ql_ensure_data_protection')) ql_ensure_data_protection(dirname($dir));
+    $name=$id.'_'.bin2hex(random_bytes(8)).'.'.$types[$info[2]];
+    if (!move_uploaded_file((string)$f['tmp_name'],$dir.'/'.$name)) json_out(['error'=>'头像保存失败，请稍后重试'],500);
+    $pdo->prepare("UPDATE users SET avatar=? WHERE id=?")->execute([$name,$id]);
+    $old=(string)($t['avatar'] ?? '');
+    if ($old!=='' && ($oldPath=ql_avatar_path($old))) @unlink($oldPath);
+    json_out(['ok'=>true]);
+}
+
+case 'admin_avatar_delete': {
+    require_admin();
+    if ($_SERVER['REQUEST_METHOD']!=='POST') json_out(['error'=>'仅支持 POST'],405);
+    $id=ql_in_int($b,'id');
+    $st=$pdo->prepare("SELECT avatar FROM users WHERE id=?"); $st->execute([$id]); $t=$st->fetch();
+    if (!$t) json_out(['error'=>'用户不存在'],404);
+    $pdo->prepare("UPDATE users SET avatar='' WHERE id=?")->execute([$id]);
+    $old=(string)($t['avatar'] ?? '');
+    if ($old!=='' && ($oldPath=ql_avatar_path($old))) @unlink($oldPath);
+    json_out(['ok'=>true]);
 }
 
 case 'settings': {

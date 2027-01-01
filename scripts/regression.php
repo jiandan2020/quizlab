@@ -344,6 +344,15 @@ check('me 返回昵称与空头像地址', ($r['user']['nickname'] ?? '') === '�
 check('昵称超过 32 字符被拒', $st === 400, "got $st");
 [$st, $r] = $user->call('profile_update', 'POST', ['nickname' => '']);
 check('昵称可清空退回用户名显示', $st === 200 && ($r['user']['nickname'] ?? null) === '');
+[, $rUsers] = $admin->call('users');
+$studentRow = null; foreach (($rUsers['users'] ?? []) as $row) if (($row['username'] ?? '') === 'student1') $studentRow = $row;
+[$st] = $admin->call('users_update', 'POST', ['id' => (int)$studentRow['id'], 'role' => 'user', 'status' => 1, 'nickname' => '后台昵称']);
+[, $r] = $user->call('me');
+check('后台可修改用户昵称', $st === 200 && ($r['user']['nickname'] ?? '') === '后台昵称');
+[$st] = $admin->call('admin_avatar_delete', 'POST', ['id' => (int)$studentRow['id']]);
+check('后台可重置用户头像', $st === 200);
+[$st] = $user->call('admin_avatar_delete', 'POST', ['id' => (int)$studentRow['id']]);
+check('普通用户不能重置他人头像', $st === 403, "got $st");
 
 // 退出登录（v1.9.47）：正常 {}、JSON null、BOM 前缀均可退出；标量/列表仍 400 且不退出
 $logoutClient = new Client($base);
