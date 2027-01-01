@@ -43,16 +43,19 @@ case 'users': {
             }
             $pdo->prepare("DELETE FROM users WHERE id=?")->execute([$id]);
             $pdo->exec('COMMIT');
+            if (($t['avatar'] ?? '')!=='' && ($avatarPath=ql_avatar_path((string)$t['avatar']))) @unlink($avatarPath);
         }catch(Throwable $e){
             try{$pdo->exec('ROLLBACK');}catch(Throwable $ignored){}
             throw $e;
         }
         json_out(['ok'=>true]);
     }
-    $rows=$pdo->query("SELECT u.id,u.username,u.role,u.status,u.created_at,
+    $rows=$pdo->query("SELECT u.id,u.username,u.nickname,u.avatar,u.role,u.status,u.created_at,
         (SELECT COUNT(*) FROM attempts a WHERE a.user_id=u.id AND a.status='submitted') attempt_count,
         (SELECT COALESCE(SUM(attempts),0) FROM question_progress p WHERE p.user_id=u.id) answered
         FROM users u ORDER BY u.id")->fetchAll();
+    foreach ($rows as &$row) $row['avatar_url']=ql_user_payload($row)['avatar_url'];
+    unset($row);
     json_out(['users'=>$rows]);
 }
 

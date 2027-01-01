@@ -2,10 +2,23 @@
 declare(strict_types=1);
 /** 登录校验、权限、站点设置读取（原 app/lib.php 拆分）。由 app/lib.php 统一加载，勿单独 require 顺序依赖。 */
 
+/** 用户对外资料：昵称优先显示由前端处理；头像只下发接口地址，不暴露文件名路径 */
+function ql_user_payload(array $u): array {
+    $avatar = (string)($u['avatar'] ?? '');
+    return ['id'=>(int)$u['id'],'username'=>$u['username'],'nickname'=>(string)($u['nickname'] ?? ''),
+        'avatar_url'=>$avatar !== '' ? 'api.php?action=avatar&id='.(int)$u['id'].'&v='.rawurlencode(pathinfo($avatar, PATHINFO_FILENAME)) : '',
+        'role'=>$u['role']];
+}
+function ql_avatar_dir(): string { return __DIR__ . '/../../data/avatars'; }
+function ql_avatar_path(string $name): ?string {
+    if (!preg_match('/^[A-Za-z0-9_-]+\.(?:png|jpg|webp|gif)$/', $name)) return null;
+    return ql_avatar_dir() . '/' . $name;
+}
+
 function require_user(): array {
     if (empty($_SESSION['user'])) json_unauthenticated();
     // 每次校验账号仍存在、未被禁用，角色以数据库为准
-    $st = db()->prepare("SELECT id,username,role,status FROM users WHERE id=?");
+    $st = db()->prepare("SELECT id,username,nickname,avatar,role,status FROM users WHERE id=?");
     $st->execute([$_SESSION['user']['id']]); $u = $st->fetch();
     if (!$u || !(int)$u['status']) { $_SESSION = []; json_unauthenticated('账号不存在或已被禁用'); }
     // 改密失效其他会话（v1.9.37）：密码版本标记存 settings，改密/重置时轮换；
@@ -13,7 +26,7 @@ function require_user(): array {
     if (!ql_session_password_current((int)$u['id'])) {
         $_SESSION = []; json_unauthenticated('密码已修改，请重新登录');
     }
-    $_SESSION['user'] = ['id'=>(int)$u['id'],'username'=>$u['username'],'role'=>$u['role']];
+    $_SESSION['user'] = ql_user_payload($u);
     return $_SESSION['user'];
 }
 

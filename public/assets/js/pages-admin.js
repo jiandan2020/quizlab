@@ -11,6 +11,11 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
           <template v-if="settingsTab==='basic'">
             <h2>基本设置</h2>
             <div class="pro-form account-form">
+              <div class="pro-form-item"><span class="pro-form-label">头像</span>
+                <div class="pro-form-control"><span class="profile-avatar-row"><span class="avatar profile-avatar"><img v-if="user.avatar_url" :src="base + user.avatar_url" alt=""><template v-else>{{ avatarInitial }}</template></span><label class="profile-avatar-upload">{{ profile.avatarUploading ? '上传中…' : '上传头像' }}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden :disabled="profile.avatarUploading" @change="onAvatarChange"></label><button v-if="user.avatar_url" type="button" class="link-btn" :disabled="profile.avatarUploading" @click="removeAvatar">移除</button></span>
+                <p class="pro-form-extra">支持 PNG、JPG、WebP、GIF，不超过 2MB。</p></div></div>
+              <div class="pro-form-item"><label class="pro-form-label" for="profileNickname">昵称</label>
+                <div class="pro-form-control"><span class="profile-nickname-row"><input id="profileNickname" v-model="profile.nickname" maxlength="32" placeholder="留空显示用户名"><button type="button" class="primary" :disabled="profile.saving" @click="saveProfile">{{ profile.saving ? '保存中…' : '保存' }}</button></span></div></div>
               <div class="pro-form-item"><span class="pro-form-label">用户名</span>
                 <div class="pro-form-control"><span class="account-value">{{ user.username }}</span></div></div>
               <div class="pro-form-item"><span class="pro-form-label">角色</span>
@@ -136,9 +141,9 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
       <div v-if="adminSection==='users'" class="card admin-users-card pro-page">
         <div class="admin-card-head pro-table-head"><span class="pro-table-title">用户管理</span><span class="pro-table-tools"><button type="button" class="primary" @click="openCreateUser">+ 新建用户</button><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="goAdmin('users')" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
         <div class="pro-table-wrap"><table class="admin-table">
-          <tr><th>用户名</th><th>角色</th><th>状态</th><th>答题数</th><th>场次</th><th>操作</th></tr>
+          <tr><th>用户</th><th>角色</th><th>状态</th><th>答题数</th><th>场次</th><th>操作</th></tr>
           <tr v-for="u in adminUsers" :key="u.id">
-            <td>{{ u.username }}<template v-if="u.id===user.id">（我）</template></td>
+            <td><span class="admin-user-cell"><span class="avatar admin-user-avatar"><img v-if="u.avatar_url" :src="base + u.avatar_url" alt=""><template v-else>{{ (u.nickname || u.username || '?').slice(0,1).toUpperCase() }}</template></span><span><span>{{ u.nickname || u.username }}<template v-if="u.id===user.id">（我）</template></span><small v-if="u.nickname" class="muted admin-user-username">{{ u.username }}</small></span></span></td>
             <td><select v-model="u.role"><option value="user">普通用户</option><option value="admin">管理员</option></select></td>
             <td><span class="status-dot" :class="+u.status ? 'is-success' : 'is-error'">{{ +u.status ? '启用' : '已禁用' }}</span></td><td>{{ u.answered }}</td><td>{{ u.attempt_count }}</td>
             <td><div class="admin-ops">

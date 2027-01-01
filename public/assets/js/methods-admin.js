@@ -1,6 +1,35 @@
 // 管理方法：个人设置、站点管理、用户管理、站内更新
 const QL_METHODS_ADMIN = {
-    async viewSettings() { this.settings = await this.api('settings'); if (this.settings.site_name) this.site.site_name = this.settings.site_name; },
+    async viewSettings() { this.profile.nickname = (this.user && this.user.nickname) || ''; this.settings = await this.api('settings'); if (this.settings.site_name) this.site.site_name = this.settings.site_name; },
+    async saveProfile() {
+      if (this.profile.saving) return;
+      this.profile.saving = true;
+      try {
+        const d = await this.api('profile_update', 'POST', { nickname: this.profile.nickname.trim() });
+        this.user = d.user; this.profile.nickname = d.user.nickname || ''; this.toast('已保存');
+      } catch (e) { this.toast(e.message); }
+      finally { this.profile.saving = false; }
+    },
+    async onAvatarChange(e) {
+      const f = e.target.files && e.target.files[0]; e.target.value = '';
+      if (!f || this.profile.avatarUploading) return;
+      if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) return this.toast('只支持 PNG、JPG、WebP、GIF 图片');
+      if (f.size > 2 * 1024 * 1024) return this.toast('头像图片不超过 2MB');
+      this.profile.avatarUploading = true;
+      try {
+        const fd = new FormData(); fd.append('file', f);
+        const d = await this.fetchJson((window.QL_BASE || '/') + 'api.php?action=avatar_upload', { method: 'POST', body: fd }, 30000);
+        this.user = d.user; this.toast('头像已更新');
+      } catch (err) { this.toast(err.message); }
+      finally { this.profile.avatarUploading = false; }
+    },
+    async removeAvatar() {
+      if (this.profile.avatarUploading) return;
+      this.profile.avatarUploading = true;
+      try { this.user = (await this.api('avatar_delete', 'POST', {})).user; this.toast('头像已移除'); }
+      catch (e) { this.toast(e.message); }
+      finally { this.profile.avatarUploading = false; }
+    },
     async saveSettings() {
       await this.api('settings', 'POST', {
         site_name: this.settings.site_name,

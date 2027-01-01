@@ -20,7 +20,8 @@
 .crumbs .cur{color:var(--ql-text)}
 .crumb-sep{color:var(--ql-placeholder)}
 .top-actions{margin-left:auto;display:flex;align-items:center}
-.avatar{width:28px;height:28px;border-radius:50%;color:var(--ql-white);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.avatar{width:28px;height:28px;border-radius:50%;color:var(--ql-white);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;overflow:hidden;flex:none}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .brand-mobile{display:none}
 .brand-desktop{display:flex;align-items:center;gap:10px;min-width:0;font-size:18px;font-weight:600;color:var(--ql-text);white-space:nowrap}
 .brand-desktop img{width:32px;height:32px;object-fit:contain;flex:0 0 auto}

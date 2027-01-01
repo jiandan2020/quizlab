@@ -9,10 +9,10 @@ const QL_TPL_LAYOUT = `  <!-- Ant Design Pro 布局（v1.9.55）：顶栏 logo+�
           <button @click="go('search')" title="搜索试题" aria-label="搜索试题" class="icon-btn" v-html="icon('search')"></button>
           <button type="button" class="icon-btn top-theme-btn" :title="theme==='dark' ? '切换浅色模式' : '切换深色模式'" :aria-label="theme==='dark' ? '切换浅色模式' : '切换深色模式'" @click="toggleTheme" v-html="icon(theme==='dark' ? 'sun' : 'moon')"></button>
           <div class="user-menu-wrap">
-            <button type="button" class="avatar-btn" aria-haspopup="menu" :aria-expanded="userMenu" aria-label="账户菜单" @click="userMenu=!userMenu"><span class="avatar">{{ (user.username||'?').slice(0,1).toUpperCase() }}</span><span class="top-user-name">{{ user.username }}</span></button>
+            <button type="button" class="avatar-btn" aria-haspopup="menu" :aria-expanded="userMenu" aria-label="账户菜单" @click="userMenu=!userMenu"><span class="avatar"><img v-if="user.avatar_url" :src="base + user.avatar_url" alt=""><template v-else>{{ avatarInitial }}</template></span><span class="top-user-name">{{ displayName }}</span></button>
             <div v-if="userMenu" class="user-menu-mask" @click="userMenu=false"></div>
             <div v-if="userMenu" class="user-menu" role="menu">
-              <div class="user-menu-head"><span class="avatar">{{ (user.username||'?').slice(0,1).toUpperCase() }}</span><span class="user-menu-id"><strong>{{ user.username }}</strong><small>{{ isAdmin ? '管理员' : '普通用户' }}</small></span><button type="button" class="theme-toggle-btn" :title="theme==='dark' ? '切换浅色模式' : '切换深色模式'" :aria-label="theme==='dark' ? '切换浅色模式' : '切换深色模式'" @click.stop="toggleTheme" v-html="icon(theme==='dark' ? 'sun' : 'moon')"></button></div>
+              <div class="user-menu-head"><span class="avatar"><img v-if="user.avatar_url" :src="base + user.avatar_url" alt=""><template v-else>{{ avatarInitial }}</template></span><span class="user-menu-id"><strong>{{ displayName }}</strong><small>{{ user.username }} · {{ isAdmin ? '管理员' : '普通用户' }}</small></span><button type="button" class="theme-toggle-btn" :title="theme==='dark' ? '切换浅色模式' : '切换深色模式'" :aria-label="theme==='dark' ? '切换浅色模式' : '切换深色模式'" @click.stop="toggleTheme" v-html="icon(theme==='dark' ? 'sun' : 'moon')"></button></div>
               <button type="button" role="menuitem" class="user-menu-mobile-only" @click="go('bank')"><span class="menu-ic" v-html="icon('database')"></span>题库</button>
               <button type="button" role="menuitem" @click="go('favorites')"><span class="menu-ic" v-html="icon('star')"></span>收藏</button>
               <button type="button" role="menuitem" class="user-menu-mobile-only" @click="go('settings')"><span class="menu-ic" v-html="icon('settings')"></span>设置</button>
@@ -40,7 +40,7 @@ const QL_TPL_LAYOUT = `  <!-- Ant Design Pro 布局（v1.9.55）：顶栏 logo+�
           </div>
         </template>
       </nav>
-      <div class="sider-foot">{{ user.username }} · {{ isAdmin ? '管理员' : '普通用户' }}</div>
+      <div class="sider-foot">{{ displayName }} · {{ isAdmin ? '管理员' : '普通用户' }}</div>
     </aside>
     <div class="layout-main">
       <nav class="crumbs crumbs-bar" aria-label="面包屑"><template v-for="(c,i) in crumbs" :key="i"><span v-if="i" class="crumb-sep">/</span><span :class="{cur: i===crumbs.length-1}">{{ c }}</span></template></nav>

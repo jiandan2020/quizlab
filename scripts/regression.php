@@ -336,6 +336,14 @@ check('登录失败不带 unauthenticated 标记', empty($r['unauthenticated']),
 check('开放注册普通用户', $st === 200 && ($r['user']['role'] ?? '') === 'user');
 [$st] = (new Client($base))->call('register', 'POST', ['username' => 'student1', 'password' => 'student-pass-1']);
 check('重复用户名注册被拒 400', $st === 400, "got $st");
+[$st, $r] = $user->call('profile_update', 'POST', ['nickname' => '小周同学']);
+check('昵称可保存并随 user 下发', $st === 200 && ($r['user']['nickname'] ?? '') === '小周同学');
+[, $r] = $user->call('me');
+check('me 返回昵称与空头像地址', ($r['user']['nickname'] ?? '') === '小周同学' && ($r['user']['avatar_url'] ?? null) === '');
+[$st] = $user->call('profile_update', 'POST', ['nickname' => str_repeat('昵', 33)]);
+check('昵称超过 32 字符被拒', $st === 400, "got $st");
+[$st, $r] = $user->call('profile_update', 'POST', ['nickname' => '']);
+check('昵称可清空退回用户名显示', $st === 200 && ($r['user']['nickname'] ?? null) === '');
 
 // 退出登录（v1.9.47）：正常 {}、JSON null、BOM 前缀均可退出；标量/列表仍 400 且不退出
 $logoutClient = new Client($base);

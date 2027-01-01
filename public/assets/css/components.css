@@ -671,6 +671,14 @@ button,input,select,textarea{font-family:var(--ql-font-sans)}
 .account-main{padding:20px 16px 8px}
 .account-main>h2{margin:0 0 8px;font-size:18px}
 .account-value{display:inline-flex;align-items:center;min-height:32px;color:var(--ql-text)}
+.profile-avatar-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.profile-avatar{width:64px;height:64px;font-size:24px}
+.profile-avatar-upload{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border:1px solid var(--ql-border);border-radius:6px;cursor:pointer;color:var(--ql-text);background:var(--ql-surface)}
+.profile-nickname-row{display:flex;gap:8px;align-items:center}
+.profile-nickname-row input{flex:1;min-width:0}
+.admin-user-cell{display:flex;align-items:center;gap:8px}
+.admin-user-avatar{width:32px;height:32px}
+.admin-user-username{display:block}
 .pref-row{display:flex;gap:24px;flex-wrap:wrap;margin-top:16px}
 .pref-item{display:inline-flex;align-items:center;gap:8px;color:var(--ql-subtle)}
 @media(min-width:992px){.section-block{background:var(--ql-surface);border:1px solid var(--ql-pro-border-secondary);border-radius:8px;padding:24px;margin-bottom:16px}}
