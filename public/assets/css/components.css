@@ -424,6 +424,7 @@ button,input,select,textarea{font-family:var(--ql-font-sans)}
   .filter-bar-compact .search-clear{display:inline-flex;align-items:center;justify-content:center;position:absolute;right:5px;top:50%;transform:translateY(-50%);width:28px;height:28px;min-height:28px;padding:0;border:none;border-radius:50%;background:transparent;color:var(--ql-meta);box-shadow:none}
   .filter-bar-compact .search-clear svg{width:13px;height:13px}
   .filter-bar-compact>button{flex:0 0 40px;width:40px;height:40px;min-height:40px;padding:0;border-radius:10px;display:inline-flex;align-items:center;justify-content:center}
+  .filter-bar-compact>button.pro-collapse-btn{display:none}
   .filter-bar-compact .filter-btn-text{display:none}
   .filter-bar-compact .filter-btn-ic{display:inline-flex}
   .filter-bar-compact .filter-btn-ic svg{width:17px;height:17px}
