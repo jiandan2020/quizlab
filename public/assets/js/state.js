@@ -16,6 +16,9 @@ const QL_ROOT = {
       quiz: null, timerText: '', timerLow: false, report: null, reportTitle: '', reportMode: 'detail', reportTab: 'all',
       exam: { subject_id: '', duration_min: 60, single_count: 40, single_score: 1, multiple_count: 20, multiple_score: 2, boolean_count: 20, boolean_score: 1, resume: null },
       papers: [], paperForm: { id: null, name: '', duration_min: 60, subject_id: '' },
+      examSessions: [], sessionsServerTime: 0,
+      sessionForm: { id: null, name: '', paper_id: '', starts_at: '', ends_at: '', duration_min: 60, result_mode: 'immediate', shuffle_questions: false, shuffle_options: false },
+      sessionResults: null, sessionResultsFor: null,
       paperQuestions: [], paperPicks: {}, paperScores: {},
       bank: { view: 'list', currentId: null, openSeq: 0, loading: false, searchName: '', searchType: '', appliedName: '', appliedType: '', showCreate: false, editSubjectId: null, newSubject: '', newDesc: '', newShared: true, chapterSubject: null, manageChapterSeq: 0, editChapterSeq: 0, impSubject: '', impChapter: '', preview: null, previewMeta: null, previewSeq: 0, impFile: null, impDrag: false, dupMode: 'skip', qSubject: '', qKeyword: '', qType: '', qChapter: '', qDifficulty: '', questions: [], editId: null, edit: {}, selectedIds: [], batchChapter: '', chapterOpen: false, editingChapterId: null, chapterEditName: '', importMenuOpen: false, bankImpFile: null, bankImpPreview: null, bankImpLoading: false, bankImpSeq: 0, bankImpCommitting: false, sharingId: null, savingQuestion: false, expandedId: null, editSnapshot: '', impPreviewing: false, impCommitting: false, newQ: null, newSnapshot: '', newChapterSeq: 0 },
       wrongItems: [], favItems: [], wrongIds: [], favIds: [], allChapters: [],
@@ -55,9 +58,9 @@ const QL_ROOT = {
         ['admin-records', '学习记录', 'history'],
         ['admin-oplogs', '操作记录', 'edit'],
         ['admin-loginlogs', '登录日志', 'shield'],
-        ['admin', '站点管理', 'settings', [['users', '用户管理'], ['site', '站点设置'], ['update', '系统更新']]],
+        ['admin', '站点管理', 'settings', [['users', '用户管理'], ['sessions', '考试场次'], ['site', '站点设置'], ['update', '系统更新']]],
         ['front', '返回前台', 'home']];
-      return [['home', '首页', 'home'], ['practice', '刷题', 'edit'], ['exam', '模拟考试', 'exam'],
+      return [['home', '首页', 'home'], ['practice', '刷题', 'edit'], ['exam', '考试', 'exam'],
         ['bank', '题库', 'database'], ['records', '学习记录', 'history'], ['wrong', '错题本', 'bookmark'],
         ['favorites', '收藏', 'star'], ['stats', '统计', 'chart'], ['settings', '设置', 'settings']];
     },
@@ -66,16 +69,16 @@ const QL_ROOT = {
     },
     crumbs() {
       const site=(this.site&&this.site.site_name)||'QuizLab';
-      if (this.quiz) return [site, this.quiz.kind === 'exam' ? '模拟考试' : '刷题', '答题中'];
+      if (this.quiz) return [site, this.quiz.kind === 'exam' ? (this.quiz.attempt.session_id ? '考试' : '模拟考试') : '刷题', '答题中'];
       if (this.report) return [site, this.reportTitle || '报告'];
-      const m = { home: '首页', practice: '刷题', exam: '模拟考试', bank: '题库', wrong: '错题本', favorites: '收藏', stats: '统计', settings: '设置', admin: '站点管理', search: '搜索试题', records: '学习记录' };
+      const m = { home: '首页', practice: '刷题', exam: '考试', bank: '题库', wrong: '错题本', favorites: '收藏', stats: '统计', settings: '设置', admin: '站点管理', search: '搜索试题', records: '学习记录' };
       if (this.adminArea && this.view === 'bank' && this.bank.view !== 'list')
         return [site, '管理后台', '题库管理', this.bank.view === 'import' ? '导入试题' : this.bank.view === 'new' ? '新增试题' : '试题管理'];
       if (this.adminArea && this.view === 'bank') return [site, '管理后台', '题库管理'];
       if (this.view === 'bank' && this.bank.view !== 'list') return [site, '题库', '查看试题'];
       if (this.view === 'bank') return [site, '题库'];
-      if (this.view === 'admin' && ['users', 'site', 'update'].includes(this.adminSection))
-        return [site, '管理后台', '站点管理', { users: '用户管理', site: '站点设置', update: '系统更新' }[this.adminSection]];
+      if (this.view === 'admin' && ['users', 'sessions', 'site', 'update'].includes(this.adminSection))
+        return [site, '管理后台', '站点管理', { users: '用户管理', sessions: '考试场次', site: '站点设置', update: '系统更新' }[this.adminSection]];
       if (this.view === 'admin')
         return [site, '管理后台', { dashboard: '数据分析', records: '学习记录', oplogs: '操作记录', loginlogs: '登录日志' }[this.adminSection] || '数据分析'];
       return [site, m[this.view] || '首页'];
@@ -175,7 +178,7 @@ const QL_ROOT = {
         page = '导入试题' + (this.curBank ? '-' + this.curBank.name : '');
       else if (this.view === 'bank' && this.bank.view === 'new')
         page = '新增试题' + (this.curBank ? '-' + this.curBank.name : '');
-      else page = { home: '首页', practice: '刷题', exam: '模拟考试', bank: this.adminArea ? '题库管理' : '题库', wrong: '错题本',
+      else page = { home: '首页', practice: '刷题', exam: '考试', bank: this.adminArea ? '题库管理' : '题库', wrong: '错题本',
         favorites: '收藏', stats: '统计', admin: { dashboard: '数据分析', records: '学习记录管理', oplogs: '操作记录', loginlogs: '登录日志' }[this.adminSection] || '站点管理', settings: '设置', search: '搜索试题', records: '学习记录' }[this.view] || '首页';
       if (this.adminArea && this.isAdmin) page = '管理后台 · ' + page;
       return page + ' - ' + site;

@@ -1,6 +1,7 @@
 // 刷题入口与模拟考试页模板（Vue 模板字符串片段，由 app.js 外壳按原顺序拼接）
 const QL_TPL_EXAM = `    <!-- 刷题入口 -->
-    <div v-else-if="view==='practice'" class="card"><h2>刷题 · {{ curSubjectName }}</h2>
+    <template v-else-if="view==='practice'">
+    <div class="card"><h2>刷题 · {{ curSubjectName }}</h2>
       <div v-if="practice.resume" class="resume-banner">
         <div class="resume-banner-text"><b>{{ practice.resume.title || MODES[practice.resume.mode] || practice.resume.mode }}未完成</b><span class="muted">已答 {{ practice.resume.answered_count || 0 }}/{{ practice.resume.total_count }} 题</span></div>
         <div class="resume-banner-ops"><button class="primary resume-banner-btn" @click="resumeQuiz('practice')">继续练习</button><button class="resume-banner-btn" @click="go('records')">学习记录</button></div>
@@ -19,15 +20,12 @@ const QL_TPL_EXAM = `    <!-- 刷题入口 -->
 ${ENTRY_GRID}
 
     </div>
-
-    <!-- 考试 -->
-    <template v-else-if="view==='exam'">
-      <div class="card"><h2>模拟考试 · 随机组卷</h2>
+    <div class="card"><h2>模拟考试</h2>
+      <h3>随机组卷</h3>
         <p v-if="exam.resume">{{ exam.resume.subject_name || '全部科目' }}有进行中的考试（已答 {{ exam.resume.answered_count || 0 }}/{{ exam.resume.total_count }} 题） <button class="primary" @click="resumeQuiz('exam')">继续考试</button></p>
         <p class="muted">{{ examSummary }}</p>
         <p><button class="primary" @click="openExamConfig">开始考试</button></p>
-      </div>
-      <div class="card"><h2>固定试卷</h2>
+      <h3>固定试卷</h3>
         <p v-for="p in papers" :key="p.id"><b>{{ p.name }}</b>
           <span class="muted">{{ p.qcount }} 题 · {{ p.total_score }} 分 · {{ p.config?.duration_min || 60 }} 分钟</span>
           <button class="primary" @click="startPaperExam(p.id)">开始考试</button>
@@ -63,6 +61,26 @@ ${ENTRY_GRID}
           <p><button class="primary" @click="savePaper">保存试卷</button>
           <button @click="resetPaperForm">取消编辑</button></p>
         </template>
+    </div>
+    </template>
+
+    <!-- 考试场次（v1.9.78）：管理员发布、统一开考 -->
+    <template v-else-if="view==='exam'">
+      <div class="card"><h2>考试</h2>
+        <p v-if="!examSessions.length" class="muted">暂无考试场次</p>
+        <div v-for="s in examSessions" :key="s.id" class="resume-banner">
+          <div class="resume-banner-text">
+            <b>{{ s.name }}</b>
+            <span class="muted">{{ s.paper_name }} · {{ s.qcount }} 题 · 时长 {{ s.duration_min }} 分钟</span>
+            <span class="muted">{{ fmtTime(s.starts_at) }} 至 {{ fmtTime(s.ends_at) }} · {{ sessionPhaseText(s) }}</span>
+            <span v-if="s.phase==='submitted' && !s.result_hidden" class="muted">成绩 {{ s.my_score }} / {{ s.my_total }} 分 · 答对 {{ s.my_correct }} / {{ s.my_total_count }}</span>
+            <span v-else-if="s.phase==='submitted' && s.result_hidden" class="muted">已交卷，成绩将在考试结束后公布</span>
+          </div>
+          <div class="resume-banner-ops">
+            <button v-if="s.phase==='open'" class="primary resume-banner-btn" @click="startSession(s)">进入考试</button>
+            <button v-else-if="s.phase==='doing'" class="primary resume-banner-btn" @click="startSession(s)">继续考试</button>
+          </div>
+        </div>
       </div>
     </template>
 `;

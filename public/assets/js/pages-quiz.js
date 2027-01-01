@@ -4,7 +4,7 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
       <!-- 答题专用顶栏：返回 + 练习名称 + 设置（自动提交/自动下一题收在设置里） -->
       <div class="qm-head">
         <button type="button" class="qm-icon-btn" aria-label="返回首页" @click="go('home')" v-html="icon('back')"></button>
-        <div class="qm-title">{{ quiz.kind==='exam' ? (quiz.attempt.paper_name ? '固定试卷 · '+quiz.attempt.paper_name : '模拟考试') : (quiz.attempt.title || MODES[quiz.attempt.mode] || quiz.attempt.mode) }}</div>
+        <div class="qm-title">{{ quiz.kind==='exam' ? (quiz.attempt.session_name || (quiz.attempt.paper_name ? '固定试卷 · '+quiz.attempt.paper_name : '模拟考试')) : (quiz.attempt.title || MODES[quiz.attempt.mode] || quiz.attempt.mode) }}</div>
         <button v-if="quiz.kind==='practice'" type="button" class="qm-end-btn" :disabled="quiz.finishing" @click="finishPractice">{{ quiz.finishing ? '结束中…' : '结束练习' }}</button>
         <button type="button" class="qm-icon-btn" aria-label="答题设置" @click="quizSheet=true" v-html="icon('gear')"></button>
       </div>
@@ -118,7 +118,8 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
       <div v-if="reportMode==='result'" class="card report-result">
         <div class="result-icon" :class="report.save_warning ? 'warn' : 'ok'" v-html="icon(report.save_warning ? 'warn' : 'check')"></div>
         <h2>{{ report.save_warning ? (report.kind==='exam' ? '交卷成功，有作答未保存' : '练习完成，有作答未保存') : (report.kind==='exam' ? '交卷成功' : '练习完成') }}</h2>
-        <p class="muted">得分 {{ report.earned_score }} / {{ report.total_score }} · 答对 {{ report.correct_count }} / {{ report.total_count }} · 正确率 {{ pct(report.total_count, report.correct_count) }}%</p>
+        <p v-if="report.result_hidden" class="muted">成绩将在考试结束后公布。</p>
+        <p v-else class="muted">得分 {{ report.earned_score }} / {{ report.total_score }} · 答对 {{ report.correct_count }} / {{ report.total_count }} · 正确率 {{ pct(report.total_count, report.correct_count) }}%</p>
         <div v-if="report.save_warning" class="feedback bad"><span class="feedback-ic bad" v-html="icon('warn')"></span>本场交卷时有 {{ (report.save_failed_question_ids || []).length || '' }} 道作答未能保存成功，成绩按服务器已保存的答案计算，未保存的作答不计分。</div>
         <div class="result-panel">
           <div class="desc-grid">
@@ -131,7 +132,7 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
             <li class="done current"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">{{ report.kind==='exam' ? '已交卷' : '已完成' }}</span><small>{{ report.submitted_at ? fmtTime(report.submitted_at) : '—' }}</small></div></li>
           </ol>
         </div>
-        <p class="result-actions"><button class="primary" @click="reportMode='detail'; reportTab='all'">查看报告</button> <button @click="go('home')">返回首页</button> <button @click="go('wrong')">看错题本</button></p>
+        <p class="result-actions"><button v-if="!report.result_hidden" class="primary" @click="reportMode='detail'; reportTab='all'">查看报告</button> <button @click="go('home')">返回首页</button> <button @click="go('wrong')">看错题本</button></p>
       </div>
       <template v-else>
       <div class="card report-head">
@@ -141,7 +142,7 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
         <div v-if="report.save_warning" class="feedback bad"><span class="feedback-ic bad" v-html="icon('warn')"></span>本场交卷时有 {{ (report.save_failed_question_ids || []).length || '' }} 道作答未能保存成功，成绩按服务器已保存的答案计算，未保存的作答不计分。</div>
         <div class="report-head-body">
           <div class="desc-grid">
-            <div><span class="desc-label">类型：</span>{{ report.kind==='exam' ? '模拟考试' : '练习' }}</div>
+            <div><span class="desc-label">类型：</span>{{ report.kind==='exam' ? (report.session_id ? '考试场次' : '模拟考试') : '练习' }}</div>
             <div><span class="desc-label">科目：</span>{{ report.subject_name || '全部科目' }}</div>
             <div><span class="desc-label">开始时间：</span>{{ fmtTime(report.started_at) }}</div>
             <div><span class="desc-label">{{ report.kind==='exam' ? '交卷时间' : '完成时间' }}：</span>{{ report.submitted_at ? fmtTime(report.submitted_at) : '—' }}</div>

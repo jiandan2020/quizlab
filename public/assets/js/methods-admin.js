@@ -62,7 +62,7 @@ const QL_METHODS_ADMIN = {
     },
     // 站点管理子菜单（v1.9.4）：点子项直达对应子页；go() 会顺手关手机头像菜单
     goAdmin(section) {
-      this.adminSection = ['dashboard', 'records', 'oplogs', 'loginlogs', 'users', 'site', 'update'].includes(section) ? section : 'dashboard';
+      this.adminSection = ['dashboard', 'records', 'oplogs', 'loginlogs', 'users', 'sessions', 'site', 'update'].includes(section) ? section : 'dashboard';
       this.adminMenuOpen = true; this.adminArea = true;
       this.go('admin', { area: 'admin' });
     },
@@ -72,6 +72,7 @@ const QL_METHODS_ADMIN = {
       if (this.adminSection === 'records') { await Promise.all([this.loadSubjects(), this.loadAdminRecords()]); return; }
       if (this.adminSection === 'oplogs') { await this.loadOpLogs(); return; }
       if (this.adminSection === 'loginlogs') { await this.loadLoginLogs(); return; }
+      if (this.adminSection === 'sessions') { await Promise.all([this.loadAdminSessions(), this.loadPapers()]); return; }
       const [d, s] = await Promise.all([this.api('users'), this.api('settings')]);
       // _origRole 为角色原始快照，判断该行是否改动（v1.9.5）
       this.adminUsers = d.users.map(u => ({ ...u, _origRole: u.role }));
@@ -305,5 +306,58 @@ const QL_METHODS_ADMIN = {
         { title: '删除用户', okText: '删除', danger: true }))) return;
       try { await this.api('users&id=' + u.id, 'DELETE'); this.toast('已删除'); this.viewAdmin(); }
       catch (e) { this.toast(e.message); }
+    },
+
+    // ---- 考试场次管理（v1.9.78） ----
+    async loadAdminSessions() {
+      const d = await this.api('exam_sessions');
+      this.examSessions = d.sessions; this.sessionsServerTime = d.server_time;
+    },
+    resetSessionForm() {
+      this.sessionForm = { id: null, name: '', paper_id: '', starts_at: '', ends_at: '', duration_min: 60, result_mode: 'immediate', shuffle_questions: false, shuffle_options: false };
+    },
+    editSession(s) {
+      const local = ts => { const d = new Date(ts * 1000); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+      this.sessionForm = { id: s.id, name: s.name, paper_id: s.paper_id, starts_at: local(s.starts_at), ends_at: local(s.ends_at),
+        duration_min: s.duration_min, result_mode: s.result_mode, shuffle_questions: !!s.shuffle_questions, shuffle_options: !!s.shuffle_options };
+    },
+    async saveSession() {
+      const f = this.sessionForm;
+      const payload = { op: f.id ? 'update' : 'create', id: f.id, name: f.name.trim(), paper_id: +f.paper_id,
+        starts_at: Math.floor(new Date(f.starts_at).getTime() / 1000), ends_at: Math.floor(new Date(f.ends_at).getTime() / 1000),
+        duration_min: +f.duration_min, result_mode: f.result_mode,
+        shuffle_questions: !!f.shuffle_questions, shuffle_options: !!f.shuffle_options };
+      if (!payload.name || !payload.paper_id || !payload.starts_at || !payload.ends_at) return this.toast('请填写名称、试卷与起止时间');
+      try {
+        await this.api('exam_sessions', 'POST', payload);
+        this.toast('场次已保存（草稿）', 'success'); this.resetSessionForm(); this.loadAdminSessions();
+      } catch (e) { this.toast(e.message); }
+    },
+    async sessionOp(s, op) {
+      const labels = { publish: '发布', close: '关闭', delete: '删除' };
+      if (!(await this.askConfirm(labels[op] + '场次「' + s.name + '」？' + (op === 'close' ? '进行中作答将自动交卷。' : ''),
+        { title: labels[op] + '场次', okText: labels[op], danger: op !== 'publish' }))) return;
+      try {
+        await this.api('exam_sessions', 'POST', { op, id: s.id, name: s.name });
+        this.toast('已' + labels[op], 'success'); this.loadAdminSessions();
+      } catch (e) { this.toast(e.message); }
+    },
+    async loadSessionResults(s) {
+      try {
+        const d = await this.api('exam_session_results&id=' + s.id);
+        this.sessionResults = d; this.sessionResultsFor = s.id;
+      } catch (e) { this.toast(e.message); }
+    },
+    exportSessionCsv() {
+      const d = this.sessionResults; if (!d) return;
+      const esc = v => { const s = String(v ?? ''); return '"' + (/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replaceAll('"', '""') + '"'; };
+      const lines = [['用户名', '昵称', '状态', '得分', '总分', '答对', '总题数', '交卷时间'].join(',')];
+      for (const r of d.results)
+        lines.push([r.username, r.nickname || '', r.status === 'submitted' ? '已交卷' : '答题中', r.earned_score, r.total_score,
+          r.correct_count, r.total_count, r.submitted_at ? this.fmtTime(r.submitted_at) : ''].map(esc).join(','));
+      const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = (d.session.name || '考试场次') + '-成绩.csv'; a.click();
+      URL.revokeObjectURL(a.href);
     },
 };

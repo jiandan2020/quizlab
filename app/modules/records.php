@@ -66,16 +66,16 @@ case 'history': {
     $kind=ql_in_string($_GET,'kind');
     $where="user_id=? AND status='submitted'";$args=[$u['id']];
     if(in_array($kind,['exam','practice'],true)){$where.=' AND kind=?';$args[]=$kind;}
-    $st=$pdo->prepare("SELECT id,kind,mode,config,started_at,submitted_at,earned_score,total_score,correct_count,total_count FROM attempts WHERE $where ORDER BY submitted_at DESC LIMIT 50");
+    $st=$pdo->prepare("SELECT id,kind,mode,config,started_at,submitted_at,earned_score,total_score,correct_count,total_count,session_id FROM attempts WHERE $where ORDER BY submitted_at DESC LIMIT 50");
     $st->execute($args);$rows=$st->fetchAll();
-    foreach($rows as &$r){$c=json_decode($r['config'],true)?:[];$r['paper_name']=$c['paper_name']??null;$r['save_warning']=!empty($c['submit_save_warning']);$r['save_failed_count']=count((array)($c['submit_failed_question_ids']??[]));unset($r['config']);}
+    foreach($rows as &$r){$c=json_decode($r['config'],true)?:[];$r['paper_name']=$c['paper_name']??null;$r['session_name']=$c['session_name']??null;$r['save_warning']=!empty($c['submit_save_warning']);$r['save_failed_count']=count((array)($c['submit_failed_question_ids']??[]));$r['result_hidden']=attempt_result_hidden($r);if($r['result_hidden']){$r['earned_score']=0;$r['correct_count']=0;}unset($r['config']);}
     json_out(['items'=>$rows]);
 }
 
 case 'practice_records': {
     // 学习记录（v1.9.12 合并练习+考试）：本人全部场次，进行中优先、按最近活动排序；action 名保留兼容
     $u=require_user();
-    $st=$pdo->prepare("SELECT a.id,a.kind,a.mode,a.status,a.config,a.started_at,a.submitted_at,a.total_count,a.correct_count,a.earned_score,a.total_score,
+    $st=$pdo->prepare("SELECT a.id,a.kind,a.mode,a.status,a.config,a.started_at,a.submitted_at,a.total_count,a.correct_count,a.earned_score,a.total_score,a.session_id,
         (SELECT COUNT(*) FROM attempt_questions aq WHERE aq.attempt_id=a.id AND aq.selected IS NOT NULL AND aq.selected NOT IN ('','[]')) answered_count,
         (SELECT COALESCE(SUM(aq.is_correct),0) FROM attempt_questions aq WHERE aq.attempt_id=a.id) correct_now,
         (SELECT MAX(aq.answered_at) FROM attempt_questions aq WHERE aq.attempt_id=a.id) last_answered_at
@@ -108,7 +108,10 @@ case 'practice_records': {
         $r['paper_name']=$c['paper_name']??null;
         $r['title']=practice_config_title($c,(string)$r['mode']);
         $r['save_warning']=!empty($c['submit_save_warning']);
-        $r['earned_score']=(float)$r['earned_score'];$r['total_score']=(float)$r['total_score'];
+        $r['result_hidden']=attempt_result_hidden($r);
+        if($r['result_hidden']){$r['correct_count']=0;$r['accuracy']=0;}
+        $r['session_name']=$c['session_name']??null;
+        $r['earned_score']=$r['result_hidden']?0.0:(float)$r['earned_score'];$r['total_score']=(float)$r['total_score'];
         $r['started_at']=(int)$r['started_at'];
         $r['submitted_at']=$r['submitted_at']?(int)$r['submitted_at']:null;
         $r['last_answered_at']=$r['last_answered_at']?(int)$r['last_answered_at']:null;
@@ -120,9 +123,10 @@ case 'practice_records': {
 case 'practice_record_delete': {
     $u=require_user();
     $id=ql_in_int($b,'attempt_id');
-    $st=$pdo->prepare("SELECT id FROM attempts WHERE id=? AND user_id=?");
-    $st->execute([$id,$u['id']]);
-    if(!$st->fetch())json_out(['error'=>'记录不存在'],404);
+    $st=$pdo->prepare("SELECT id,session_id FROM attempts WHERE id=? AND user_id=?");
+    $st->execute([$id,$u['id']]);$rec=$st->fetch();
+    if(!$rec)json_out(['error'=>'记录不存在'],404);
+    if(!empty($rec['session_id']))json_out(['error'=>'正式考试场次记录不能删除'],403);
     $pdo->beginTransaction();
     try{
         $pdo->prepare("DELETE FROM attempt_questions WHERE attempt_id=?")->execute([$id]);
@@ -142,7 +146,7 @@ case 'attempt_detail': {
 }
 
 case 'stats': {
-    $u=require_user();
+    $u=require_user(); ql_apply_due_session_progress((int)$u['id']);
     $one=function($sql,$args=[])use($pdo){$st=$pdo->prepare($sql);$st->execute($args);return $st->fetch();};
     $tot=$one("SELECT COALESCE(SUM(attempts),0) answered, COALESCE(SUM(correct_count),0) correct FROM question_progress WHERE user_id=?",[$u['id']]);
     // 收藏/错题/已做只计仍存在且当前用户可见的题目，删题库后的残留记录不计（历史成绩仍用快照）
@@ -151,7 +155,7 @@ case 'stats': {
     $exams=$one("SELECT COUNT(*) c FROM attempts WHERE user_id=? AND kind='exam' AND status='submitted'",[$u['id']])['c'];
     $byType=$pdo->prepare("SELECT q.type, SUM(p.attempts) answered, SUM(p.correct_count) correct FROM question_progress p JOIN questions q ON q.id=p.question_id JOIN subjects s ON s.id=q.subject_id WHERE p.user_id=?$visQ GROUP BY q.type");
     $byType->execute([$u['id']]);
-    $recent=$pdo->prepare("SELECT id,submitted_at,earned_score,total_score,correct_count,total_count FROM attempts WHERE user_id=? AND kind='exam' AND status='submitted' ORDER BY submitted_at DESC LIMIT 10");
+    $recent=$pdo->prepare("SELECT id,submitted_at,earned_score,total_score,correct_count,total_count,session_id FROM attempts WHERE user_id=? AND kind='exam' AND status='submitted' ORDER BY submitted_at DESC LIMIT 10");
     $recent->execute([$u['id']]);
     $visS=$u['role']==='admin'?'':' AND s.is_shared=1';
     $qcount=$one("SELECT COUNT(*) c FROM questions q JOIN subjects s ON s.id=q.subject_id WHERE q.status=1$visS")['c'];
@@ -159,18 +163,19 @@ case 'stats': {
     $bySubject->execute([$u['id']]);
     $byChapter=$pdo->prepare("SELECT c.id,c.name,c.subject_id,s.name subject_name,COALESCE(SUM(p.attempts),0) answered,COALESCE(SUM(p.correct_count),0) correct,COALESCE(ROUND(AVG(p.mastery)),0) mastery FROM chapters c JOIN subjects s ON s.id=c.subject_id LEFT JOIN questions q ON q.chapter_id=c.id LEFT JOIN question_progress p ON p.question_id=q.id AND p.user_id=? ".($u['role']==='admin'?'':'WHERE s.is_shared=1')." GROUP BY c.id ORDER BY s.id,c.id");
     $byChapter->execute([$u['id']]);
-    $trend=$pdo->prepare("SELECT id,submitted_at,earned_score,total_score,correct_count,total_count FROM attempts WHERE user_id=? AND kind='exam' AND status='submitted' ORDER BY submitted_at DESC LIMIT 20");
+    $trend=$pdo->prepare("SELECT id,submitted_at,earned_score,total_score,correct_count,total_count,session_id FROM attempts WHERE user_id=? AND kind='exam' AND status='submitted' ORDER BY submitted_at DESC LIMIT 20");
     $trend->execute([$u['id']]);$trendRows=array_reverse($trend->fetchAll());
-    $daily=$pdo->prepare("SELECT date(aq.answered_at,'unixepoch','localtime') day, COUNT(*) answered, COALESCE(SUM(aq.is_correct),0) correct FROM attempt_questions aq JOIN attempts a ON a.id=aq.attempt_id WHERE a.user_id=? AND aq.answered_at IS NOT NULL AND aq.answered_at>=? GROUP BY day ORDER BY day");
-    $daily->execute([$u['id'],time()-14*86400]);
+    $daily=$pdo->prepare("SELECT date(aq.answered_at,'unixepoch','localtime') day, COUNT(*) answered, COALESCE(SUM(aq.is_correct),0) correct FROM attempt_questions aq JOIN attempts a ON a.id=aq.attempt_id LEFT JOIN exam_sessions es ON es.id=a.session_id WHERE a.user_id=? AND aq.answered_at IS NOT NULL AND aq.answered_at>=? AND (es.id IS NULL OR NOT (es.result_mode='after_end' AND es.status<>'closed' AND es.ends_at>?)) GROUP BY day ORDER BY day");
+    $daily->execute([$u['id'],time()-14*86400,time()]);
+    $maskRows=function(array $rows): array { foreach($rows as &$r){ $r['result_hidden']=attempt_result_hidden($r); if($r['result_hidden']){$r['earned_score']=0;$r['correct_count']=0;} } return $rows; };
     $fav=$one("SELECT COUNT(*) c FROM favorites f JOIN questions q ON q.id=f.question_id JOIN subjects s ON s.id=q.subject_id WHERE f.user_id=?$visQ",[$u['id']])['c'];
     $done=$one("SELECT COUNT(*) c FROM question_progress p JOIN questions q ON q.id=p.question_id JOIN subjects s ON s.id=q.subject_id WHERE p.user_id=? AND p.attempts>0$visQ",[$u['id']])['c'];
     json_out(['answered'=>(int)$tot['answered'],'correct'=>(int)$tot['correct'],
         'accuracy'=>$tot['answered']?round($tot['correct']/$tot['answered']*100,1):0,
         'wrong_pending'=>(int)$wrong,'exam_count'=>(int)$exams,'question_count'=>(int)$qcount,
         'fav_count'=>(int)$fav,'done_count'=>(int)$done,
-        'by_type'=>$byType->fetchAll(),'recent_exams'=>$recent->fetchAll(),
-        'by_subject'=>$bySubject->fetchAll(),'by_chapter'=>(function()use($byChapter){$r=$byChapter->fetchAll();sort_chapter_rows($r,'subject_id');return $r;})(),'trend'=>$trendRows,'daily'=>$daily->fetchAll()]);
+        'by_type'=>$byType->fetchAll(),'recent_exams'=>$maskRows($recent->fetchAll()),
+        'by_subject'=>$bySubject->fetchAll(),'by_chapter'=>(function()use($byChapter){$r=$byChapter->fetchAll();sort_chapter_rows($r,'subject_id');return $r;})(),'trend'=>$maskRows($trendRows),'daily'=>$daily->fetchAll()]);
 }
 
 default: return false;
