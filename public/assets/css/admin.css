@@ -1,0 +1,239 @@
+/* QuizLab 样式 7/8 admin：后台管理与题库管理（数据分析/用户/试题表/导入导出）。 */
+
+.stem-link{display:block;width:100%;height:auto;padding:0;border:none;background:transparent;box-shadow:none;text-align:left;justify-content:flex-start;color:var(--ql-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5714}
+@media(hover:hover){.stem-link:hover{color:var(--ql-primary);border:none}}
+.q-detail-row td{background:var(--ql-page);white-space:normal}
+.q-detail-stem{font-weight:600;white-space:pre-wrap;margin-bottom:8px}
+.q-detail-opts{display:flex;flex-wrap:wrap;gap:8px 24px;color:var(--ql-subtle)}
+.q-detail-answer{margin-top:12px;padding-top:10px;border-top:1px solid var(--ql-divider)}
+.q-detail-answer p{margin:0}
+.q-detail-explain{color:var(--ql-subtle)}
+.q-detail-label{display:inline-flex;align-items:center;vertical-align:middle;margin-right:8px;padding:3px 7px;border-radius:4px;background:var(--ql-muted-bg);color:var(--ql-meta);font-size:12px;font-weight:600;line-height:1}
+/* 展开区内嵌对齐（v1.9.8）：桌面缩进到题干列起始（序号 64px+单元格内边距），选项两列网格不裁切 */
+@media(min-width:769px){
+  .q-detail{padding:8px 24px 14px 76px}
+  .q-detail-row td.q-detail-bank-admin .q-detail{padding-left:120px}
+  .q-detail-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 32px}
+  .q-detail-opts>span{min-width:0;overflow-wrap:anywhere}
+}
+@media(min-width:769px) and (max-width:900px){
+  .q-detail-opts{grid-template-columns:minmax(0,1fr)}
+}
+/* 紧凑题目表（手机开放布局）：桌面表格列宽在 components 区 */
+.compact-qtable .q-row-clickable{cursor:pointer}
+.compact-qtable .stem-no,.compact-qtable .stem-meta,.q-detail-actions{display:none}
+@media(max-width:768px){
+  .compact-qtable-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
+  .compact-qtable{display:block;width:100%;min-width:min(360px,100%)}
+  .compact-qtable thead,.compact-qtable tbody{display:block}
+  .compact-qtable tr{display:grid}
+  .compact-qtable tr.q-detail-row{display:block}
+  .compact-qtable th,.compact-qtable td{padding:12px 10px;border-bottom:1px solid var(--ql-border);vertical-align:middle}
+  .compact-qtable thead th{font-size:13px;color:var(--ql-meta);text-align:left;white-space:nowrap}
+  .compact-qtable .col-no,.compact-qtable .col-chapter,.compact-qtable .col-type,.compact-qtable .col-diff,.compact-qtable .col-ans,.compact-qtable .col-mastery,.compact-qtable .col-counts,.compact-qtable .col-ops{display:none}
+  .compact-qtable td.col-stem{min-width:0;max-width:none;width:auto}
+  .compact-qtable th.col-subject,.compact-qtable td.col-subject{width:84px;min-width:84px;max-width:84px;text-align:right;white-space:nowrap;overflow:hidden}
+  .compact-qtable .subject-pill{display:inline-block;max-width:100%;padding:3px 8px;border-radius:999px;background:var(--ql-action-tint);color:var(--ql-brand);font-size:12px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+  .compact-qtable .stem-link{white-space:normal;overflow:visible}
+  .compact-qtable .stem-no{color:var(--ql-meta)}
+  .compact-qtable .stem-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45}
+  .compact-qtable .stem-meta{margin-top:5px;font-size:12px;line-height:1.4;color:var(--ql-meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .compact-qtable .q-detail-row td{background:transparent;padding:4px 10px 16px}
+  .q-detail-actions{display:flex;gap:10px;margin-top:14px}
+  .q-detail-actions button{flex:1;height:44px;border-radius:8px}
+  .compact-qtable thead th{background:transparent;padding-top:8px;padding-bottom:8px}
+  .compact-qtable tbody tr.q-row-clickable:active,.compact-qtable tbody tr.q-row-clickable:active td{background:transparent}
+  @media(hover:hover){.compact-qtable tbody tr:hover,.compact-qtable tbody tr:hover td{background:transparent}}
+  .compact-qtable td.col-stem,.compact-qtable td.col-subject{vertical-align:top}
+  .compact-qtable td.col-subject{padding-left:4px;padding-right:2px}
+  .compact-qtable .stem-link{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:6px;align-items:start;text-align:left}
+  .compact-qtable .stem-no{display:block;line-height:1.45;white-space:nowrap}
+  .compact-qtable .stem-text{min-width:0}
+  .compact-qtable tr{grid-template-columns:minmax(0,1fr)}
+  .compact-qtable th.col-subject,.compact-qtable td.col-subject{display:none}
+  .compact-qtable td.col-stem{padding-right:10px}
+  .compact-qtable .stem-meta{display:flex;align-items:baseline;min-width:0}
+  .compact-qtable .stem-meta-subject,.compact-qtable .stem-meta-rest{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .compact-qtable .stem-meta-wrong .stem-meta-rest{flex:0 0 auto}
+  .compact-qtable .stem-meta-fav .stem-meta-subject,.compact-qtable .stem-meta-search .stem-meta-subject{max-width:34%}
+  /* 题库试题表手机（v1.9.30）：复用紧凑模式，管理员保留勾选列，操作进展开区 */
+  .bank-qtable-admin tr{grid-template-columns:36px minmax(0,1fr)}
+  .bank-qtable-admin tr.q-detail-row{display:block}
+  .bank-qtable .col-check{display:block;padding:14px 0 12px 10px;border-bottom:1px solid var(--ql-border)}
+  .bank-qtable thead .col-check{padding-top:8px;padding-bottom:8px}
+  .bank-qtable .col-check input{width:18px;height:18px}
+  .bank-qtable td.col-stem{padding-left:4px}
+  .bank-qtable .q-detail-actions .danger-link{margin-left:10px;color:var(--ql-danger)}
+}
+.paper-score{width:72px;padding:2px 8px;min-height:28px}
+.bank-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.bank-head h2{margin:0}
+.bank-create{margin-top:16px;padding:16px;border:1px solid var(--ql-divider);border-radius:var(--ql-radius-card);background:var(--ql-page)}
+.bank-create h3{margin-top:0}
+.bank-name{min-width:200px}
+.bank-name-link{font-weight:600;white-space:normal}
+.bank-desc{margin-top:2px;white-space:normal}
+.bank-sub-actions{margin-left:auto;display:flex;gap:8px}
+@media(max-width:768px){
+  .bank-sub-actions{margin-left:0}
+}
+.bank-head-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bank-sub-actions{flex-wrap:wrap}
+/* 题库导入下拉与预览（v1.9.29）：菜单样式与头像菜单一致，走变量适配深色 */
+.bank-import-wrap{position:relative;display:inline-flex}
+/* 导入题库文件框只能由菜单程序触发：display:none+不接收点击，避免透明框盖住按钮误弹选择文件（v1.9.31） */
+.bank-imp-file-input{display:none;pointer-events:none}
+.bank-import-chevron{display:inline-block;transform:rotate(90deg);transition:transform .25s var(--ql-anim)}
+.bank-import-chevron.open{transform:rotate(-90deg)}
+.bank-import-mask{position:fixed;inset:0;z-index:calc(var(--ql-z-drawer) + 5);background:transparent}
+.bank-import-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:calc(var(--ql-z-drawer) + 6);min-width:168px;padding:6px;background:var(--ql-surface);border:1px solid var(--ql-divider);border-radius:8px;box-shadow:var(--ql-shadow-popup);animation:ql-menu-in .3s var(--ql-anim) both;transform-origin:top right}
+.bank-import-menu>button,.bank-import-menu>a{display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:40px;padding:0 10px;border:none;background:transparent;box-shadow:none;border-radius:6px;color:var(--ql-text);font-size:14px;text-align:left;text-decoration:none;white-space:nowrap}
+@media(hover:hover){.bank-import-menu>button:hover,.bank-import-menu>a:hover{border:none;background:var(--ql-surface-hover);color:var(--ql-text)}}
+.bank-import-preview .bank-import-table{min-width:520px}
+.bank-import-preview .bank-import-table td.bank-name{min-width:140px}
+@media(max-width:768px){
+  .bank-import-preview .bank-import-table{min-width:0}
+  .bank-import-preview .bank-import-table td.bank-name{min-width:0}
+  .bank-import-preview .bank-import-table .badge{white-space:normal}
+}
+.bank-table{width:100%;min-width:0;table-layout:fixed}
+.bank-table th,.bank-table td{white-space:nowrap}
+.bank-table td.bank-name{white-space:normal;min-width:160px}
+.bank-table .col-cat{width:80px}
+.bank-table .col-banktype{width:88px}
+.bank-table .col-shared{width:104px}
+.bank-table .col-practice{width:76px;font-variant-numeric:tabular-nums}
+.bank-table .col-qcount{width:64px;font-variant-numeric:tabular-nums}
+.bank-table .col-date{width:96px}
+.bank-table .col-ops-wide{width:276px}
+.bank-table .col-ops-wide .link-btn{padding:0 2px}
+.bank-table td.bank-name .bank-name-link{overflow-wrap:anywhere}
+.bank-table .ant-switch{vertical-align:middle;margin-right:8px}
+.bank-meta,.bank-row-chevron{display:none}
+.bank-detail-row{display:none}
+@media(max-width:1280px){
+  .bank-table .col-banktype,.bank-table .col-date{display:none}
+}
+/* 题库列表手机紧凑行式（v1.9.30）：名称+元数据一行，点名称展开操作区，无整表横滑 */
+@media(max-width:768px){
+  .bank-compact-wrap{width:100%;overflow-x:visible}
+  .bank-table{display:block;width:100%;min-width:0}
+  .bank-table thead{display:none}
+  .bank-table tbody{display:block}
+  .bank-table tr{display:block}
+  .bank-table th,.bank-table td{display:none}
+  .bank-table td.bank-name{display:block;min-width:0;padding:12px 10px;border-bottom:1px solid var(--ql-border)}
+  .bank-name-link{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
+  .bank-row-chevron{display:inline-block;flex:0 0 auto;color:var(--ql-meta);font-size:18px;line-height:1;transition:transform .25s var(--ql-cubic)}
+  .bank-row-chevron.open{transform:rotate(90deg)}
+  .bank-meta{display:block;margin-top:4px;font-size:12px;line-height:1.5;color:var(--ql-meta);white-space:normal}
+  .bank-table tr.bank-detail-row{display:block}
+  .bank-table tr.bank-detail-row>td{display:block;padding:4px 10px 16px;border-bottom:1px solid var(--ql-border);white-space:normal}
+  .bank-detail-shared{display:flex;align-items:center;gap:10px;padding:10px 0 2px;white-space:nowrap}
+  .bank-detail-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .bank-detail-actions button{white-space:nowrap;padding:0 4px}
+  .bank-detail-actions>a{display:flex}
+  .bank-detail-actions>a>button{flex:1}
+  .bank-detail-actions .danger-link{margin-left:0;color:var(--ql-danger)}
+}
+table.admin-table{min-width:760px}
+table.admin-table th,table.admin-table td{white-space:nowrap}
+/* 后台数据分析/学习记录/日志（v1.9.34）：指标网格、趋势柱、科目分布，颜色走变量适配深色 */
+.admin-alert{margin-bottom:16px}
+.admin-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.admin-stat{border:1px solid var(--ql-border);border-radius:var(--ql-radius-card);padding:16px;display:flex;flex-direction:column;gap:4px;background:var(--ql-surface)}
+.admin-stat b{font-size:24px;color:var(--ql-text)}
+.admin-stat span{color:var(--ql-meta);font-size:13px}
+.admin-trend{display:flex;align-items:flex-end;gap:12px;padding-top:8px}
+.admin-trend-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px}
+.admin-trend-bar{width:min(40px,70%);background:var(--ql-brand);border-radius:6px 6px 0 0}
+.admin-trend-num{font-weight:600;color:var(--ql-text)}
+.admin-subject-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--ql-divider)}
+.admin-subject-name{flex:0 1 260px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-subject-bar{flex:1;height:10px;background:var(--ql-surface-hover);border-radius:999px;overflow:hidden}
+.admin-subject-bar>span{display:block;height:100%;background:var(--ql-brand);border-radius:999px}
+.admin-filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.admin-filter-row input,.admin-filter-row select{flex:1 1 140px;min-width:0}
+.admin-filter-row button{flex:0 0 auto}
+.admin-record-sheet{width:min(720px,100%)}
+.admin-record-body{padding-top:12px}
+.admin-record-more{text-align:center}
+.admin-detail-q{padding:10px 0;border-bottom:1px solid var(--ql-divider)}
+.admin-detail-q p{margin:4px 0}
+.admin-ok{color:var(--ql-success);font-weight:600}
+.admin-bad{color:var(--ql-danger);font-weight:600}
+@media(max-width:768px){.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-subject-name{flex-basis:120px}}
+/* 用户管理（v1.9.5）：标题行+新建按钮、桌面卡片放宽、新建用户弹窗 */
+.admin-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.admin-card-head h2{margin:0}
+.admin-card-head>button{height:36px;min-height:36px;padding:0 14px;white-space:nowrap}
+@media(min-width:769px){.admin-users-card{margin-left:-32px;margin-right:-32px}}
+.admin-create-sheet{width:min(440px,100%)}
+.admin-create-head h2{font-size:16px;font-weight:600;color:var(--ql-text)}
+.admin-create-body label:first-child{margin-top:8px}
+.admin-create-row{display:flex;gap:8px;align-items:stretch}
+.admin-create-row select{flex:1;min-width:0;height:44px;min-height:44px}
+.admin-create-row>button{flex:0 0 auto;min-width:96px;height:44px;min-height:44px;padding:0 20px}
+.dup-mode{margin:16px 0;padding:12px 16px;border:1px solid var(--ql-divider);border-radius:var(--ql-radius-card);background:var(--ql-page)}
+.dup-mode p{margin:0 0 8px}
+.dup-option{display:flex;gap:8px;align-items:flex-start;padding:8px;border-radius:6px;cursor:pointer;margin:0}
+@media(hover:hover){.dup-option:hover{background:var(--ql-surface-hover)}}
+.dup-option input{width:auto;margin-top:3px;flex:0 0 auto}
+.dup-option b{margin-right:8px}
+/* 题库新建/导入重复处理（手机开放布局） */
+@media(max-width:768px){
+  .bank-create{background:transparent;border:none;border-radius:0;box-shadow:none}
+  .dup-mode{background:transparent;border:none;border-radius:0;box-shadow:none}
+  .bank-create,.dup-mode{padding:16px 0;border-top:1px solid var(--ql-border);border-bottom:1px solid var(--ql-border)}
+}
+.opt-edit-row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.opt-edit-row input{flex:1}
+/* 新增试题独立页（v1.9.32）：四列字段网格，手机两列，颜色走变量适配深色 */
+.new-q-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 16px}
+.new-q-grid label{margin-top:8px}
+.new-q-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+@media(max-width:768px){
+  .new-q-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .new-q-actions button{flex:1;white-space:nowrap}
+}
+@media(min-width:992px){.admin-stat{border-radius:8px;border-color:var(--ql-pro-border-secondary);background:var(--ql-surface)}}
+@media(min-width:992px){[data-theme=dark] .admin-stat{border-color:var(--ql-border)}}
+@media(min-width:992px){.admin-stat b{font-size:24px;font-weight:500}}
+@media(min-width:992px){.admin-stat-grid{gap:16px}}
+@media(min-width:992px){.bank-sub-head{padding:16px 24px;border-bottom:1px solid var(--ql-pro-border-secondary)}}
+@media(min-width:992px){[data-theme=dark] .bank-sub-head{border-bottom-color:var(--ql-border)}}
+.upd-progress{margin-top:14px}
+.upd-progress-head{font-size:14px;color:var(--ql-subtle);margin-bottom:8px}
+.upd-bar{height:8px;border-radius:999px;background:var(--ql-muted-bg);overflow:hidden}
+.upd-bar>span{display:block;height:100%;border-radius:999px;background:var(--ql-brand);transition:width .3s ease}
+.upd-result{margin-top:14px}
+.upd-result p{margin:4px 0}
+.update-card .ant-upload-drag{margin-top:12px}
+.q-detail-opts .opt-correct{color:var(--ql-success);font-weight:600}
+.q-detail-opts .opt-wrong{color:var(--ql-danger);font-weight:600}
+.chapter-chevron{display:inline-block;transition:transform .25s var(--ql-cubic);font-size:18px;line-height:1}
+.chapter-chevron.open{transform:rotate(90deg)}
+.chapter-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--ql-divider)}
+.chapter-row-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chapter-row-ops{display:flex;gap:4px;margin-left:auto;white-space:nowrap}
+.chapter-row input{flex:1;min-width:0}
+.chapter-add{margin-top:14px}
+.bank-qtable .col-check{width:42px;text-align:center}
+.bank-qtable .col-check input{width:16px;height:16px;accent-color:var(--ql-brand);cursor:pointer}
+.bank-qtable .col-no{width:52px}
+.chapter-cell{display:block;max-width:152px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ql-subtle)}
+.bank-qtable .col-type{width:78px}
+.bank-qtable .col-diff{width:68px}
+.bank-qtable .col-ans{width:76px}
+.ans-tag{color:var(--ql-brand);background:var(--ql-action-tint);border-color:transparent;font-weight:650}
+.bank-ops .link-btn{margin:0;padding:4px 2px}
+.bank-qtable tbody tr.is-selected{background:var(--ql-action-tint)}
+@media(min-width:769px){
+  .bank-qtable{min-width:720px}
+  .bank-qtable th,.bank-qtable td{padding:10px 8px}
+  .bank-qtable .col-stem{min-width:220px;max-width:360px}
+  .bank-qtable .col-chapter{width:144px;max-width:144px}
+  .bank-qtable .chapter-cell{max-width:128px}
+  .bank-qtable .col-ops{width:120px}
+  .bank-qtable .col-ans{width:110px}
+}

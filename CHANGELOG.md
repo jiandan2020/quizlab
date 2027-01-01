@@ -2,6 +2,10 @@
 
 历史版本记录（新到旧）。当前版本与安装部署见根目录 README.md，架构与规范见 docs/。
 
+## v1.9.72
+
+样式拆分（Schema v7 不变，无后端业务、数据库与页面布局变更）：原 `public/assets/style.css` 单文件按职责拆为 `public/assets/css/` 下 tokens/base/layout/components/auth/practice/admin/responsive 八个文件，`public/index.php` 按固定顺序加载（每文件带版本参数），声明逐条保留、级联结果与拆分前一致，视觉不变。组件自身断点规则仍随组件文件，responsive.css 只收原文件尾部页面级手机开放布局覆盖，避免移动规则改变同选择器胜负。`public/assets/style.css` 保留为兼容文件（不再被页面引用），满足旧版站内更新器必需清单、不断升级路径；新版更新器不再要求它，改为校验新布局包带齐八个样式文件（旧布局包照常接受）。manifest 必需文件同步更新。桌面/手机 × 浅色/深色截图核对。
+
 ## v1.9.71
 
 设计规范清理（Schema v7 不变，无后端、数据库与页面布局变更）：删除全项目无引用的 `--ql-amber-300`、`--ql-navy`、`--ql-slate-200`；梳理变量定义之外的硬编码色值，按语义复用现有变量并新增 Ant 桌面语义变量（边框、填充、主色 hover/active、选中浅底/边、文字四级、状态色 text/bg/border、图表与登录边框等），硬编码 hex 由 229 处降至 31 处（剩余为登录渐变、入口语义色、个别深色覆盖、打印与遮罩），未按色值相同全局替换不同语义；两套主蓝 `--ql-brand`（品牌/手机/全局强调）与 `--ql-pro-primary`（桌面 Ant Pro 组件）色值与语义不同、保留分工并在 docs/DESIGN.md 写明范围，DESIGN.md 页面底色更正为 `--ql-page: #f0f2f5`；合并 `.auth-mobile-footer` 重复规则，手机页脚字号改 `clamp(11px, 2.6vw, 12px)` 且长文案可换行。除页脚字号外视觉保持不变，桌面/手机 × 浅色/深色截图核对。

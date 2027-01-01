@@ -12,7 +12,9 @@ quizlab/
 │   ├── index.php           SPA 外壳：注入版本号/站点名，按序加载前端模块
 │   ├── api.php             JSON API 分发入口（?action=...，只分发不实现）
 │   └── assets/
-│       ├── style.css       设计系统单文件（tokens/base/layout/components/pages 五区）
+│       ├── css/            样式按职责拆分：tokens/base/layout/components/
+│       │                   auth/practice/admin/responsive（index.php 按序加载）
+│       ├── style.css       兼容文件（保留路径兼容旧更新器必需清单，不再引用）
 │       ├── app.js          前端组装外壳（保留路径兼容旧更新器必需清单）
 │       ├── js/             前端模块：core/icons/components/state/methods-*/pages-*
 │       └── vue.global.prod.js / logo*.png / favicon.png
@@ -66,7 +68,8 @@ manifest 仍放在 `app/` 内，因为站内更新器的路径白名单只放行
 兼容底线（改结构时必须守住）：
 
 - 旧版更新器能装新包：新文件只能落在 `app/`、`public/` 白名单内，旧必需
-  清单文件（`app/lib.php`、`public/assets/app.js` 等）不能删。
+  清单文件（`app/lib.php`、`public/assets/app.js`、`public/assets/style.css`
+  等）不能删；新版更新器已不要求 style.css，待旧站都升上来后再清理。
 - 新版更新器能装旧包：旧布局（无 core/modules、无 assets/js、无 manifest）
   照常接受，残留的新模块文件不被旧代码加载、无影响。
 - 新布局包必须带齐模块文件，半套包整包拒绝（防 require/script 404）。
@@ -79,7 +82,8 @@ manifest 仍放在 `app/` 内，因为站内更新器的路径白名单只放行
 - 入口维护检查在 `public/index.php` 与 `public/api.php` 重复内联：热更新时
   新入口可能先于 `app/update.php` 落盘，内联自包含是刻意的架构取舍，不要抽
   公共文件；修改任一处必须同步另一处（两处注释已互相标注）。
-- 样式改 `style.css` 对应分区，不要在文件末尾追加版本覆盖层。
+- 样式改 `public/assets/css/` 对应职责文件，不要在任何文件末尾追加版本
+  覆盖层；加载顺序固定，移动规则前确认不改变同选择器级联胜负。
 - 发包前跑 `php scripts/regression.php`（后端行为）和
   `node scripts/regression-v1967.js`（前端状态与交互行为），并与基线截图对比；
   所有文件定稿后跑 `php scripts/make-manifest.php` 重新生成 manifest，

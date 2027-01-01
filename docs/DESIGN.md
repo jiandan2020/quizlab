@@ -5,7 +5,7 @@
 语义变量实现，未引入组件库；Ant Design 风格只做视觉复刻（如四点 Spin、
 图标工具条），不引 Ant Design Vue。
 
-## 设计变量（style.css tokens 区）
+## 设计变量（public/assets/css/tokens.css）
 
 - 两套主蓝不混用、不强行统一（色值与语义都不同）：品牌蓝
   `--ql-brand`（浅色 `#2563eb`、深色 `#7db4ff`）给品牌标识、手机端与
@@ -93,9 +93,14 @@
 
 ## 改样式的规矩
 
-`style.css` 分 tokens/base/layout/components/pages 五区，直接改对应分区
-规则，**不要在文件末尾追加版本覆盖层**（历史补丁堆积已在 v1.9.0 合并
-清理）。改完跑基线截图对比桌面/手机 × 浅色/深色，确认无意外变化。
+样式在 `public/assets/css/` 下按职责分八个文件，`public/index.php` 按
+tokens→base→layout→components→auth→practice→admin→responsive 固定顺序
+加载。直接改对应职责文件的规则，**不要在任何文件末尾追加版本覆盖层**
+（历史补丁堆积已在 v1.9.0 合并清理）。组件自身断点规则随组件文件，
+responsive.css 只放页面级手机开放布局覆盖；移动规则到别的文件前先确认
+不会改变同选择器级联胜负。`public/assets/style.css` 是兼容旧更新器的
+保留文件，不再被页面引用，不要往里加样式。改完跑基线截图对比桌面/手机
+× 浅色/深色，确认无意外变化。
 
 ## 文案
 

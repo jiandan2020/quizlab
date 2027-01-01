@@ -51,10 +51,11 @@ $files = array_keys($hashes);
 // 必需文件：更新器硬编码清单 + 模块化布局清单（与 app/update.php 保持一致）
 $required = ['VERSION', 'README.md', 'app/lib.php', 'app/xlsx.php', 'app/update.php',
     'app/manifest.json', 'public/index.php', 'public/api.php',
-    'public/assets/app.js', 'public/assets/style.css'];
+    'public/assets/app.js'];
 foreach ($files as $rel)
     if (str_starts_with($rel, 'app/core/') || str_starts_with($rel, 'app/modules/')
-        || str_starts_with($rel, 'public/assets/js/'))
+        || str_starts_with($rel, 'public/assets/js/')
+        || str_starts_with($rel, 'public/assets/css/'))
         $required[] = $rel;
 sort($required);
 foreach ($required as $r)

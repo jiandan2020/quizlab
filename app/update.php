@@ -452,8 +452,10 @@ function ql_apply_update(string $zipData): array {
     }
 
     // 2) 结构与版本校验
+    // style.css 已拆到 public/assets/css/（v1.9.72），新版更新器不再要求它；
+    // 旧包带 style.css 照常接受，css 完整性见 3.7。
     $required = ['VERSION','README.md','app/lib.php','app/xlsx.php','app/update.php',
-                 'public/index.php','public/api.php','public/assets/app.js','public/assets/style.css'];
+                 'public/index.php','public/api.php','public/assets/app.js'];
     foreach ($required as $r)
         if (!isset($files[$r])) throw new RuntimeException('更新包缺少必需文件：' . $r . '（请上传完整的 QuizLab 更新包）');
     $toVersion = trim(ql_update_extract($zipData, $files['VERSION']));
@@ -520,7 +522,27 @@ function ql_apply_update(string $zipData): array {
                 throw new RuntimeException('更新包缺少必需文件：' . $r . '（前端模块化版本须带齐 public/assets/js，请上传完整的 QuizLab 更新包）');
     }
 
-    // 3.7) manifest 校验（v1.9.3 起）：哈希/必需文件/废弃清单；旧包无 manifest 跳过。
+    // 3.7) 样式拆分布局完整性（v1.9.72 起 public/assets/css/）：同 3.6 理由，
+    // 旧布局包（index.php 引用 style.css、无 assets/css/）照常接受；新布局包
+    // 必须带齐八个样式文件，防半套落盘后页面无样式。旧版更新器装新包不受
+    // 影响：新文件都在 public/ 白名单内（.css 扩展名放行），且包内仍保留
+    // style.css 兼容文件满足旧必需清单。
+    $cssModular = str_contains($contents['public/index.php'], 'css/tokens.css');
+    if (!$cssModular)
+        foreach (array_keys($files) as $rel)
+            if (str_starts_with($rel, 'public/assets/css/'))
+                { $cssModular = true; break; }
+    if ($cssModular) {
+        $cssFiles = ['public/assets/css/tokens.css','public/assets/css/base.css',
+            'public/assets/css/layout.css','public/assets/css/components.css',
+            'public/assets/css/auth.css','public/assets/css/practice.css',
+            'public/assets/css/admin.css','public/assets/css/responsive.css'];
+        foreach ($cssFiles as $r)
+            if (!isset($files[$r]))
+                throw new RuntimeException('更新包缺少必需文件：' . $r . '（样式拆分版本须带齐 public/assets/css，请上传完整的 QuizLab 更新包）');
+    }
+
+    // 3.8) manifest 校验（v1.9.3 起）：哈希/必需文件/废弃清单；旧包无 manifest 跳过。
     // 数据库版本降级拦截：包声明的 schema_version 低于当前数据库结构版本时，
     // 旧代码可能读不懂新结构，明确拒绝而不是装上再坏（无 manifest 的旧包无法判断，
     // 维持原有行为照常接受，降级前请自行备份）。
