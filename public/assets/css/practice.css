@@ -318,12 +318,12 @@
   [data-theme=dark] .opt-mark{border-color:var(--ql-border-strong)}
   .opt-mark.square{border-radius:4px}
   .opt.selected .opt-mark{background:var(--ql-pro-primary);border-color:var(--ql-pro-primary)}
-  .opt.selected .opt-mark::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--ql-white)}
+  .opt.selected .opt-mark:not(.opt-state)::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--ql-white)}
   .opt.selected .opt-mark.square::after{content:"✓";width:auto;height:auto;background:none;color:var(--ql-white);font-size:11px;line-height:1;font-weight:700}
-  .opt.correct .opt-mark{background:var(--ql-ant-success);border-color:var(--ql-ant-success)}
-  .opt.correct .opt-mark::after{content:"✓";width:auto;height:auto;background:none;color:var(--ql-white);font-size:11px;line-height:1;font-weight:700}
-  .opt.wrong .opt-mark{background:var(--ql-ant-error);border-color:var(--ql-ant-error)}
-  .opt.wrong .opt-mark::after{content:"✕";width:auto;height:auto;background:none;color:var(--ql-white);font-size:10px;line-height:1;font-weight:700}
+  /* 判题标记沿用右侧 SVG 与状态色，保留左侧控件占位。 */
+  .opt .opt-mark.opt-state{margin-left:0;border:0;background:none}
+  .opt-mark.opt-state svg{flex:none}
+  .opt.missed .opt-mark::after{content:"✓";width:auto;height:auto;background:none;color:var(--ql-white);font-size:11px;line-height:1;font-weight:700}
   .opt.missed .opt-mark{border-color:var(--ql-ant-warning);background:var(--ql-ant-warning-bg)}
   [data-theme=dark] .opt.missed .opt-mark{background:var(--ql-warning-tint)}
   .quiz-actions{margin:auto -24px 0;padding:12px 24px;border-top:1px solid var(--ql-pro-border-secondary);border-radius:0;justify-content:flex-end}

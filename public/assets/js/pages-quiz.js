@@ -49,7 +49,9 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
       <div class="q-content">{{ curQ.content }}</div>
       <div v-if="curQ.invalid_snapshot" class="feedback bad" role="alert">本题信息损坏，无法作答，请跳过。<span v-if="quiz.kind==='exam'">交卷时本题按零分结算，不计入累计练习与错题。</span></div>
       <button v-for="(o,i) in curQ.options" :key="o.id" :class="optClass(curQ,o)" :disabled="quiz.submittingExam || quiz.finishing || curQ._grading" :aria-busy="curQ._grading ? 'true' : undefined" :aria-pressed="curQ.selected.includes(o.id)" @click="pick(o.id)">
-        <span class="opt-mark" :class="{square: curQ.type==='multiple'}" aria-hidden="true"></span><span class="letter">{{ curQ.type==='boolean' ? '' : String.fromCharCode(65+i)+'.' }}</span><span class="opt-text">{{ o.text }}</span>
+        <span v-if="showFeedback(curQ) && curQ.answer.includes(o.id) && !(curQ.type==='multiple' && curQ.is_correct!==null && !curQ.selected.includes(o.id))" class="opt-mark opt-state ok" aria-hidden="true" v-html="icon('check')"></span>
+        <span v-else-if="showFeedback(curQ) && curQ.selected.includes(o.id)" class="opt-mark opt-state bad" aria-hidden="true" v-html="icon('error')"></span>
+        <span v-else class="opt-mark" :class="{square: curQ.type==='multiple'}" aria-hidden="true"></span><span class="letter">{{ curQ.type==='boolean' ? '' : String.fromCharCode(65+i)+'.' }}</span><span class="opt-text">{{ o.text }}</span>
         <span v-if="optTag(curQ,o)" class="opt-tag" :class="{missed: optTag(curQ,o)==='漏选'}">{{ optTag(curQ,o) }}</span>
         <span v-if="curQ.type==='multiple' && curQ.is_correct!==null && curQ.answer && curQ.answer.includes(o.id) && !curQ.selected.includes(o.id)" class="opt-state missed" v-html="icon('warn')"></span>
         <span v-else-if="showFeedback(curQ) && curQ.answer.includes(o.id)" class="opt-state ok" v-html="icon('check')"></span>
