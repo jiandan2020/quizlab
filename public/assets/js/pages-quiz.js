@@ -49,12 +49,9 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
       <div class="q-content">{{ curQ.content }}</div>
       <div v-if="curQ.invalid_snapshot" class="feedback bad" role="alert">本题信息损坏，无法作答，请跳过。<span v-if="quiz.kind==='exam'">交卷时本题按零分结算，不计入累计练习与错题。</span></div>
       <button v-for="(o,i) in curQ.options" :key="o.id" :class="optClass(curQ,o)" :disabled="quiz.submittingExam || quiz.finishing || curQ._grading" :aria-busy="curQ._grading ? 'true' : undefined" :aria-pressed="curQ.selected.includes(o.id)" @click="pick(o.id)">
-        <span class="opt-mark" :class="{square: curQ.type==='multiple'}" aria-hidden="true"></span><span class="letter">{{ curQ.type==='boolean' ? '' : String.fromCharCode(65+i)+'.' }}</span><span class="opt-text">{{ o.text }}</span>
+        <span class="opt-mark" :class="[{square: curQ.type==='multiple'}, optResult(curQ,o) ? optResult(curQ,o).cls : '']" aria-hidden="true"><span v-if="optResult(curQ,o)" class="opt-mark-icon" v-html="icon(optResult(curQ,o).icon)"></span></span><span class="letter">{{ curQ.type==='boolean' ? '' : String.fromCharCode(65+i)+'.' }}</span><span class="opt-text">{{ o.text }}</span>
         <span v-if="optTag(curQ,o)" class="opt-tag" :class="{missed: optTag(curQ,o)==='漏选'}">{{ optTag(curQ,o) }}</span>
-        <span v-if="curQ.type==='multiple' && curQ.is_correct!==null && curQ.answer && curQ.answer.includes(o.id) && !curQ.selected.includes(o.id)" class="opt-state missed" v-html="icon('warn')"></span>
-        <span v-else-if="showFeedback(curQ) && curQ.answer.includes(o.id)" class="opt-state ok" v-html="icon('check')"></span>
-        <span v-else-if="showFeedback(curQ) && curQ.selected.includes(o.id)" class="opt-state bad" v-html="icon('error')"></span>
-        <span v-else-if="curQ.selected.includes(o.id)" class="opt-state sel" v-html="icon('check')"></span>
+        <span v-if="optResult(curQ,o)" class="opt-state" :class="optResult(curQ,o).cls" v-html="icon(optResult(curQ,o).icon)"></span>
       </button>
       <!-- 多选复盘图例：选对/漏选/选错与选项标签、边框对应 -->
       <div v-if="curQ.type==='multiple' && curQ.is_correct!==null" class="opt-legend" aria-label="选项状态说明">

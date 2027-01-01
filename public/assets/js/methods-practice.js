@@ -118,6 +118,14 @@ const QL_METHODS_PRACTICE = {
       if (isAns && q.type === 'multiple') return '漏选';
       return '';
     },
+    // 选项判题结果图标：左侧控件与右侧结果共用同一判定，保证图标与颜色一致
+    optResult(q, o) {
+      if (q.type === 'multiple' && q.is_correct !== null && q.answer && q.answer.includes(o.id) && !q.selected.includes(o.id)) return { icon: 'warn', cls: 'missed' };
+      if (this.showFeedback(q) && q.answer.includes(o.id)) return { icon: 'check', cls: 'ok' };
+      if (this.showFeedback(q) && q.selected.includes(o.id)) return { icon: 'error', cls: 'bad' };
+      if (q.selected.includes(o.id)) return { icon: 'check', cls: 'sel' };
+      return null;
+    },
     showFeedback(q) {
       return !q.invalid_snapshot && (q.is_correct !== null || this.isMemorize()) && q.answer;
     },
