@@ -1,6 +1,6 @@
 {
     "name": "quizlab",
-    "version": "1.9.73",
+    "version": "1.9.74",
     "schema_version": 7,
     "required_files": [
         "README.md",
@@ -58,7 +58,7 @@
     ],
     "files": {
         "README.md": "eb910e320dd89dd9619045ce29d6299ae1566197df7558898dc820df75f96257",
-        "VERSION": "9f05926e84410889e81fea7a59cd436a3ea902b3c2a59b5b216ec0d540ab1c20",
+        "VERSION": "9b9078bba5e7c2a12fde36ce8d5c0203c907ab22a8780a8122ef776fad8bee9f",
         "app/core/attempts.php": "8c8c89641df4e4356404e66e650d209557e1c5dceda3e0b0e225e6b3628eda72",
         "app/core/auth.php": "79dfbb09d93e6eec56486ce89eb6d1fe05d0abde2e3a773da40fe95b4d84580b",
         "app/core/chapter_sort.php": "f009fe558fa5f56e94c76562f84af3633a2a5402f3f0f665197c17d7e0b6008a",
@@ -84,7 +84,7 @@
         "public/assets/css/admin.css": "67bcb2c3ab68c30048120c10b3d2bec0cf82a91b2de42fceac819454a9e575ba",
         "public/assets/css/auth.css": "95fb14755508cf76e4ccf4adb0d0e1ccbe82d3f23e5a8fab83e4c92eb3086c16",
         "public/assets/css/base.css": "183b3260341fa7c3c168cd74c4bfbd597ba8d28e660519a88f12e45da9323828",
-        "public/assets/css/components.css": "beff43f5e4870531db21a314049135d9fd5f4d365e6d099db488d426569e0a83",
+        "public/assets/css/components.css": "d5514b2e80c75189bd7ab2d058d08997b281a5928085242ba1a98931f81eba3b",
         "public/assets/css/layout.css": "e28925b58884cb29113314527851f38cf32caadae317f403fb6e1265b8768ace",
         "public/assets/css/practice.css": "16de9b8ac477b3fb9a0d72c4efb6262f93d8675b35f2cfc1901cdecc4cba88fd",
         "public/assets/css/responsive.css": "35f111b9d31c490a06ebe910e995506689abe24c310ec925021e95c0ba5d6267",
