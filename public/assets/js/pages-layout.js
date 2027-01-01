@@ -27,7 +27,7 @@ const QL_TPL_LAYOUT = `  <!-- Ant Design Pro 布局（v1.9.55）：顶栏 logo+�
     <aside class="sider">
       <nav class="menu">
         <template v-for="[v,label,ic,children] in navItems" :key="v">
-          <button class="menu-item" :class="{active: (v==='admin-bank' ? view==='bank' : v.startsWith('admin-') ? (view==='admin' && adminSection===v.slice(6)) : v==='admin' ? (view==='admin' && ['users','site','update'].includes(adminSection)) : view===v) && !quiz && !report}"
+          <button class="menu-item" :class="{active: (v==='admin-bank' ? view==='bank' : v.startsWith('admin-') ? (view==='admin' && adminSection===v.slice(6)) : v==='admin' ? (view==='admin' && ['users','sessions','site','update'].includes(adminSection)) : view===v) && !quiz && !report}"
             :aria-expanded="children ? adminMenuOpen : undefined"
             @click="children ? adminMenuOpen=!adminMenuOpen : navGo(v)">
             <span class="menu-ic" v-html="icon(ic)"></span><span class="menu-label">{{ label }}</span>
@@ -51,6 +51,7 @@ const QL_TPL_LAYOUT = `  <!-- Ant Design Pro 布局（v1.9.55）：顶栏 logo+�
         <button type="button" :class="{active: view==='admin' && adminSection==='oplogs'}" @click="goAdmin('oplogs')">操作记录</button>
         <button type="button" :class="{active: view==='admin' && adminSection==='loginlogs'}" @click="goAdmin('loginlogs')">登录日志</button>
         <button type="button" :class="{active: view==='admin' && adminSection==='users'}" @click="goAdmin('users')">用户管理</button>
+        <button type="button" :class="{active: view==='admin' && adminSection==='sessions'}" @click="goAdmin('sessions')">考试场次</button>
         <button type="button" :class="{active: view==='admin' && adminSection==='site'}" @click="goAdmin('site')">站点设置</button>
         <button type="button" :class="{active: view==='admin' && adminSection==='update'}" @click="goAdmin('update')">系统更新</button>
       </nav>

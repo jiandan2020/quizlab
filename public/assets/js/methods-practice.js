@@ -3,7 +3,7 @@ const QL_METHODS_PRACTICE = {
     async viewPractice() {
       await this.loadSubjects(); this.validateHomeSubject(); this.stats = await this.api('stats');
       if (this.homeSubject) await this.loadChapters(this.homeSubject);
-      await this.loadResume();
+      await this.loadResume(); await this.loadMockExam();
     },
     async startPractice(forceNew = false) {
       try {

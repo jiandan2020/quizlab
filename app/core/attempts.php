@@ -23,7 +23,7 @@ function practice_start_index(array $a): int {
     }
     return max(0,(int)$a['total_count']-1);
 }
-function create_attempt(int $uid,string $kind,string $mode,array $config,array $qs,$scoreMap,?int $deadline): array {
+function create_attempt(int $uid,string $kind,string $mode,array $config,array $qs,$scoreMap,?int $deadline,?int $sessionId=null): array {
     $pdo=db();$now=time();
     // 开考时快照多选评分策略，考试中途改系统设置不影响本场成绩
     if($kind==='exam'){
@@ -44,8 +44,8 @@ function create_attempt(int $uid,string $kind,string $mode,array $config,array $
     if($ownTx)$pdo->beginTransaction();
     try{
         $scopeKey=$kind==='practice'?practice_scope_key($mode,$config):null;
-        $pdo->prepare("INSERT INTO attempts(user_id,kind,mode,config,started_at,deadline_at,total_score,total_count,scope_key) VALUES(?,?,?,?,?,?,?,?,?)")
-            ->execute([$uid,$kind,$mode,json_encode($config,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE),$now,$deadline,$total,count($qs),$scopeKey]);
+        $pdo->prepare("INSERT INTO attempts(user_id,kind,mode,config,started_at,deadline_at,total_score,total_count,scope_key,session_id) VALUES(?,?,?,?,?,?,?,?,?,?)")
+            ->execute([$uid,$kind,$mode,json_encode($config,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE),$now,$deadline,$total,count($qs),$scopeKey,$sessionId]);
         $aid=(int)$pdo->lastInsertId();
         // 批量插入（每批 100 行一条 SQL + 事务），1154/1718 题建卷不再逐行往返
         $rows=[];
@@ -112,6 +112,60 @@ function attempt_snapshot_gradable(mixed $snap): bool {
     return $snap['type'] === 'multiple' ? count($snap['answer']) >= 2 : count($snap['answer']) === 1;
 }
 
+/** 考试场次成绩是否对当前查看者隐藏（v1.9.78）：after_end 场次在结束（到 ends_at
+ *  或管理员关闭）前，普通用户看不到分数/对错/答案解析；管理员不受限。 */
+function attempt_session_row(array $a): ?array {
+    $sid = (int)($a['session_id'] ?? 0);
+    if (!$sid) return null;
+    static $cache = [];
+    if (!array_key_exists($sid, $cache)) {
+        $st = db()->prepare("SELECT * FROM exam_sessions WHERE id=?");
+        $st->execute([$sid]);
+        $cache[$sid] = $st->fetch() ?: null;
+    }
+    return $cache[$sid];
+}
+function attempt_result_hidden(array $a): bool {
+    if (($_SESSION['user']['role'] ?? '') === 'admin') return false;
+    $s = attempt_session_row($a);
+    if (!$s || ($s['result_mode'] ?? '') !== 'after_end') return false;
+    return ($s['status'] ?? '') !== 'closed' && time() < (int)$s['ends_at'];
+}
+/** after_end 场次交卷时延迟写入学习进度（错题本/掌握度不提前泄露对错），
+ *  场次结束后再由本函数补记；config.progress_pending 标记保证只补一次。 */
+function ql_apply_due_session_progress(int $uid): void {
+    $pdo = db();
+    $st = $pdo->prepare("SELECT a.* FROM attempts a JOIN exam_sessions s ON s.id=a.session_id
+        WHERE a.user_id=? AND a.status='submitted' AND a.config LIKE '%progress_pending%'
+          AND (s.status='closed' OR s.ends_at<=?)");
+    $st->execute([$uid, time()]);
+    foreach ($st->fetchAll() as $a) {
+        $cfg = json_decode((string)$a['config'], true) ?: [];
+        if (empty($cfg['progress_pending'])) continue;
+        $pdo->exec('BEGIN IMMEDIATE');
+        try {
+            $st2 = $pdo->prepare("SELECT config FROM attempts WHERE id=?");
+            $st2->execute([$a['id']]);
+            $cfg2 = json_decode((string)$st2->fetchColumn(), true) ?: [];
+            if (!empty($cfg2['progress_pending'])) {
+                $st3 = $pdo->prepare("SELECT question_id,is_correct,selected,snapshot FROM attempt_questions WHERE attempt_id=?");
+                $st3->execute([$a['id']]);
+                foreach ($st3->fetchAll() as $r) {
+                    $sel = json_decode((string)($r['selected'] ?? '[]'), true) ?: [];
+                    if ($sel && attempt_snapshot_gradable(json_decode((string)$r['snapshot'], true)))
+                        update_progress($uid, (int)$r['question_id'], (int)$r['is_correct']);
+                }
+                unset($cfg2['progress_pending']);
+                $pdo->prepare("UPDATE attempts SET config=? WHERE id=?")
+                    ->execute([json_encode($cfg2, JSON_UNESCAPED_UNICODE), $a['id']]);
+            }
+            $pdo->exec('COMMIT');
+        } catch (Throwable $e) {
+            try { $pdo->exec('ROLLBACK'); } catch (Throwable $ignored) {}
+            throw $e;
+        }
+    }
+}
 function attempt_item(array $a, array $r, mixed $snap, bool $withdrawn): array {
     // 快照缺字段/坏 JSON 容错（v1.9.66）：旧场次快照可能缺 type/content/options/
     // answer/explanation 甚至整体解不出（空串），此前直接取字段触发 Warning、
@@ -131,15 +185,17 @@ function attempt_item(array $a, array $r, mixed $snap, bool $withdrawn): array {
         'is_correct'=>($r['is_correct'] ?? null)===null?null:(bool)$r['is_correct'],
         'score'=>(float)($r['score'] ?? 0),'max_score'=>(float)($r['max_score'] ?? 1),
         'save_version'=>(int)($r['save_version']??0),'fav'=>(bool)($r['fav']??false)];
+    $hidden = attempt_result_hidden($a);
+    if ($hidden) { $item['is_correct']=null; $item['score']=0.0; }
     if ($withdrawn) {
         $item['content']='该题所属题库已取消共享，内容已隐藏';
         $item['options']=[]; $item['subject_name']=null; $item['chapter_name']=null;
         $item['withdrawn']=true;
         return $item;
     }
-    $reveal = ($a['status'] ?? '') === 'submitted'
+    $reveal = !$hidden && (($a['status'] ?? '') === 'submitted'
         || practice_attempt_memorize($a)
-        || ($r['is_correct'] ?? null) !== null;
+        || ($r['is_correct'] ?? null) !== null);
     if (!attempt_snapshot_gradable($snap)) {
         $item['invalid_snapshot'] = true;
         $item['options'] = [];
@@ -201,12 +257,15 @@ function attempt_payload(array $a,bool $reveal,int $offset=0,int $limit=50,bool 
     $subjectId=count($subs)===1?(int)$subs[0]['subject_id']:null;
     $subjectName=count($subs)===1?($subs[0]['name']??'全部科目'):'全部科目';
     $attemptCfg=json_decode($a['config'],true)?:[];
+    $hidden=attempt_result_hidden($a);
     return ['id'=>(int)$a['id'],'kind'=>$a['kind'],'mode'=>$a['mode'],'status'=>$a['status'],
+        'session_id'=>!empty($a['session_id'])?(int)$a['session_id']:null,
+        'session_name'=>$attemptCfg['session_name']??null,'result_hidden'=>$hidden,
         'memorize'=>practice_attempt_memorize($a),'title'=>practice_config_title($attemptCfg,(string)$a['mode']),
         'subject_id'=>$subjectId,'subject_name'=>$subjectName,'answered_count'=>$answeredNow,
         'started_at'=>(int)$a['started_at'],'submitted_at'=>!empty($a['submitted_at'])?(int)$a['submitted_at']:null,'deadline_at'=>$a['deadline_at']?(int)$a['deadline_at']:null,
-        'server_time'=>time(),'total_score'=>(float)$a['total_score'],'earned_score'=>(float)$a['earned_score'],
-        'correct_count'=>(int)$a['correct_count'],'correct_now'=>$correctNow,'total_count'=>$total,
+        'server_time'=>time(),'total_score'=>(float)$a['total_score'],'earned_score'=>$hidden?0.0:(float)$a['earned_score'],
+        'correct_count'=>$hidden?0:(int)$a['correct_count'],'correct_now'=>$hidden?0:$correctNow,'total_count'=>$total,
         'chunked'=>$chunked,'offset'=>$offset,'states'=>$states,'fav_states'=>$favStates,
         'paper_name'=>(json_decode($a['config'],true)['paper_name']??null),
         'save_warning'=>!empty(json_decode($a['config'],true)['submit_save_warning']),
@@ -245,6 +304,9 @@ function submit_exam(array $a): void {
         $cfg=json_decode($a['config'],true)?:[];
         $strategy=$cfg['multi_strategy']??setting('multi_strategy','strict');
         $fixedScore=isset($cfg['multi_fixed_score'])?(float)$cfg['multi_fixed_score']:(float)setting('multi_fixed_score','1');
+        $sess=attempt_session_row($a);
+        $deferProgress=$sess&&($sess['result_mode']??'')==='after_end'
+            &&($sess['status']??'')!=='closed'&&time()<(int)$sess['ends_at'];
         $st=$pdo->prepare("SELECT * FROM attempt_questions WHERE attempt_id=?");$st->execute([$a['id']]);
         foreach($st->fetchAll() as $r){
             $snap=json_decode($r['snapshot'],true);
@@ -264,7 +326,12 @@ function submit_exam(array $a): void {
             // 未答题按零分结算但不写 answered_at，每日统计只计实际作答
             $pdo->prepare("UPDATE attempt_questions SET is_correct=?,score=?,answered_at=? WHERE id=?")
                 ->execute([$correct,$score,$selected?time():null,$r['id']]);
-            if($selected)update_progress((int)$a['user_id'],(int)$r['question_id'],$correct);
+            if($selected&&!$deferProgress)update_progress((int)$a['user_id'],(int)$r['question_id'],$correct);
+        }
+        if($deferProgress){
+            $cfg['progress_pending']=true;
+            $pdo->prepare("UPDATE attempts SET config=? WHERE id=?")
+                ->execute([json_encode($cfg,JSON_UNESCAPED_UNICODE),$a['id']]);
         }
         finish_attempt($a);
         $pdo->commit();

@@ -285,7 +285,7 @@ const QL_METHODS_EXAM = {
         rt.closed = true; this.markAttemptClosedLocally(quiz.attempt.id, this.pendingOwner(quiz));
         try { localStorage.removeItem(this.pendingSavesKey(quiz.attempt.id, this.pendingOwner(quiz))); } catch (e) {}
         if (!savesOk) this.toast('有作答未能保存，已按服务器已存答案交卷');
-        if (this.quiz === quiz) this.showReport(d.attempt, '考试成绩报告', '/home', 'result');
+        if (this.quiz === quiz) this.showReport(d.attempt, d.attempt.session_name || '考试成绩报告', '/exam', 'result');
         else this.toast('考试已交卷');
       } catch (e) {
         this.toast(e.message);
@@ -305,13 +305,33 @@ const QL_METHODS_EXAM = {
       await this.handleClosedPending(attemptId, expired, owner);
     },
     async viewExam() {
-      // 并行加载，固定试卷选题题目改为按需懒加载（管理员原先要串行拉全部题目分页，Spin 转很久）
+      // 考试页（v1.9.78）：只显示管理员发布的考试场次
+      const d = await this.api('exam_sessions');
+      this.examSessions = d.sessions; this.sessionsServerTime = d.server_time;
+    },
+    async loadMockExam() {
+      // 模拟考试移入刷题模块（v1.9.78）：随机组卷 + 固定试卷，功能不变
       const [, d] = await Promise.all([this.loadSubjects(), this.api('attempt_resume&kind=exam'), this.loadPapers()]);
-      this.exam.resume = d.attempt;
+      this.exam.resume = d.attempt && !d.attempt.session_id ? d.attempt : null;
       if (!d.attempt && d.expired && d.attempt_id) {
         await this.reportClosedPending(d.attempt_id, true);
         this.toast('考试已超时，已自动交卷');
       }
+    },
+    sessionPhaseText(s) {
+      const now = this.sessionsServerTime || Math.floor(Date.now() / 1000);
+      if (s.phase === 'upcoming') {
+        const left = Math.max(0, s.starts_at - now);
+        const d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600), m = Math.floor(left % 3600 / 60);
+        return '未开始 · ' + (d ? d + ' 天 ' : '') + h + ' 小时 ' + m + ' 分后开考';
+      }
+      return { open: '进行中，可进入', doing: '答题中', submitted: '已交卷', ended: '已结束' }[s.phase] || s.phase;
+    },
+    async startSession(s) {
+      try {
+        const d = await this.api('exam_session_start', 'POST', { session_id: s.id });
+        this.openQuiz(d.attempt, 'exam', 0);
+      } catch (e) { this.toast(e.message); this.viewExam(); }
     },
     async startExam() {
       try {

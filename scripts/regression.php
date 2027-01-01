@@ -394,6 +394,47 @@ check('普通用户不能检测更新', $st === 403, "got $st");
 check('普通用户不能一键更新', $st === 403, "got $st");
 $admin->call('update_check_settings', 'POST', ['enabled' => true, 'dismissed_version' => '9.9.9']);
 
+// 考试场次（v1.9.78）：建场次/发布/时间窗/一人一次/after_end 成绩隐藏/管理员名单
+[, $r] = $admin->call('questions', 'GET', null, ['subject_id' => (int)$seed['id']]);
+$seedQids = array_slice(array_column($r['questions'] ?? [], 'id'), 0, 2);
+[, $r] = $admin->call('papers', 'POST', ['name' => '场次回归试卷', 'duration_min' => 30,
+    'items' => array_map(fn($id) => ['question_id' => (int)$id, 'score' => 5], $seedQids)]);
+$sessionPaperId = (int)($r['id'] ?? 0);
+check('场次回归试卷创建', $sessionPaperId > 0);
+[$st] = $user->call('exam_sessions', 'POST', ['op' => 'create', 'name' => '越权场次', 'paper_id' => $sessionPaperId,
+    'starts_at' => time() - 60, 'ends_at' => time() + 3600, 'duration_min' => 30]);
+check('普通用户不能建场次', $st === 403, "got $st");
+[, $r] = $admin->call('exam_sessions', 'POST', ['op' => 'create', 'name' => '未开始场次', 'paper_id' => $sessionPaperId,
+    'starts_at' => time() + 3600, 'ends_at' => time() + 7200, 'duration_min' => 30, 'result_mode' => 'immediate']);
+$futureSessionId = (int)($r['id'] ?? 0);
+$admin->call('exam_sessions', 'POST', ['op' => 'publish', 'id' => $futureSessionId]);
+[$st] = $user->call('exam_session_start', 'POST', ['session_id' => $futureSessionId]);
+check('未开始场次拒绝进入', $st === 400, "got $st");
+[, $r] = $admin->call('exam_sessions', 'POST', ['op' => 'create', 'name' => '进行中场次', 'paper_id' => $sessionPaperId,
+    'starts_at' => time() - 60, 'ends_at' => time() + 3600, 'duration_min' => 30, 'result_mode' => 'after_end']);
+$liveSessionId = (int)($r['id'] ?? 0);
+[$st] = $user->call('exam_session_start', 'POST', ['session_id' => $liveSessionId]);
+check('草稿场次拒绝进入', $st === 400, "got $st");
+$admin->call('exam_sessions', 'POST', ['op' => 'publish', 'id' => $liveSessionId]);
+[$st, $r] = $user->call('exam_session_start', 'POST', ['session_id' => $liveSessionId]);
+$sessionAttemptId = (int)($r['attempt']['id'] ?? 0);
+check('场次进入成功', $st === 200 && $sessionAttemptId > 0, "got $st");
+[$st, $r] = $user->call('exam_session_start', 'POST', ['session_id' => $liveSessionId]);
+check('重复进入恢复同一作答', $st === 200 && (int)($r['attempt']['id'] ?? 0) === $sessionAttemptId && !empty($r['resumed']));
+[, $r] = $user->call('exam_submit', 'POST', ['attempt_id' => $sessionAttemptId]);
+check('after_end 交卷成绩隐藏', !empty($r['attempt']['result_hidden']) && (float)($r['attempt']['earned_score'] ?? -1) === 0.0
+    && !isset($r['attempt']['questions'][0]['answer']));
+[$st] = $user->call('exam_session_start', 'POST', ['session_id' => $liveSessionId]);
+check('交卷后拒绝再进', $st === 400, "got $st");
+[, $r] = $user->call('exam_sessions');
+$liveRow = null; foreach (($r['sessions'] ?? []) as $row) if ((int)$row['id'] === $liveSessionId) $liveRow = $row;
+check('after_end 列表成绩不可见', $liveRow && ($liveRow['my_score'] ?? null) === null && !empty($liveRow['result_hidden']));
+[, $r] = $admin->call('exam_session_results', 'GET', null, ['id' => $liveSessionId]);
+check('管理员成绩名单可见', ($r['stats']['submitted_count'] ?? 0) === 1
+    && ($r['results'][0]['username'] ?? '') === 'student1');
+[$st] = $user->call('exam_session_results', 'GET', null, ['id' => $liveSessionId]);
+check('普通用户不能看成绩名单', $st === 403, "got $st");
+
 // 退出登录（v1.9.47）：正常 {}、JSON null、BOM 前缀均可退出；标量/列表仍 400 且不退出
 $logoutClient = new Client($base);
 $logoutClient->call('login', 'POST', ['username' => 'student1', 'password' => 'student-pass-1']);

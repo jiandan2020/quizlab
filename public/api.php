@@ -83,7 +83,7 @@ $qlOpMap = [
     'question_create' => '新增试题', 'questions_batch' => '试题批量操作',
     'import_commit' => '导入试题', 'users' => '用户增删', 'users_update' => '用户修改',
     'settings' => '站点设置', 'admin_avatar_upload' => '后台更换用户头像', 'admin_avatar_delete' => '后台重置用户头像', 'papers' => '固定试卷增删改',
-    'admin_record_delete' => '删除学习记录',
+    'admin_record_delete' => '删除学习记录', 'exam_sessions' => '考试场次管理',
 ];
 if (($_SESSION['user']['role'] ?? '') === 'admin' && isset($qlOpMap[$action])
     && in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'DELETE', 'PUT'], true)) {

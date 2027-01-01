@@ -356,7 +356,10 @@ case 'papers': {
         $pdo->commit();
         json_out(['ok'=>true,'id'=>$pid,'total_count'=>count($clean),'total_score'=>array_sum(array_column($clean,1))]);
     }
-    if($_SERVER['REQUEST_METHOD']==='DELETE'){require_admin();$pdo->prepare("DELETE FROM papers WHERE id=?")->execute([ql_in_int($_GET,'id')]);json_out(['ok'=>true]);}
+    if($_SERVER['REQUEST_METHOD']==='DELETE'){require_admin();$delPid=ql_in_int($_GET,'id');
+        $chk=$pdo->prepare("SELECT COUNT(*) c FROM exam_sessions WHERE paper_id=?");$chk->execute([$delPid]);
+        if((int)$chk->fetch()['c'])json_out(['error'=>'试卷已被考试场次引用，不能删除'],400);
+        $pdo->prepare("DELETE FROM papers WHERE id=?")->execute([$delPid]);json_out(['ok'=>true]);}
     $paperGetId=ql_in_int($_GET,'id');
     if($paperGetId){
         $pu=require_user();
@@ -392,6 +395,168 @@ case 'exam_start_paper': {
     if($paperShuffle!==null)$paperCfg['shuffle_options']=$paperShuffle;
     $attempt=create_attempt($u['id'],'exam','paper',$paperCfg,$qs,$scoreMap,time()+$duration*60);
     json_out(['attempt'=>attempt_payload($attempt,false)]);
+}
+
+case 'exam_sessions': {
+    // 考试场次（v1.9.78）：GET 列表（管理员全部含统计 / 普通用户已发布含本人状态）；
+    // POST 管理员 op=create/update/publish/close/delete
+    $u=require_user();
+    ql_apply_due_session_progress((int)$u['id']);
+    if($_SERVER['REQUEST_METHOD']==='POST'){
+        require_admin();
+        $op=ql_in_string($b,'op');
+        if($op==='create'||$op==='update'){
+            $name=trim(ql_in_string($b,'name','',true));
+            if($name===''||preg_match_all('/./us',$name)>100)json_out(['error'=>'场次名称不能为空且不超过 100 字'],400);
+            $paperId=ql_in_int($b,'paper_id');
+            $starts=ql_in_int($b,'starts_at'); $ends=ql_in_int($b,'ends_at');
+            $duration=ql_in_int($b,'duration_min',60);
+            if($ends<=$starts)json_out(['error'=>'结束时间必须晚于开始时间'],400);
+            if($duration<1||$duration>600)json_out(['error'=>'考试时长须为 1–600 分钟'],400);
+            $resultMode=ql_in_string($b,'result_mode','immediate');
+            if(!in_array($resultMode,['immediate','after_end'],true))json_out(['error'=>'成绩公布方式不合法'],400);
+            $st=$pdo->prepare("SELECT p.id,(SELECT COUNT(*) FROM paper_questions pq WHERE pq.paper_id=p.id) qc FROM papers p WHERE p.id=?");
+            $st->execute([$paperId]);$paper=$st->fetch();
+            if(!$paper)json_out(['error'=>'试卷不存在'],404);
+            if(!(int)$paper['qc'])json_out(['error'=>'试卷暂无试题，不能建场次'],400);
+            $sq=ql_in_bool($b,'shuffle_questions')?1:0;
+            $so=ql_in_bool($b,'shuffle_options')?1:0;
+            if($op==='create'){
+                $pdo->prepare("INSERT INTO exam_sessions(paper_id,name,starts_at,ends_at,duration_min,status,result_mode,shuffle_questions,shuffle_options,created_by,created_at) VALUES(?,?,?,?,?,'draft',?,?,?,?,?)")
+                    ->execute([$paperId,$name,$starts,$ends,$duration,$resultMode,$sq,$so,(int)$u['id'],time()]);
+                json_out(['ok'=>true,'id'=>(int)$pdo->lastInsertId()]);
+            }
+            $id=ql_in_int($b,'id');
+            $st=$pdo->prepare("SELECT * FROM exam_sessions WHERE id=?");$st->execute([$id]);$sess=$st->fetch();
+            if(!$sess)json_out(['error'=>'场次不存在'],404);
+            if($sess['status']!=='draft')json_out(['error'=>'已发布场次不能修改试卷与时间，只能关闭'],400);
+            $pdo->prepare("UPDATE exam_sessions SET paper_id=?,name=?,starts_at=?,ends_at=?,duration_min=?,result_mode=?,shuffle_questions=?,shuffle_options=? WHERE id=? AND status='draft'")
+                ->execute([$paperId,$name,$starts,$ends,$duration,$resultMode,$sq,$so,$id]);
+            json_out(['ok'=>true,'id'=>$id]);
+        }
+        $id=ql_in_int($b,'id');
+        $st=$pdo->prepare("SELECT * FROM exam_sessions WHERE id=?");$st->execute([$id]);$sess=$st->fetch();
+        if(!$sess)json_out(['error'=>'场次不存在'],404);
+        if($op==='publish'){
+            if($sess['status']!=='draft')json_out(['error'=>'只有草稿场次可以发布'],400);
+            if((int)$sess['ends_at']<=time())json_out(['error'=>'场次已结束，不能发布'],400);
+            $pdo->prepare("UPDATE exam_sessions SET status='published' WHERE id=? AND status='draft'")->execute([$id]);
+            json_out(['ok'=>true,'id'=>$id]);
+        }
+        if($op==='close'){
+            if($sess['status']==='closed')json_out(['ok'=>true,'id'=>$id]);
+            $pdo->prepare("UPDATE exam_sessions SET status='closed' WHERE id=?")->execute([$id]);
+            // 关闭即结束：进行中作答按已保存答案自动交卷
+            $st=$pdo->prepare("SELECT * FROM attempts WHERE session_id=? AND status='doing'");
+            $st->execute([$id]);
+            foreach($st->fetchAll() as $a)submit_exam($a);
+            json_out(['ok'=>true,'id'=>$id]);
+        }
+        if($op==='delete'){
+            $st=$pdo->prepare("SELECT COUNT(*) c FROM attempts WHERE session_id=?");$st->execute([$id]);
+            if($sess['status']!=='draft'&&(int)$st->fetch()['c'])json_out(['error'=>'已有参与记录的场次不能删除，可关闭'],400);
+            $pdo->prepare("DELETE FROM exam_sessions WHERE id=?")->execute([$id]);
+            json_out(['ok'=>true,'id'=>$id]);
+        }
+        json_out(['error'=>'未知操作'],400);
+    }
+    $now=time();
+    if($u['role']==='admin'){
+        $rows=$pdo->query("SELECT s.*,p.name paper_name,
+            (SELECT COUNT(*) FROM attempts a WHERE a.session_id=s.id) participants,
+            (SELECT COUNT(*) FROM attempts a WHERE a.session_id=s.id AND a.status='submitted') submitted_count,
+            (SELECT AVG(a.earned_score) FROM attempts a WHERE a.session_id=s.id AND a.status='submitted') avg_score,
+            (SELECT COUNT(*) FROM paper_questions pq WHERE pq.paper_id=s.paper_id) qcount
+            FROM exam_sessions s JOIN papers p ON p.id=s.paper_id ORDER BY s.starts_at DESC,s.id DESC")->fetchAll();
+    }else{
+        $st=$pdo->prepare("SELECT s.*,p.name paper_name,
+            (SELECT COUNT(*) FROM paper_questions pq WHERE pq.paper_id=s.paper_id) qcount,
+            a.id my_attempt_id,a.status my_status,a.earned_score my_score,a.total_score my_total,a.correct_count my_correct,a.total_count my_total_count
+            FROM exam_sessions s JOIN papers p ON p.id=s.paper_id
+            LEFT JOIN attempts a ON a.session_id=s.id AND a.user_id=?
+            WHERE s.status IN ('published','closed') ORDER BY s.starts_at DESC,s.id DESC");
+        $st->execute([$u['id']]);$rows=$st->fetchAll();
+    }
+    foreach($rows as &$r){
+        foreach(['id','paper_id','starts_at','ends_at','duration_min','qcount'] as $k)$r[$k]=(int)$r[$k];
+        $r['shuffle_questions']=(bool)$r['shuffle_questions'];$r['shuffle_options']=(bool)$r['shuffle_options'];
+        $r['server_time']=$now;
+        if($u['role']==='admin'){
+            $r['participants']=(int)$r['participants'];$r['submitted_count']=(int)$r['submitted_count'];
+            $r['avg_score']=$r['avg_score']===null?null:round((float)$r['avg_score'],2);
+            $r['phase']=$r['status']==='draft'?'draft':($r['status']==='closed'||$now>=(int)$r['ends_at']?'ended':($now<(int)$r['starts_at']?'upcoming':'ongoing'));
+        }else{
+            $hidden=$r['result_mode']==='after_end'&&$r['status']!=='closed'&&$now<(int)$r['ends_at'];
+            $r['result_hidden']=$hidden;
+            if($hidden){$r['my_score']=null;$r['my_correct']=null;}
+            if(!empty($r['my_attempt_id'])&&$r['my_status']==='submitted')$r['phase']='submitted';
+            elseif(!empty($r['my_attempt_id']))$r['phase']='doing';
+            elseif($r['status']==='closed'||$now>=(int)$r['ends_at'])$r['phase']='ended';
+            elseif($now<(int)$r['starts_at'])$r['phase']='upcoming';
+            else $r['phase']='open';
+            unset($r['created_by']);
+        }
+    }
+    json_out(['sessions'=>$rows,'server_time'=>$now]);
+}
+
+case 'exam_session_start': {
+    $u=require_user();
+    $sid=ql_in_int($b,'session_id');
+    $st=$pdo->prepare("SELECT * FROM exam_sessions WHERE id=?");$st->execute([$sid]);$sess=$st->fetch();
+    if(!$sess)json_out(['error'=>'场次不存在'],404);
+    // 已有作答：进行中恢复（超时自动交卷后拒绝），已交卷拒绝再进
+    $st=$pdo->prepare("SELECT * FROM attempts WHERE session_id=? AND user_id=?");$st->execute([$sid,$u['id']]);$mine=$st->fetch();
+    if($mine){
+        if($mine['status']==='doing'&&$mine['deadline_at']&&time()>(int)$mine['deadline_at']){
+            submit_exam($mine);json_out(['error'=>'考试已超时并自动交卷，不能再次进入'],400);
+        }
+        if($mine['status']==='doing')json_out(['attempt'=>attempt_payload($mine,false),'resumed'=>true]);
+        json_out(['error'=>'本场考试已交卷，不能再次进入'],400);
+    }
+    if($sess['status']!=='published')json_out(['error'=>'场次未发布或已关闭'],400);
+    $now=time();
+    if($now<(int)$sess['starts_at'])json_out(['error'=>'考试尚未开始'],400);
+    if($now>=(int)$sess['ends_at'])json_out(['error'=>'考试已结束'],400);
+    $st=$pdo->prepare("SELECT * FROM papers WHERE id=?");$st->execute([$sess['paper_id']]);$paper=$st->fetch();
+    if(!$paper)json_out(['error'=>'试卷不存在'],404);
+    $st=$pdo->prepare("SELECT q.*, pq.score paper_score FROM paper_questions pq JOIN questions q ON q.id=pq.question_id WHERE pq.paper_id=? ORDER BY pq.sort");
+    $st->execute([$sess['paper_id']]);$qs=$st->fetchAll();
+    if(!$qs)json_out(['error'=>'试卷暂无试题'],400);
+    if(!empty($sess['shuffle_questions']))shuffle($qs);
+    $scoreMap=[];foreach($qs as $q)$scoreMap[$q['id']]=(float)$q['paper_score'];
+    $cfg=['paper_id'=>(int)$paper['id'],'paper_name'=>$paper['name'],'duration_min'=>(int)$sess['duration_min'],
+        'session_id'=>$sid,'session_name'=>$sess['name'],'result_mode'=>$sess['result_mode'],
+        'shuffle_options'=>(bool)$sess['shuffle_options']];
+    $deadline=min($now+(int)$sess['duration_min']*60,(int)$sess['ends_at']);
+    try{
+        $attempt=create_attempt((int)$u['id'],'exam','session',$cfg,$qs,$scoreMap,$deadline,$sid);
+    }catch(PDOException $e){
+        // 并发重复进入撞唯一索引：回查已有作答恢复
+        $st=$pdo->prepare("SELECT * FROM attempts WHERE session_id=? AND user_id=?");$st->execute([$sid,$u['id']]);$mine=$st->fetch();
+        if($mine&&$mine['status']==='doing')json_out(['attempt'=>attempt_payload($mine,false),'resumed'=>true]);
+        if($mine)json_out(['error'=>'本场考试已交卷，不能再次进入'],400);
+        throw $e;
+    }
+    json_out(['attempt'=>attempt_payload($attempt,false),'resumed'=>false]);
+}
+
+case 'exam_session_results': {
+    require_admin();
+    $sid=ql_in_int($_GET,'id');
+    $st=$pdo->prepare("SELECT s.*,p.name paper_name FROM exam_sessions s JOIN papers p ON p.id=s.paper_id WHERE s.id=?");
+    $st->execute([$sid]);$sess=$st->fetch();
+    if(!$sess)json_out(['error'=>'场次不存在'],404);
+    $st=$pdo->prepare("SELECT a.id attempt_id,a.status,a.started_at,a.submitted_at,a.earned_score,a.total_score,a.correct_count,a.total_count,
+        u.username,u.nickname FROM attempts a JOIN users u ON u.id=a.user_id
+        WHERE a.session_id=? ORDER BY a.status='submitted' DESC,a.earned_score DESC,a.submitted_at ASC");
+    $st->execute([$sid]);$rows=$st->fetchAll();
+    $submitted=array_filter($rows,fn($r)=>$r['status']==='submitted');
+    $scores=array_map(fn($r)=>(float)$r['earned_score'],$submitted);
+    json_out(['session'=>$sess,'results'=>$rows,'stats'=>[
+        'participants'=>count($rows),'submitted_count'=>count($submitted),
+        'avg_score'=>$scores?round(array_sum($scores)/count($scores),2):null,
+        'max_score'=>$scores?max($scores):null,'min_score'=>$scores?min($scores):null]]);
 }
 
 default: return false;

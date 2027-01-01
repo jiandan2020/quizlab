@@ -12,9 +12,10 @@ declare(strict_types=1);
  *      索引）、登录限流账号+IP/IP 查询；只加索引不动数据
  *   v7 注册限流：独立 IP 配额表及过期索引，不修改既有业务数据
  *   v8 用户资料：users.nickname 昵称 + users.avatar 头像文件名（文件在 data/avatars/）
+ *   v9 考试场次：exam_sessions 场次表 + attempts.session_id（一人一场唯一索引）
  * v1.9.3 前只记录 v1/v2 两行，v3/v4 靠列/索引存在性判断；现在四行都记，
  * 老库升级时自动补记缺失行（结构已就绪则只补记、不动数据）。 */
-const QL_SCHEMA_VERSION = 8;
+const QL_SCHEMA_VERSION = 9;
 
 function db(): PDO {
     static $pdo = null;
@@ -49,6 +50,7 @@ CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_attempt_questions_attempt_sort ON attempt_questions(attempt_id, sort);
 CREATE TABLE IF NOT EXISTS operation_logs(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT NOT NULL DEFAULT '', action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS login_logs(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT NOT NULL DEFAULT '', success INTEGER NOT NULL DEFAULT 0, ip TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS exam_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, paper_id INTEGER NOT NULL REFERENCES papers(id), name TEXT NOT NULL, starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL, duration_min INTEGER NOT NULL DEFAULT 60, status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','closed')), result_mode TEXT NOT NULL DEFAULT 'immediate' CHECK(result_mode IN ('immediate','after_end')), shuffle_questions INTEGER NOT NULL DEFAULT 0, shuffle_options INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_operation_logs_created ON operation_logs(created_at);
 CREATE INDEX IF NOT EXISTS idx_login_logs_created ON login_logs(created_at);
 SQL);
@@ -66,6 +68,9 @@ SQL);
             'v5' => !in_array(5, $versions, true),
             'v6' => !in_array(6, $versions, true),
             'v8' => !in_array(8, $versions, true) || !$hasCol('users', 'nickname') || !$hasCol('users', 'avatar'),
+            'v9' => !in_array(9, $versions, true) || !$hasCol('attempts', 'session_id')
+                || !(bool)$pdo->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='exam_sessions'")->fetchColumn()
+                || !(bool)$pdo->query("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_attempts_user_session'")->fetchColumn(),
             'v7' => !in_array(7, $versions, true) || (int)$pdo->query("SELECT COUNT(*) FROM sqlite_master
                 WHERE (type='table' AND name='registration_rate_limits')
                    OR (type='index' AND name='idx_registration_rate_limits_window')")->fetchColumn() < 2,
@@ -166,7 +171,14 @@ SQL);
                 $pdo->exec("CREATE INDEX IF NOT EXISTS idx_registration_rate_limits_window
                     ON registration_rate_limits(window_start)");
             }
-            foreach ([1, 2, 3, 4, 5, 6, 7, 8] as $ver)
+            if ($p['v9']) {
+                $pdo->exec("CREATE TABLE IF NOT EXISTS exam_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, paper_id INTEGER NOT NULL REFERENCES papers(id), name TEXT NOT NULL, starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL, duration_min INTEGER NOT NULL DEFAULT 60, status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','closed')), result_mode TEXT NOT NULL DEFAULT 'immediate' CHECK(result_mode IN ('immediate','after_end')), shuffle_questions INTEGER NOT NULL DEFAULT 0, shuffle_options INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at INTEGER NOT NULL)");
+                if (!$hasCol('attempts', 'session_id'))
+                    $pdo->exec("ALTER TABLE attempts ADD COLUMN session_id INTEGER REFERENCES exam_sessions(id)");
+                $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_attempts_user_session
+                    ON attempts(user_id, session_id) WHERE session_id IS NOT NULL");
+            }
+            foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9] as $ver)
                 if ($p['v'.$ver])
                     $pdo->prepare("INSERT OR IGNORE INTO schema_migrations VALUES(?,?)")->execute([$ver, time()]);
         }

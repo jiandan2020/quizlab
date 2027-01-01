@@ -184,6 +184,54 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
           </div>
         </section>
       </div>
+      <div v-if="adminSection==='sessions'" class="card pro-page"><h2>考试场次</h2>
+        <p v-if="!examSessions.length" class="muted">暂无场次，在下方新建草稿后发布。</p>
+        <div v-for="s in examSessions" :key="s.id" class="resume-banner">
+          <div class="resume-banner-text">
+            <b>{{ s.name }}</b>
+            <span class="muted">{{ s.paper_name }} · {{ s.qcount }} 题 · {{ fmtTime(s.starts_at) }} 至 {{ fmtTime(s.ends_at) }} · 时长 {{ s.duration_min }} 分钟</span>
+            <span class="muted">状态 {{ {draft:'草稿',upcoming:'未开始',ongoing:'进行中',ended:'已结束'}[s.phase] || s.phase }} · 参与 {{ s.participants }} · 已交卷 {{ s.submitted_count }}<template v-if="s.avg_score!==null"> · 平均分 {{ s.avg_score }}</template> · 成绩{{ s.result_mode==='after_end' ? '结束后公布' : '交卷即看' }}</span>
+          </div>
+          <div class="resume-banner-ops">
+            <button v-if="s.status==='draft'" @click="editSession(s)">编辑</button>
+            <button v-if="s.status==='draft'" class="primary" @click="sessionOp(s,'publish')">发布</button>
+            <button v-if="s.status==='published'" @click="sessionOp(s,'close')">关闭</button>
+            <button @click="loadSessionResults(s)">成绩</button>
+            <button class="link-btn danger-link" @click="sessionOp(s,'delete')">删除</button>
+          </div>
+        </div>
+        <div v-if="sessionResults" class="card">
+          <h3>{{ sessionResults.session.name }} · 成绩名单</h3>
+          <p class="muted">参与 {{ sessionResults.stats.participants }} · 已交卷 {{ sessionResults.stats.submitted_count }}<template v-if="sessionResults.stats.avg_score!==null"> · 平均分 {{ sessionResults.stats.avg_score }} · 最高 {{ sessionResults.stats.max_score }} · 最低 {{ sessionResults.stats.min_score }}</template>
+            <button @click="exportSessionCsv">导出 CSV</button></p>
+          <div class="qtable-wrap"><table class="qtable">
+            <thead><tr><th>用户</th><th>状态</th><th>得分</th><th>答对</th><th>交卷时间</th></tr></thead>
+            <tbody><tr v-for="r in sessionResults.results" :key="r.attempt_id">
+              <td>{{ r.nickname || r.username }}<span class="muted">（{{ r.username }}）</span></td>
+              <td>{{ r.status==='submitted' ? '已交卷' : '答题中' }}</td>
+              <td>{{ r.earned_score }} / {{ r.total_score }}</td>
+              <td>{{ r.correct_count }} / {{ r.total_count }}</td>
+              <td>{{ r.submitted_at ? fmtTime(r.submitted_at) : '—' }}</td>
+            </tr></tbody></table></div>
+          <p v-if="!sessionResults.results.length" class="muted">暂无参与记录</p>
+        </div>
+        <h3>{{ sessionForm.id ? '编辑场次（草稿）' : '新建场次' }}</h3>
+        <label for="sessionName">场次名称</label><input id="sessionName" v-model="sessionForm.name" maxlength="100" placeholder="例如：古代文学期中考试">
+        <label for="sessionPaper">试卷</label>
+        <select id="sessionPaper" v-model="sessionForm.paper_id"><option value="">请选择试卷</option>
+          <option v-for="p in papers" :key="p.id" :value="p.id">{{ p.name }}（{{ p.qcount }}题）</option></select>
+        <label for="sessionStart">开始时间</label><input id="sessionStart" v-model="sessionForm.starts_at" type="datetime-local">
+        <label for="sessionEnd">结束时间</label><input id="sessionEnd" v-model="sessionForm.ends_at" type="datetime-local">
+        <label for="sessionDuration">时长（分钟）</label><input id="sessionDuration" v-model.number="sessionForm.duration_min" type="number" min="1" max="600" inputmode="numeric">
+        <label for="sessionResultMode">成绩公布</label>
+        <select id="sessionResultMode" v-model="sessionForm.result_mode">
+          <option value="immediate">交卷即看</option><option value="after_end">考试结束后统一公布</option></select>
+        <p><label><input type="checkbox" v-model="sessionForm.shuffle_questions"> 题目乱序</label>
+           <label><input type="checkbox" v-model="sessionForm.shuffle_options"> 选项乱序</label></p>
+        <p><button class="primary" @click="saveSession">保存草稿</button>
+           <button @click="resetSessionForm">取消编辑</button></p>
+        <p class="muted">试卷在刷题页「模拟考试 · 固定试卷」中新建与编辑；已发布场次不能改试卷与时间，只能关闭。</p>
+      </div>
       <div v-if="adminSection==='site'" class="card pro-form-card"><h2>站点设置</h2>
         <div class="pro-form site-form">
           <section class="pro-form-group"><h3 class="pro-form-group-title">基本设置</h3>
