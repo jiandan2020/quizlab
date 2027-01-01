@@ -81,7 +81,11 @@ try {
 <title><?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?></title>
 <link rel="icon" type="image/png" href="<?= htmlspecialchars($base) ?>assets/favicon.png<?= $assetVer('favicon.png') ?>">
 <style>.ql-boot{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;background:#f4f6f9;color:#64748b;font:14px system-ui,sans-serif}html[data-theme=dark] .ql-boot{background:#0b1220}.ql-spin{position:relative;display:inline-block;width:32px;height:32px;animation:ql-spin-rotate 1.2s linear infinite}.ql-spin i{position:absolute;display:block;width:14px;height:14px;border-radius:100%;background:#2563eb;transform:scale(.75);opacity:.3;animation:ql-spin-move 1s linear infinite alternate}.ql-spin i:nth-child(1){top:0;left:0}.ql-spin i:nth-child(2){top:0;right:0;animation-delay:.4s}.ql-spin i:nth-child(3){right:0;bottom:0;animation-delay:.8s}.ql-spin i:nth-child(4){bottom:0;left:0;animation-delay:1.2s}@keyframes ql-spin-rotate{to{transform:rotate(405deg)}}@keyframes ql-spin-move{to{opacity:1}}@media(prefers-reduced-motion:reduce){.ql-spin,.ql-spin i{animation:none}.ql-spin i{opacity:.75}}</style>
-<link rel="stylesheet" href="<?= htmlspecialchars($base) ?>assets/style.css<?= $assetVer('style.css') ?>">
+<?php // 样式按职责拆分（v1.9.72）：固定顺序加载，级联与拆分前单文件一致；每文件带版本参数防缓存
+foreach (['css/tokens.css','css/base.css','css/layout.css','css/components.css',
+          'css/auth.css','css/practice.css','css/admin.css','css/responsive.css'] as $css): ?>
+<link rel="stylesheet" href="<?= htmlspecialchars($base) ?>assets/<?= $css ?><?= $assetVer($css) ?>">
+<?php endforeach; ?>
 <script>window.QL_BASE = <?= json_encode($base) ?>;window.QL_VERSION = <?= json_encode($qlVersion) ?>;window.QL_CSRF = <?= json_encode($qlCsrfToken) ?>;document.documentElement.dataset.theme=localStorage.getItem('ql-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')</script>
 </head>
 <body>

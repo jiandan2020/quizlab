@@ -868,7 +868,12 @@ $pkgFiles = function (string $version) use ($tmp): array {
     $feJs = [];
     foreach (glob("$tmp/public/assets/js/*.js") ?: [] as $f)
         $feJs[] = 'public/assets/js/' . basename($f);
-    foreach (array_merge($appPhp, $feJs, ['public/index.php',
+    // public/assets/css/ 样式拆分（v1.9.72 起）同样全进包，缺任一会被更新器拒绝；
+    // style.css 兼容文件仍进包，满足旧版更新器必需清单
+    $feCss = [];
+    foreach (glob("$tmp/public/assets/css/*.css") ?: [] as $f)
+        $feCss[] = 'public/assets/css/' . basename($f);
+    foreach (array_merge($appPhp, $feJs, $feCss, ['public/index.php',
               'public/api.php', 'public/assets/app.js', 'public/assets/style.css']) as $rel)
         $files['quizlab/' . $rel] = (string)file_get_contents("$tmp/$rel");
     $files['quizlab/VERSION'] = $version . "\n";
@@ -886,6 +891,10 @@ check('更新包路径穿越被拒', $st === 400, "got $st " . json_encode($r, J
 $bad = $pkgFiles('9.9.9'); unset($bad['quizlab/app/lib.php']);
 [$st] = $admin->uploadZip(make_zip($bad));
 check('更新包缺必需文件被拒', $st === 400, "got $st");
+// 缺样式拆分文件被拒（v1.9.72：新布局包须带齐 public/assets/css 八文件）
+$bad = $pkgFiles('9.9.9'); unset($bad['quizlab/public/assets/css/tokens.css']);
+[$st] = $admin->uploadZip(make_zip($bad));
+check('更新包缺样式文件被拒', $st === 400, "got $st");
 // 坏版本号被拒
 [$st] = $admin->uploadZip(make_zip($pkgFiles('not-a-version')));
 check('更新包坏版本号被拒', $st === 400, "got $st");
