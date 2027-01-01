@@ -71,8 +71,29 @@ $assertThrows = function (array $info, string $v, string $d): bool {
 check('一键安装校验：确认一致可装', !$assertThrows($installable, '9.9.9', $installable['asset_digest']));
 check('一键安装校验：版本变化拒绝', $assertThrows($installable, '9.9.8', $installable['asset_digest']));
 check('一键安装校验：检测失败拒绝（缓存不装）', $assertThrows($installable + ['check_error' => 'net'], '9.9.9', $installable['asset_digest']));
+check('一键安装校验：同版本摘要变化拒绝', $assertThrows($installable, '9.9.9', 'sha256:' . str_repeat('b', 64)));
+check('一键安装校验：缺确认版本拒绝', $assertThrows($installable, '', $installable['asset_digest']));
+check('一键安装校验：缺确认摘要拒绝', $assertThrows($installable, '9.9.9', ''));
+$disabled = $installable; $disabled['enabled'] = false;
+check('一键安装校验：关闭检测拒绝安装', $assertThrows($disabled, '9.9.9', $installable['asset_digest']));
+$notNewer = $installable; $notNewer['has_update'] = false;
+check('一键安装校验：非新版拒绝安装', $assertThrows($notNewer, '9.9.9', $installable['asset_digest']));
 $noDigest = $installable; $noDigest['asset_digest'] = '';
-check('一键安装校验：缺摘要拒绝', $assertThrows($noDigest, '9.9.9', ''));
+check('一键安装校验：缺摘要拒绝', $assertThrows($noDigest, '9.9.9', $installable['asset_digest']));
+
+check('Release 解析旧版不提示', ql_update_parse_release($relFixture, '10.0.0')['has_update'] === false);
+$badFixture = $relFixture; $badFixture['draft'] = true;
+check('Release 解析拒绝草稿', ql_update_parse_release($badFixture, '1.9.77') === null);
+$badFixture = $relFixture; $badFixture['assets'][0]['size'] = QL_UPDATE_MAX_UPLOAD + 1;
+check('Release 解析拒绝超限资产', ql_update_parse_release($badFixture, '1.9.77') === null);
+$badFixture = $relFixture; $badFixture['assets'][0]['digest'] = 'sha256:not-a-hash';
+check('Release 解析拒绝非法摘要', ql_update_parse_release($badFixture, '1.9.77') === null);
+$badFixture = $relFixture; $badFixture['assets'][0]['name'] = 'source.zip';
+check('Release 解析拒绝非正式附件', ql_update_parse_release($badFixture, '1.9.77') === null);
+$noDigestFixture = $relFixture; unset($noDigestFixture['assets'][0]['digest']);
+$parsedNoDigest = ql_update_parse_release($noDigestFixture, '1.9.77');
+check('Release 缺摘要只允许展示', $parsedNoDigest !== null && $parsedNoDigest['has_update']
+    && $assertThrows(['enabled' => true] + $parsedNoDigest, '9.9.9', $installable['asset_digest']));
 
 // ---------- 临时安装 ----------
 $tmp = sys_get_temp_dir() . '/quizlab-regression-' . getmypid() . '-' . bin2hex(random_bytes(3));
@@ -387,7 +408,9 @@ check('普通用户不能上传他人头像', $st === 403, "got $st");
 // GitHub 检测开关（v1.9.77）：关闭后不外联直接返回；普通用户无权检测/一键更新
 [$st] = $admin->call('update_check_settings', 'POST', ['enabled' => false]);
 [$st, $r] = $admin->call('update_check', 'POST', ['force' => true]);
-check('关闭自动检测后不外联', $st === 200 && ($r['enabled'] ?? null) === false && !array_key_exists('error', $r));
+check('关闭自动检测后不外联', $st === 200 && ($r['enabled'] ?? null) === false && !array_key_exists('error', $r) && !array_key_exists('check_error', $r));
+[$st, $r] = $admin->call('update_from_github', 'POST', ['version' => '9.9.9', 'digest' => $installable['asset_digest']]);
+check('关闭检测后禁止管理员一键安装', $st === 400 && str_contains((string)($r['error'] ?? ''), '自动检测更新已关闭'), "got $st");
 [$st] = $user->call('update_check', 'POST', []);
 check('普通用户不能检测更新', $st === 403, "got $st");
 [$st] = $user->call('update_from_github', 'POST', []);

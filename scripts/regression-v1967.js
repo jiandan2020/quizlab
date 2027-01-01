@@ -48,5 +48,54 @@ function env(extra={}){const mem=new Map(),window={QL_CSRF:'old',QL_BASE:'/'};re
   d.resolve({ok:true,save_version:1,selected:['A'],marked:false});await runtimeOf(quiz).saveQueues[1];await Promise.resolve();timers.get(next)();await runtimeOf(quiz).saveQueues[1];await Promise.resolve();
   assert(sent===2&&quiz.savePending===0,'后一次草稿仍停在 staged');
  });
+ // GitHub 一键更新：用真实请求层和后台方法，替换 fetch 避免外联。
+ const updateInfo={ok:true,enabled:true,has_update:true,version:'9.9.9',asset_size:12345,asset_digest:'sha256:'+'a'.repeat(64),current_version:'1.9.77'};
+ await test('首次版本检测失败保留状态',async()=>{
+  const {core,admin}=load(env({fetch:async()=>response(200,{ok:true,enabled:true,has_update:false,check_error:'net'})}));
+  const c={...core,...admin,user:{id:1},upd:{check:null},settings:{},toast(){}};
+  await c.checkUpdate(false);
+  assert(c.upd.check?.check_error==='net'&&!c.upd.check.has_update&&!c.upd.checking,'首次失败被吞掉');
+ });
+ await test('缓存版本检测失败保留错误并结束检测',async()=>{
+  const {core,admin}=load(env({fetch:async()=>response(200,{...updateInfo,cached:true,check_error:'net'})}));
+  const c={...core,...admin,user:{id:1},upd:{check:{...updateInfo}},settings:{},toast(){}};
+  await c.checkUpdate(true);
+  assert(c.upd.check?.check_error==='net'&&c.upd.check.cached&&c.upd.check.has_update&&!c.upd.checking,'缓存失败未传入页面');
+ });
+ await test('检测结果为空时开关使用服务器设置',async()=>{
+  for(const initial of ['1','0']){
+   const want=initial==='0',requests=[];
+   const {core,admin}=load(env({fetch:async(u,o)=>{
+    requests.push([u,JSON.parse(o.body)]);
+    return response(200,u.endsWith('update_check_settings')?{ok:true,enabled:want}:{ok:true,enabled:want,has_update:false});
+   }}));
+   const c={...core,...admin,user:{id:1},upd:{check:null},settings:{update_check_enabled:initial},toast(){}};
+   await c.toggleUpdateCheck();await delay();
+   assert(requests[0][0].endsWith('update_check_settings')&&requests[0][1].enabled===want,'开关反向提交');
+   assert(c.updateCheckEnabled()===want,'展示与服务器设置不一致');
+   assert(c.settings.update_check_enabled===(want?'1':'0'),'未同步服务器开关');
+   assert(requests.length===(want?2:1),'关闭后仍检测或开启未检测');
+  }
+ });
+ await test('一键更新请求绑定已确认版本与摘要',async()=>{
+  let sent=null,confirmation='';
+  const {core,admin}=load(env({fetch:async(u,o)=>{sent=[u,JSON.parse(o.body)];return response(200,{ok:true,to_version:updateInfo.version});}}));
+  const c={...core,...admin,user:{id:1},upd:{check:{...updateInfo}},settings:{},fmtSize:String,askConfirm:async m=>{confirmation=m;return true},toast(){}};
+  await c.applyGithubUpdate();
+  assert(confirmation.includes('v'+updateInfo.version)&&sent?.[0].endsWith('update_from_github')&&sent[1].version===updateInfo.version&&sent[1].digest===updateInfo.asset_digest,'安装请求未绑定确认版本/摘要');
+  assert(c.settings.version===updateInfo.version&&!c.upd.check.has_update&&!c.upd.ghPhase,'更新完成后状态不正确');
+ });
+ await test('取消一键更新不发送安装请求',async()=>{
+  let sent=0;
+  const {core,admin}=load(env({fetch:async()=>{sent++;return response(200,{ok:true});}}));
+  const c={...core,...admin,user:{id:1},upd:{check:{...updateInfo}},settings:{},fmtSize:String,askConfirm:async()=>false,toast(){}};
+  await c.applyGithubUpdate();assert(sent===0&&!c.upd.ghPhase,'取消仍提交安装');
+ });
+ await test('安装失败保留原版本并解除忙碌状态',async()=>{
+  const {core,admin}=load(env({fetch:async()=>response(400,{error:'版本已变化'})}));
+  const c={...core,...admin,user:{id:1},upd:{check:{...updateInfo}},settings:{version:'1.9.77'},fmtSize:String,askConfirm:async()=>true,toast(){}};
+  await c.applyGithubUpdate();
+  assert(c.settings.version==='1.9.77'&&c.upd.error==='版本已变化'&&!c.upd.result&&!c.upd.ghPhase,'失败被当作成功或未解锁');
+ });
  for(const [name,ok,msg] of results)console.log((ok?'PASS ':'FAIL ')+name+(msg?': '+msg:''));process.exitCode=results.some(x=>!x[1])?1:0;
 })().catch(e=>{console.error(e);process.exitCode=1;});
