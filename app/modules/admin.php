@@ -223,7 +223,9 @@ case 'update_from_github': {
     require_admin();
     if ($_SERVER['REQUEST_METHOD']!=='POST') json_out(['error'=>'仅支持 POST'],405);
     try {
-        $result=ql_update_from_github();
+        $expectVersion=trim(ql_in_string($b,'version','',true));
+        $expectDigest=trim(ql_in_string($b,'digest','',true));
+        $result=ql_update_from_github($expectVersion,$expectDigest);
         ql_log_operation('系统更新（GitHub一键）', 'v'.($result['from_version']??'?').'→v'.($result['to_version']??'?')
             .' 包SHA256:'.substr((string)($result['package_sha256']??''),0,16).' 文件:'.($result['files']??0));
         json_out($result);

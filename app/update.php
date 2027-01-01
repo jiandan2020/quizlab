@@ -806,19 +806,31 @@ function ql_update_check(bool $force = false): array {
     }
 }
 
-/** 一键更新：强制刷新检测 → 下载资产 → 对 digest → ql_apply_update 原流程 */
-function ql_update_from_github(): array {
-    $info = ql_update_check(true);
+/** 一键安装前置校验（纯函数，回归可测）：最新检测必须成功（缓存仅供展示，
+ *  刷新失败禁止安装）、必须有 SHA-256 digest、且与用户确认的版本/摘要一致 */
+function ql_update_assert_installable(array $info, string $expectVersion, string $expectDigest): void {
     if (empty($info['enabled'])) throw new RuntimeException('自动检测更新已关闭');
-    if (!empty($info['error']) && empty($info['version']))
-        throw new RuntimeException('检测新版失败：' . $info['error']);
+    if (!empty($info['error']))
+        throw new RuntimeException('最新检测失败，已禁止一键安装（可手动上传更新包）：' . $info['error']);
     if (empty($info['has_update']))
         throw new RuntimeException('当前已是最新版 v' . ($info['current_version'] ?? ''));
+    if (($info['asset_digest'] ?? '') === '')
+        throw new RuntimeException('GitHub 未提供更新包 SHA-256 摘要，已禁止一键安装（可手动上传更新包）');
+    if ($expectVersion === '' || $expectDigest === ''
+        || !hash_equals((string)$info['version'], $expectVersion)
+        || !hash_equals((string)$info['asset_digest'], $expectDigest))
+        throw new RuntimeException('最新版本已变化（当前 v' . ($info['version'] ?? '?') . '），请重新确认后再更新');
+}
+
+/** 一键更新：强制刷新检测 → 与确认版本/摘要比对 → 下载 → 对 digest → ql_apply_update */
+function ql_update_from_github(string $expectVersion, string $expectDigest): array {
+    $info = ql_update_check(true);
+    ql_update_assert_installable($info, $expectVersion, $expectDigest);
     $zip = ql_update_http_get((string)$info['download_url'], 60, QL_UPDATE_MAX_UPLOAD);
     if (strlen($zip) !== (int)$info['asset_size'])
         throw new RuntimeException('更新包大小与 GitHub 记录不一致，已拒绝');
-    $digest = (string)($info['asset_digest'] ?? '');
-    if ($digest !== '' && !hash_equals(substr($digest, 7), hash('sha256', $zip)))
+    $digest = (string)$info['asset_digest'];
+    if (!hash_equals(substr($digest, 7), hash('sha256', $zip)))
         throw new RuntimeException('更新包 SHA-256 与 GitHub 记录不一致，已拒绝');
     $result = ql_apply_update($zip);
     $result['package_sha256'] = hash('sha256', $zip);

@@ -62,6 +62,17 @@ $badFixture = $relFixture; $badFixture['assets'][0]['browser_download_url'] = 'h
 check('Release 解析拒绝非官方下载地址', ql_update_parse_release($badFixture, '1.9.77') === null);
 $badFixture = $relFixture; $badFixture['prerelease'] = true;
 check('Release 解析拒绝预发布', ql_update_parse_release($badFixture, '1.9.77') === null);
+$installable = ['enabled' => true, 'has_update' => true, 'version' => '9.9.9',
+    'asset_digest' => 'sha256:' . str_repeat('a', 64), 'current_version' => '1.9.77'];
+$assertThrows = function (array $info, string $v, string $d): bool {
+    try { ql_update_assert_installable($info, $v, $d); return false; }
+    catch (RuntimeException) { return true; }
+};
+check('一键安装校验：确认一致可装', !$assertThrows($installable, '9.9.9', $installable['asset_digest']));
+check('一键安装校验：版本变化拒绝', $assertThrows($installable, '9.9.8', $installable['asset_digest']));
+check('一键安装校验：检测失败拒绝（缓存不装）', $assertThrows($installable + ['error' => 'net'], '9.9.9', $installable['asset_digest']));
+$noDigest = $installable; $noDigest['asset_digest'] = '';
+check('一键安装校验：缺摘要拒绝', $assertThrows($noDigest, '9.9.9', ''));
 
 // ---------- 临时安装 ----------
 $tmp = sys_get_temp_dir() . '/quizlab-regression-' . getmypid() . '-' . bin2hex(random_bytes(3));

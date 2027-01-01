@@ -260,7 +260,9 @@ const QL_METHODS_ADMIN = {
         { title: '一键更新', okText: '确定更新' }))) return;
       this.upd.ghPhase = 'installing'; this.upd.result = null; this.upd.error = '';
       try {
-        const d = await this.api('update_from_github', 'POST', {}, { timeout: 180000 });
+        const d = await this.api('update_from_github', 'POST',
+          { version: c.version, digest: c.asset_digest || '' }, { timeout: 180000 });
+        if (d.to_version !== c.version) throw new Error('安装版本与确认版本不一致（v' + d.to_version + '），请刷新核对');
         this.upd.result = d; this.settings.version = d.to_version;
         if (this.upd.check) { this.upd.check.has_update = false; this.upd.check.current_version = d.to_version; }
         this.toast('更新成功，请刷新页面', 'success');
