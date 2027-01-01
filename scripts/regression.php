@@ -48,6 +48,31 @@ foreach (glob("$root/public/assets/js/*.js") ?: [] as $f) {
     if (!str_contains($updatePhp, "'$rel'")) $moduleListOk = false;
 }
 check('更新器必需清单覆盖全部 core/modules/js（含 logs.php）', $moduleListOk);
+// GitHub 版本检测解析（v1.9.77）：纯函数固定样本，不依赖网络
+require_once "$root/app/update.php";
+$relFixture = ['tag_name' => 'v9.9.9', 'draft' => false, 'prerelease' => false,
+    'published_at' => '2027-01-01T00:00:00Z', 'body' => 'notes',
+    'assets' => [['name' => 'quizlab-v9.9.9.zip', 'size' => 12345,
+        'digest' => 'sha256:' . str_repeat('a', 64),
+        'browser_download_url' => 'https://github.com/jiandan2020/quizlab/releases/download/v9.9.9/quizlab-v9.9.9.zip']]];
+$parsed = ql_update_parse_release($relFixture, '1.9.77');
+check('Release 解析识别新版', $parsed !== null && $parsed['has_update'] === true && $parsed['version'] === '9.9.9');
+check('Release 解析同版不提示', ql_update_parse_release($relFixture, '9.9.9')['has_update'] === false);
+$badFixture = $relFixture; $badFixture['assets'][0]['browser_download_url'] = 'https://evil.example/quizlab-v9.9.9.zip';
+check('Release 解析拒绝非官方下载地址', ql_update_parse_release($badFixture, '1.9.77') === null);
+$badFixture = $relFixture; $badFixture['prerelease'] = true;
+check('Release 解析拒绝预发布', ql_update_parse_release($badFixture, '1.9.77') === null);
+$installable = ['enabled' => true, 'has_update' => true, 'version' => '9.9.9',
+    'asset_digest' => 'sha256:' . str_repeat('a', 64), 'current_version' => '1.9.77'];
+$assertThrows = function (array $info, string $v, string $d): bool {
+    try { ql_update_assert_installable($info, $v, $d); return false; }
+    catch (RuntimeException) { return true; }
+};
+check('一键安装校验：确认一致可装', !$assertThrows($installable, '9.9.9', $installable['asset_digest']));
+check('一键安装校验：版本变化拒绝', $assertThrows($installable, '9.9.8', $installable['asset_digest']));
+check('一键安装校验：检测失败拒绝（缓存不装）', $assertThrows($installable + ['check_error' => 'net'], '9.9.9', $installable['asset_digest']));
+$noDigest = $installable; $noDigest['asset_digest'] = '';
+check('一键安装校验：缺摘要拒绝', $assertThrows($noDigest, '9.9.9', ''));
 
 // ---------- 临时安装 ----------
 $tmp = sys_get_temp_dir() . '/quizlab-regression-' . getmypid() . '-' . bin2hex(random_bytes(3));
@@ -359,6 +384,15 @@ $png1x1 = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 check('后台可上传用户头像', $st === 200 && ($r['user']['avatar_url'] ?? '') !== '', "got $st");
 [$st] = $user->upload('admin_avatar_upload', $png1x1, 'avatar.png', ['id' => (int)$studentRow['id']]);
 check('普通用户不能上传他人头像', $st === 403, "got $st");
+// GitHub 检测开关（v1.9.77）：关闭后不外联直接返回；普通用户无权检测/一键更新
+[$st] = $admin->call('update_check_settings', 'POST', ['enabled' => false]);
+[$st, $r] = $admin->call('update_check', 'POST', ['force' => true]);
+check('关闭自动检测后不外联', $st === 200 && ($r['enabled'] ?? null) === false && !array_key_exists('error', $r));
+[$st] = $user->call('update_check', 'POST', []);
+check('普通用户不能检测更新', $st === 403, "got $st");
+[$st] = $user->call('update_from_github', 'POST', []);
+check('普通用户不能一键更新', $st === 403, "got $st");
+$admin->call('update_check_settings', 'POST', ['enabled' => true, 'dismissed_version' => '9.9.9']);
 
 // 退出登录（v1.9.47）：正常 {}、JSON null、BOM 前缀均可退出；标量/列表仍 400 且不退出
 $logoutClient = new Client($base);

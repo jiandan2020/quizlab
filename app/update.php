@@ -697,3 +697,146 @@ function ql_apply_update(string $zipData): array {
             'schema_version' => $manifest['schema_version'] ?? null,
             'backup' => 'data/backups/' . basename($backupDir)];
 }
+
+/** GitHub 版本检测与一键更新（v1.9.77）：仓库写死，不接受传入 URL（防 SSRF）；
+ *  检测结果缓存 6 小时存 settings，管理员进后台时由前端异步触发（懒检测，
+ *  无常驻进程）；下载包先对 GitHub 资产 SHA-256 digest，再走 ql_apply_update
+ *  原有 manifest 哈希/备份/回滚流程。开关 update_check_enabled=0 时完全不外联。 */
+const QL_GITHUB_REPO = 'jiandan2020/quizlab';
+const QL_UPDATE_CHECK_TTL = 21600;   // 检测缓存 6 小时
+
+/** 解析 GitHub latest release 响应（纯函数，回归可测）：结构/命名/地址不合规返回 null */
+function ql_update_parse_release(array $d, string $current): ?array {
+    if (!empty($d['draft']) || !empty($d['prerelease'])) return null;
+    $tag = (string)($d['tag_name'] ?? '');
+    if (!preg_match('/^v(\d+\.\d+\.\d+)$/', $tag, $m)) return null;
+    $version = $m[1];
+    $assetName = 'quizlab-v' . $version . '.zip';
+    $expectUrl = 'https://github.com/' . QL_GITHUB_REPO . '/releases/download/' . $tag . '/' . $assetName;
+    $asset = null;
+    foreach ((array)($d['assets'] ?? []) as $a) {
+        if (is_array($a) && ($a['name'] ?? '') === $assetName) { $asset = $a; break; }
+    }
+    if (!$asset || ($asset['browser_download_url'] ?? '') !== $expectUrl) return null;
+    $size = (int)($asset['size'] ?? 0);
+    if ($size <= 0 || $size > QL_UPDATE_MAX_UPLOAD) return null;
+    $digest = (string)($asset['digest'] ?? '');
+    if ($digest !== '' && !preg_match('/^sha256:[0-9a-f]{64}$/', $digest)) return null;
+    $notes = trim((string)($d['body'] ?? ''));
+    if (function_exists('mb_substr')) $notes = mb_substr($notes, 0, 2000, 'UTF-8');
+    else $notes = substr($notes, 0, 6000);
+    return [
+        'version' => $version,
+        'has_update' => version_compare($version, $current, '>'),
+        'asset_name' => $assetName,
+        'asset_size' => $size,
+        'asset_digest' => $digest,
+        'download_url' => $expectUrl,
+        'release_url' => 'https://github.com/' . QL_GITHUB_REPO . '/releases/tag/' . $tag,
+        'published_at' => (string)($d['published_at'] ?? ''),
+        'notes' => $notes,
+    ];
+}
+
+/** 受限 HTTPS GET：手动跟随重定向（≤3 跳），每跳校验主机白名单；超限/失败抛错 */
+function ql_update_http_get(string $url, int $timeout, int $maxBytes, array $headers = []): string {
+    $hosts = ['api.github.com', 'github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com'];
+    for ($hop = 0; $hop <= 3; $hop++) {
+        $parts = parse_url($url);
+        if (($parts['scheme'] ?? '') !== 'https' || !in_array($parts['host'] ?? '', $hosts, true))
+            throw new RuntimeException('更新地址不合法，已拒绝');
+        $ctx = stream_context_create([
+            'http' => ['method' => 'GET', 'timeout' => $timeout, 'follow_location' => 0,
+                       'ignore_errors' => true,
+                       'header' => implode("\r\n", array_merge(
+                           ['User-Agent: QuizLab-Updater', 'Accept: application/vnd.github+json'], $headers))],
+            'ssl' => ['verify_peer' => true, 'verify_peer_name' => true],
+        ]);
+        $fh = @fopen($url, 'rb', false, $ctx);
+        if ($fh === false) throw new RuntimeException('无法连接 GitHub（网络不通或超时）');
+        $meta = stream_get_meta_data($fh);
+        $status = 0; $location = '';
+        foreach ((array)($meta['wrapper_data'] ?? []) as $h) {
+            if (preg_match('#^HTTP/\S+ (\d+)#', (string)$h, $m)) $status = (int)$m[1];
+            if (stripos((string)$h, 'Location:') === 0) $location = trim(substr((string)$h, 9));
+        }
+        if (in_array($status, [301, 302, 303, 307, 308], true) && $location !== '') {
+            fclose($fh);
+            $url = $location;
+            continue;
+        }
+        if ($status !== 200) { fclose($fh); throw new RuntimeException('GitHub 返回 HTTP ' . $status); }
+        $data = stream_get_contents($fh, $maxBytes + 1);
+        fclose($fh);
+        if ($data === false || strlen($data) > $maxBytes)
+            throw new RuntimeException('GitHub 响应过大，已拒绝');
+        return $data;
+    }
+    throw new RuntimeException('GitHub 重定向次数过多，已拒绝');
+}
+
+function ql_update_setting_set(string $k, string $v): void {
+    db()->prepare("INSERT INTO settings VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+        ->execute([$k, $v]);
+}
+
+/** 检测最新版：缓存未过期直接返回；$force 跳过缓存。失败时有缓存回缓存+error，无缓存只回 error */
+function ql_update_check(bool $force = false): array {
+    $current = ql_current_version();
+    $enabled = setting('update_check_enabled', '1') === '1';
+    $dismissed = setting('update_dismissed_version', '');
+    $base = ['enabled' => $enabled, 'current_version' => $current, 'dismissed_version' => $dismissed];
+    if (!$enabled) return $base + ['has_update' => false];
+    $cached = json_decode(setting('update_check_cache', ''), true);
+    $checkedAt = (int)setting('update_check_at', '0');
+    if (!$force && is_array($cached) && time() - $checkedAt < QL_UPDATE_CHECK_TTL)
+        return $base + $cached + ['checked_at' => $checkedAt, 'cached' => true];
+    try {
+        $raw = ql_update_http_get('https://api.github.com/repos/' . QL_GITHUB_REPO . '/releases/latest', 5, 262144);
+        $d = json_decode($raw, true);
+        $info = is_array($d) ? ql_update_parse_release($d, $current) : null;
+        if ($info === null) throw new RuntimeException('GitHub 最新 Release 结构异常，已忽略');
+        ql_update_setting_set('update_check_cache', (string)json_encode($info, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        ql_update_setting_set('update_check_at', (string)time());
+        return $base + $info + ['checked_at' => time(), 'cached' => false];
+    } catch (Throwable $e) {
+        if (is_array($cached))
+            return $base + $cached + ['checked_at' => $checkedAt, 'cached' => true, 'check_error' => $e->getMessage()];
+        return $base + ['has_update' => false, 'check_error' => $e->getMessage()];
+    }
+}
+
+/** 一键安装前置校验（纯函数，回归可测）：最新检测必须成功（缓存仅供展示，
+ *  刷新失败禁止安装）、必须有 SHA-256 digest、且与用户确认的版本/摘要一致 */
+function ql_update_assert_installable(array $info, string $expectVersion, string $expectDigest): void {
+    if (empty($info['enabled'])) throw new RuntimeException('自动检测更新已关闭');
+    if (!empty($info['check_error']))
+        throw new RuntimeException('最新检测失败，已禁止一键安装（可手动上传更新包）：' . $info['check_error']);
+    if (empty($info['has_update']))
+        throw new RuntimeException('当前已是最新版 v' . ($info['current_version'] ?? ''));
+    if (($info['asset_digest'] ?? '') === '')
+        throw new RuntimeException('GitHub 未提供更新包 SHA-256 摘要，已禁止一键安装（可手动上传更新包）');
+    if ($expectVersion === '' || $expectDigest === ''
+        || !hash_equals((string)$info['version'], $expectVersion)
+        || !hash_equals((string)$info['asset_digest'], $expectDigest))
+        throw new RuntimeException('最新版本已变化（当前 v' . ($info['version'] ?? '?') . '），请重新确认后再更新');
+}
+
+/** 一键更新：强制刷新检测 → 与确认版本/摘要比对 → 下载 → 对 digest → ql_apply_update */
+function ql_update_from_github(string $expectVersion, string $expectDigest): array {
+    $info = ql_update_check(true);
+    ql_update_assert_installable($info, $expectVersion, $expectDigest);
+    $zip = ql_update_http_get((string)$info['download_url'], 60, QL_UPDATE_MAX_UPLOAD);
+    if (strlen($zip) !== (int)$info['asset_size'])
+        throw new RuntimeException('更新包大小与 GitHub 记录不一致，已拒绝');
+    $digest = (string)$info['asset_digest'];
+    if (!hash_equals(substr($digest, 7), hash('sha256', $zip)))
+        throw new RuntimeException('更新包 SHA-256 与 GitHub 记录不一致，已拒绝');
+    $result = ql_apply_update($zip);
+    $result['package_sha256'] = hash('sha256', $zip);
+    $result['source'] = 'github';
+    ql_update_setting_set('update_check_cache', '');
+    ql_update_setting_set('update_check_at', '0');
+    ql_update_setting_set('update_dismissed_version', '');
+    return $result;
+}

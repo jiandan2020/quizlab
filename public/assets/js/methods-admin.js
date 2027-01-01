@@ -68,7 +68,7 @@ const QL_METHODS_ADMIN = {
     },
     async viewAdmin() {
       if (!this.isAdmin) return;
-      if (this.adminSection === 'dashboard') { this.adminDash = await this.api('admin_dashboard'); return; }
+      if (this.adminSection === 'dashboard') { this.adminDash = await this.api('admin_dashboard'); this.checkUpdate(false); return; }
       if (this.adminSection === 'records') { await Promise.all([this.loadSubjects(), this.loadAdminRecords()]); return; }
       if (this.adminSection === 'oplogs') { await this.loadOpLogs(); return; }
       if (this.adminSection === 'loginlogs') { await this.loadLoginLogs(); return; }
@@ -82,6 +82,7 @@ const QL_METHODS_ADMIN = {
       this.site.announcement_enabled = s.announcement_enabled === '1';
       this.site.announcement_text = s.announcement_text || '';
       this.site.brand_title = s.brand_title || 'QuizLab';
+      if (this.adminSection === 'update') this.checkUpdate(false);
     },
     // 关闭记录详情弹窗并作废在途详情请求（筛选/翻页/删除后旧详情不再弹出，v1.9.42）
     closeAdminRecordDetail() {
@@ -229,6 +230,51 @@ const QL_METHODS_ADMIN = {
       xhr.send(fd);
     },
     reloadAfterUpdate() { location.reload(); },
+    // GitHub 版本检测（v1.9.77）：进后台懒检测（服务端缓存 6 小时），失败静默不打扰
+    async checkUpdate(force) {
+      if (this.upd.checking) return;
+      this.upd.checking = true;
+      try { this.upd.check = await this.api('update_check', 'POST', { force: !!force }, { timeout: 20000 }); }
+      catch (e) { if (force) this.toast(e.message); }
+      finally { this.upd.checking = false; }
+    },
+    async dismissUpdate() {
+      if (!this.upd.check || !this.upd.check.version) return;
+      try {
+        await this.api('update_check_settings', 'POST', { dismissed_version: this.upd.check.version });
+        this.upd.check.dismissed_version = this.upd.check.version;
+      } catch (e) { this.toast(e.message); }
+    },
+    updateCheckEnabled() {
+      if (this.upd.check && typeof this.upd.check.enabled === 'boolean') return this.upd.check.enabled;
+      return this.settings.update_check_enabled !== '0';
+    },
+    async toggleUpdateCheck() {
+      const on = !this.updateCheckEnabled();
+      try {
+        const d = await this.api('update_check_settings', 'POST', { enabled: on });
+        this.settings.update_check_enabled = d.enabled ? '1' : '0';
+        if (this.upd.check) this.upd.check.enabled = d.enabled;
+        if (on) this.checkUpdate(true);
+      } catch (e) { this.toast(e.message); }
+    },
+    async applyGithubUpdate() {
+      const c = this.upd.check;
+      if (!c || !c.has_update || this.upd.ghPhase || this.upd.phase) return;
+      if (!(await this.askConfirm('从 GitHub 下载 v' + c.version + '（' + this.fmtSize(c.asset_size) + '）并更新系统？\n服务端会校验包哈希，更新前自动备份当前代码，数据库不动；失败自动回滚，更新期间站点短暂维护。',
+        { title: '一键更新', okText: '确定更新' }))) return;
+      this.upd.ghPhase = 'installing'; this.upd.result = null; this.upd.error = '';
+      try {
+        const d = await this.api('update_from_github', 'POST',
+          { version: c.version, digest: c.asset_digest || '' }, { timeout: 180000 });
+        if (d.to_version !== c.version) throw new Error('安装版本与确认版本不一致（v' + d.to_version + '），请刷新核对');
+        this.upd.result = d; this.settings.version = d.to_version;
+        if (this.upd.check) { this.upd.check.has_update = false; this.upd.check.current_version = d.to_version; }
+        this.toast('更新成功，请刷新页面', 'success');
+      } catch (e) {
+        this.upd.error = e.message; this.toast(e.message);
+      } finally { this.upd.ghPhase = ''; }
+    },
     openEditUser(u) { this.editUser = { id: u.id, username: u.username, nickname: u.nickname || '', avatar_url: u.avatar_url || '', role: u.role, status: +u.status }; this.editUserOpen = true; },
     async saveEditUser() {
       if (!this.editUser || this.editUserSaving) return;
