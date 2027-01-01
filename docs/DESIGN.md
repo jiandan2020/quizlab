@@ -99,7 +99,9 @@ tokens→base→layout→components→auth→practice→admin→responsive 固�
 （历史补丁堆积已在 v1.9.0 合并清理）。组件自身断点规则随组件文件，
 responsive.css 只放页面级手机开放布局覆盖；移动规则到别的文件前先确认
 不会改变同选择器级联胜负。`public/assets/style.css` 是兼容旧更新器的
-保留文件，不再被页面引用，不要往里加样式。改完跑基线截图对比桌面/手机
+保留文件，不再被页面引用，不要往里加样式。改完先跑计算样式对比
+`node scripts/regression-css.mjs --baseline <上一版 tag>`（390/768/769/1280
+× 浅/深色，有意改动用 `--allow` 豁免并说明），再跑基线截图对比桌面/手机
 × 浅色/深色，确认无意外变化。
 
 ## 文案

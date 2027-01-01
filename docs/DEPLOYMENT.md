@@ -97,10 +97,20 @@ fallback，需 `AllowOverride FileInfo` + `mod_rewrite`）。
 php -S 127.0.0.1:8765 -t public        # 本地试运行，打开 http://127.0.0.1:8765
 php scripts/regression.php             # 回归测试（临时库，不碰真实 data/）
 node scripts/baseline-screenshots.mjs  # 基线截图（桌面/手机 × 浅/深色，需 Chromium）
+node scripts/regression-css.mjs --baseline v1.9.71  # 计算样式对比（见下）
 php scripts/make-manifest.php          # 暂存新增文件后，刷新 app/manifest.json
 php scripts/make-manifest.php --check  # 只读检查清单是否最新
 sh scripts/regression-release-package.sh # 在独立临时目录验证已提交代码的打包与更新
 ```
+
+样式改动验收（自动化计算样式对比）：改 CSS 的 PR 合并前，跑
+`node scripts/regression-css.mjs --baseline <上一版 tag>`，脚本以同一探针
+DOM 在 390/768/769/1280 视口 × 浅/深色下对比基准与当前工作区的
+`getComputedStyle` 关键属性及元素尺寸（优先 Playwright，未装则 Chromium
+CDP 兜底，零新增依赖）。无差异退出码 0；有意改动用 `--allow` 清单逐条
+豁免（探针名 + 属性名）并在 PR 说明，未豁免差异退出码 1、不得合并。
+截图验收（baseline-screenshots.mjs）照常保留，两者互补；本检查不进 CI
+必过项（前端样式不进 CI 的既定规则不变），由改样式的人本地跑并贴结果。
 
 ## 发布规范（GitHub Release）
 
