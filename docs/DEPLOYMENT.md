@@ -120,11 +120,15 @@ CDP 兜底，零新增依赖；要求 Node >= 22，CDP 兜底用全局 WebSocket
   `scripts/` 等仓库顶层文件，站内更新器会整包拒绝。
 - 附件文件名固定为 `quizlab-v<版本号>.zip`（如 `quizlab-v1.9.67.zip`），
   不要加 `-update` 等后缀。
-- 干净更新包由 CI 自动打：推送 `v<版本号>` tag 触发
-  `.github/workflows/release.yml`，运行 `scripts/build-release-package.sh`
-  通过回归后，从 tag 对应的 Git 提交打包；校验 manifest、ZIP 及版本后上传。
-  若已有同名附件，上传会失败而不会覆盖。手动打包时，先提交代码与最新
-  manifest，再运行 `sh scripts/build-release-package.sh`；本地未跟踪文件不入包。
+- 干净更新包由 CI 自动打、自动发：PR 合并到 `main` 后若 `VERSION`
+  与合并前不同，`.github/workflows/release.yml` 自动检测新版本号，
+  跑完 CI 回归后运行 `scripts/build-release-package.sh` 打包，并自动
+  创建 `v<版本号>` tag 与 Release、附上干净更新包，不再需要手动推 tag。
+  `VERSION` 未变的合并只跑普通 CI、不发包；同版本 Release 已存在时
+  自动跳过、不覆盖。手动推送 `v<版本号>` tag 仍可触发同一流程（tag
+  必须与 `VERSION` 一致），重跑会覆盖同名附件并刷新说明。手动打包时，
+  先提交代码与最新 manifest，再运行 `sh scripts/build-release-package.sh`；
+  本地未跟踪文件不入包。
 - 干净更新包结构：顶层 `quizlab/` 目录，内含且仅含 `app/`、`public/`、
   `VERSION`、`README.md`；不含 `.gitignore`、`LICENSE`、`scripts/`、
   `data/`、数据库及任何敏感信息（密钥、令牌、账号凭据、站点私有配置）。
@@ -168,7 +172,11 @@ CDP 兜底，零新增依赖；要求 Node >= 22，CDP 兜底用全局 WebSocket
 
 - 说明内容须与 `CHANGELOG.md` 对应版本条目一致：新增归「新增」、
   修复归「修复」、其余归「改动」，不要把修复混进改动里带过。
-- CI 自动创建 Release 时说明可能只有自动生成内容，发版后须按上表
-  补齐四节再对外公布；补齐前不要把 Release 链接当正式发布发出去。
+- Release 说明由 CI 用 `scripts/release-notes.py` 从 `CHANGELOG.md`
+  对应版本条目自动生成四节：条目里写了「新增/修复/改动」小节就按
+  小节归类，没写则按句分类（修复类句子归「修复」、新增类归「新增」、
+  其余归「改动」），「包文件」节与 AI 辅助创作声明自动补齐。
+  `CHANGELOG.md` 没有对应版本条目时 CI 直接失败、不发包，所以升
+  `VERSION` 的 PR 必须同时写好该版 CHANGELOG 条目。
 - 发版核对在原有包结构、版本与 manifest 检查之外，增加一项：
   Release 说明四节齐全且与 CHANGELOG 一致。
