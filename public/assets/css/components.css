@@ -372,7 +372,7 @@ button,input,select,textarea{font-family:var(--ql-font-sans)}
   .section-block{margin-bottom:8px;padding:18px 0;border-bottom:1px solid var(--ql-border)}
   .section-block:last-child{border-bottom:none}
   .filter-bar{padding:14px 0;margin:10px 0 6px;border-bottom:1px solid var(--ql-border)}
-  .filter-bar .search-field input,.filter-bar .search-field select{background:var(--ql-muted-bg);border-color:transparent}
+  .filter-bar .search-field input,.filter-bar .search-field select{background:var(--ql-surface);border:1px solid var(--ql-border)}
   .empty-state{padding:44px 8px}
   .empty-ic{background:transparent;border-radius:0}
   .qtable-wrap{background:transparent;border:none;border-radius:0;box-shadow:none}
@@ -494,9 +494,9 @@ button,input,select,textarea{font-family:var(--ql-font-sans)}
   .pro-page .filter-bar .search-field>label,.pro-page .pro-query .search-field>label{display:block;flex:0 0 80px;margin:0;text-align:right;font-size:14px;color:var(--ql-pro-text);white-space:nowrap}
   [data-theme=dark] .pro-page .filter-bar .search-field>label,[data-theme=dark] .pro-page .pro-query .search-field>label{color:var(--ql-text)}
   .pro-page .filter-bar .search-field>label::after,.pro-page .pro-query .search-field>label::after{content:"：";margin-left:1px}
-  .pro-page .filter-bar .search-field input,.pro-page .filter-bar .search-field select,.pro-page .pro-query .search-field input,.pro-page .pro-query .search-field select{flex:1;min-width:0;width:auto!important;height:32px;min-height:32px;border-radius:6px;font-size:14px;background:var(--ql-pro-input-fill);border:1px solid transparent;padding:4px 11px;transition:background .2s,border-color .2s,box-shadow .2s}
+  .pro-page .filter-bar .search-field input,.pro-page .filter-bar .search-field select,.pro-page .pro-query .search-field input,.pro-page .pro-query .search-field select{flex:1;min-width:0;width:auto!important;height:32px;min-height:32px;border-radius:6px;font-size:14px;background:var(--ql-surface);border:1px solid var(--ql-pro-border);padding:4px 11px;transition:background .2s,border-color .2s,box-shadow .2s}
   .pro-page .filter-bar .search-field select,.pro-page .pro-query .search-field select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238c8c8c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
-  [data-theme=dark] .pro-page .filter-bar .search-field input,[data-theme=dark] .pro-page .filter-bar .search-field select,[data-theme=dark] .pro-page .pro-query .search-field input,[data-theme=dark] .pro-page .pro-query .search-field select{background-color:var(--ql-pro-input-fill);border-color:transparent;color:var(--ql-text)}
+  [data-theme=dark] .pro-page .filter-bar .search-field input,[data-theme=dark] .pro-page .filter-bar .search-field select,[data-theme=dark] .pro-page .pro-query .search-field input,[data-theme=dark] .pro-page .pro-query .search-field select{background-color:var(--ql-surface);border-color:var(--ql-border-strong);color:var(--ql-text)}
   .pro-page .filter-bar .search-field input::placeholder,.pro-page .pro-query .search-field input::placeholder{color:var(--ql-pro-text-quaternary)}
   [data-theme=dark] .pro-page .filter-bar .search-field input::placeholder,[data-theme=dark] .pro-page .pro-query .search-field input::placeholder{color:rgba(255,255,255,.3)}
   @media(hover:hover){.pro-page .filter-bar .search-field input:hover,.pro-page .filter-bar .search-field select:hover,.pro-page .pro-query .search-field input:hover,.pro-page .pro-query .search-field select:hover{background-color:var(--ql-pro-fill-secondary)}[data-theme=dark] .pro-page .filter-bar .search-field input:hover,[data-theme=dark] .pro-page .filter-bar .search-field select:hover,[data-theme=dark] .pro-page .pro-query .search-field input:hover,[data-theme=dark] .pro-page .pro-query .search-field select:hover{background-color:var(--ql-pro-dark-border)}}
@@ -677,3 +677,20 @@ button,input,select,textarea{font-family:var(--ql-font-sans)}
 .q-anim{animation-duration:.4s;animation-timing-function:var(--ql-anim);animation-fill-mode:both;will-change:transform,opacity}
 .q-anim.q-dir-next{animation-name:ql-q-next}
 .q-anim.q-dir-prev{animation-name:ql-q-prev}
+
+/* v1.9.83 筛选栏统一：a-input/a-select/原生控件同为白底边框 32px 6px 圆角 */
+.pro-query .search-field>.ant-input,.filter-bar .search-field>.ant-input{height:32px;min-height:32px;border-radius:6px;background:var(--ql-surface);border:1px solid var(--ql-pro-border);font-size:14px;padding:4px 11px;box-shadow:none}
+.pro-query .search-field .ant-select-selector,.filter-bar .search-field .ant-select-selector{height:32px!important;min-height:32px;border-radius:6px!important;background:var(--ql-surface)!important;border:1px solid var(--ql-pro-border)!important;box-shadow:none!important;align-items:center}
+.pro-query .search-field .ant-select-selection-item,.filter-bar .search-field .ant-select-selection-item{line-height:30px}
+[data-theme=dark] .pro-query .search-field>.ant-input,[data-theme=dark] .filter-bar .search-field>.ant-input{background:var(--ql-surface);border-color:var(--ql-border-strong);color:var(--ql-text)}
+[data-theme=dark] .pro-query .search-field .ant-select-selector,[data-theme=dark] .filter-bar .search-field .ant-select-selector{background:var(--ql-surface)!important;border-color:var(--ql-border-strong)!important}
+/* v1.9.83 加载遮罩：只盖内容区，不遮顶栏/头像 */
+.ql-loading-mask{position:fixed;top:56px;left:232px;right:0;bottom:0;z-index:calc(var(--ql-z-topbar) - 1);display:flex;align-items:center;justify-content:center;background:rgba(240,242,245,.72);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+[data-theme=dark] .ql-loading-mask{background:rgba(9,13,20,.72)}
+.layout.quiz-mode .ql-loading-mask{top:0;left:0}
+@media(max-width:991px){.ql-loading-mask{left:0}}
+@media(max-width:768px){.ql-loading-mask{top:52px;left:0}.layout.quiz-mode .ql-loading-mask{top:0}}
+/* v1.9.83 操作列文字按钮统一：可点蓝字、不可点灰字无底色 */
+.admin-ops .ant-btn-link{height:auto;min-height:0;padding:0 4px;font-size:14px}
+.admin-ops .ant-btn-link:disabled,.link-btn:disabled{color:var(--ql-pro-text-quaternary)!important;background:transparent!important;border:none!important;box-shadow:none!important;cursor:not-allowed}
+[data-theme=dark] .admin-ops .ant-btn-link:disabled,[data-theme=dark] .link-btn:disabled{color:rgba(255,255,255,.25)!important}
