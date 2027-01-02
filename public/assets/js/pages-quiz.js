@@ -1,15 +1,18 @@
 // 答题页与成绩报告模板（Vue 模板字符串片段，由 app.js 外壳按原顺序拼接）
+// Ant Design Vue Phase 5：仅换外围展示——结束/上一题/下一题/交卷与答题卡题号 a-button、顶部与答题卡进度 a-progress、题型 a-tag、设置 a-switch、加载 a-spin、报告按钮/a-tag；选项点击、计时显示、保存/判分/交卷逻辑与事件原样不动，沉浸答题保留。每处 v-if="antdReady" 降级。
 const QL_TPL_QUIZ = `    <!-- 答题 -->
     <div v-if="quiz" class="card quiz-card">
       <!-- 答题专用顶栏：返回 + 练习名称 + 设置（自动提交/自动下一题收在设置里） -->
       <div class="qm-head">
         <button type="button" class="qm-icon-btn" aria-label="返回首页" @click="go('home')" v-html="icon('back')"></button>
         <div class="qm-title">{{ quiz.kind==='exam' ? (quiz.attempt.session_name || (quiz.attempt.paper_name ? '固定试卷 · '+quiz.attempt.paper_name : '模拟考试')) : (quiz.attempt.title || MODES[quiz.attempt.mode] || quiz.attempt.mode) }}</div>
-        <button v-if="quiz.kind==='practice'" type="button" class="qm-end-btn" :disabled="quiz.finishing" @click="finishPractice">{{ quiz.finishing ? '结束中…' : '结束练习' }}</button>
+        <a-button v-if="antdReady && quiz.kind==='practice'" class="qm-end-btn" :disabled="quiz.finishing" @click="finishPractice">{{ quiz.finishing ? '结束中…' : '结束练习' }}</a-button>
+        <button v-else-if="quiz.kind==='practice'" type="button" class="qm-end-btn" :disabled="quiz.finishing" @click="finishPractice">{{ quiz.finishing ? '结束中…' : '结束练习' }}</button>
         <button type="button" class="qm-icon-btn" aria-label="答题设置" @click="quizSheet=true" v-html="icon('gear')"></button>
       </div>
       <!-- 本次进度：已答题数 / 总题数（沿用已答状态，跳题回看不重复计数） -->
-      <div class="qm-progress qm-progress-top" role="progressbar" aria-label="本次已答进度" aria-valuemin="0" :aria-valuemax="quiz.attempt.total_count" :aria-valuenow="quizDone">
+      <a-progress v-if="antdReady" class="qm-progress qm-progress-top ql-antd-progress" :percent="quizProgressBarPct" :show-info="false" status="normal" :stroke-width="4" aria-label="本次已答进度"/>
+      <div v-else class="qm-progress qm-progress-top" role="progressbar" aria-label="本次已答进度" aria-valuemin="0" :aria-valuemax="quiz.attempt.total_count" :aria-valuenow="quizDone">
         <span :style="{width: quizProgressBarPct + '%'}"></span>
       </div>
       <div v-if="quizSheet" class="qm-sheet-mask" @click.self="quizSheet=false">
@@ -17,7 +20,8 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
           <div class="qm-sheet-head"><span>答题设置</span>
             <button type="button" class="qm-icon-btn" aria-label="关闭" @click="quizSheet=false" v-html="icon('close')"></button></div>
           <div class="qm-sheet-row"><span>自动下一题</span>
-            <button type="button" class="ant-switch" :class="{on: practicePrefs.autoNext}" role="switch" :aria-checked="practicePrefs.autoNext" @click="togglePracticePref('autoNext')"><span class="switch-handle"></span></button></div>
+            <a-switch v-if="antdReady" class="ql-antd-switch" aria-label="自动下一题" :checked="practicePrefs.autoNext" @change="togglePracticePref('autoNext')"/>
+            <button v-else type="button" class="ant-switch" :class="{on: practicePrefs.autoNext}" role="switch" :aria-checked="practicePrefs.autoNext" @click="togglePracticePref('autoNext')"><span class="switch-handle"></span></button></div>
           <p class="muted qm-sheet-note">练习：单选/判断答对自动下一题、答错停留看反馈；多选点下一题先判分看反馈，再点下一题切题。{{ isMemorize() ? '背题模式直接显示参考答案。' : '' }}<br>考试：选答自动下一题；多选点选即自动保存，交卷后统一判分。</p>
         </div>
       </div>
@@ -25,26 +29,27 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
       <div class="quiz-main">
       <div class="qm-meta">
         <div class="qm-type-row">
-          <span class="qm-type-pill">{{ curQ ? TYPE[curQ.type] : '加载中' }}</span>
+          <a-tag v-if="antdReady" color="blue" class="ql-antd-tag">{{ curQ ? TYPE[curQ.type] : '加载中' }}</a-tag>
+          <span v-else class="qm-type-pill">{{ curQ ? TYPE[curQ.type] : '加载中' }}</span>
           <span v-if="quiz.kind==='exam'" class="qm-timer" :class="{low: timerLow}">{{ timerText }}</span>
           <span class="qm-count">已答 {{ quizDone }} / {{ quiz.attempt.total_count }} · 第 {{ quiz.idx+1 }} 题</span>
-          <span v-if="curQ && curQ._grading" class="ql-grading"><span v-html="spin"></span>判分中</span>
+          <span v-if="curQ && curQ._grading" class="ql-grading"><a-spin v-if="antdReady" size="small"/><span v-else v-html="spin"></span>判分中</span>
           <button v-if="quiz.kind==='exam' && curQ" type="button" class="qm-fav-btn" :class="{active: curQ.marked}" :disabled="quiz.submittingExam" :aria-pressed="!!curQ.marked" :aria-label="curQ.marked ? '取消标记存疑' : '标记存疑'" :title="curQ.marked ? '已标记存疑' : '标记存疑'" @click="toggleMark"><span class="btn-ic" v-html="icon('wrongbook')"></span></button>
           <button v-if="curQ" type="button" class="qm-fav-btn" :class="{active: curQ.fav}" :aria-pressed="!!curQ.fav" :aria-label="curQ.fav ? '取消收藏本题' : '收藏本题'" :title="curQ.fav ? '已收藏' : '收藏'" @click="toggleFav(curQ.question_id)"><span class="btn-ic" v-html="icon('star')"></span></button>
         </div>
       </div>
       <div v-if="quiz.kind==='exam' && examSaveFailed" class="feedback bad">
         有 {{ examSaveFailed }} 道题的作答未保存成功，已保留待重试，保存成功前不能手动交卷。<template v-if="quiz.saveConflict">（含 {{ quiz.saveConflict }} 道与服务器答案不一致，可能在其他标签页作答过）</template>退出再续考也会恢复。
-        <button type="button" @click="retryFailedSaves(quiz)">重试保存</button>
+        <a-button v-if="antdReady" size="small" @click="retryFailedSaves(quiz)">重试保存</a-button><button v-else type="button" @click="retryFailedSaves(quiz)">重试保存</button>
       </div>
       <div v-if="quiz.kind==='practice' && quiz.practiceFailed" class="feedback bad">
         有 {{ quiz.practiceFailed }} 道作答未保存成功，请重试后再结束练习。
-        <button type="button" @click="retryPracticeFailures(quiz)">重试提交</button>
+        <a-button v-if="antdReady" size="small" @click="retryPracticeFailures(quiz)">重试提交</a-button><button v-else type="button" @click="retryPracticeFailures(quiz)">重试提交</button>
       </div>
-      <div v-if="quiz.submittingExam && quiz.saveState==='saving'" class="feedback ql-inline-loading"><span v-html="spin"></span>保存中…</div>
-      <div v-else-if="quiz.submittingExam" class="feedback ql-inline-loading"><span v-html="spin"></span>交卷中，请勿重复操作</div>
-      <div v-if="!curQ && currentChunkError" class="feedback bad" role="alert">试题加载失败，请检查网络后重试。<button type="button" @click="ensureChunk(quiz.idx)">重试</button></div>
-      <div v-else-if="quizLoading || !curQ" class="q-content muted ql-inline-loading"><span v-html="spin"></span>加载中…</div>
+      <div v-if="quiz.submittingExam && quiz.saveState==='saving'" class="feedback ql-inline-loading"><a-spin v-if="antdReady" size="small"/><span v-else v-html="spin"></span>保存中…</div>
+      <div v-else-if="quiz.submittingExam" class="feedback ql-inline-loading"><a-spin v-if="antdReady" size="small"/><span v-else v-html="spin"></span>交卷中，请勿重复操作</div>
+      <div v-if="!curQ && currentChunkError" class="feedback bad" role="alert">试题加载失败，请检查网络后重试。<a-button v-if="antdReady" size="small" @click="ensureChunk(quiz.idx)">重试</a-button><button v-else type="button" @click="ensureChunk(quiz.idx)">重试</button></div>
+      <div v-else-if="quizLoading || !curQ" class="q-content muted ql-inline-loading"><a-spin v-if="antdReady" size="small"/><span v-else v-html="spin"></span>加载中…</div>
       <div v-else class="q-anim" :key="quiz.attempt.id + '-' + quiz.idx" :class="quizDir >= 0 ? 'q-dir-next' : 'q-dir-prev'">
       <div class="q-content">{{ curQ.content }}</div>
       <div v-if="curQ.invalid_snapshot" class="feedback bad" role="alert">本题信息损坏，无法作答，请跳过。<span v-if="quiz.kind==='exam'">交卷时本题按零分结算，不计入累计练习与错题。</span></div>
@@ -70,19 +75,35 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
       <!-- 题库/章节标题在题目（选项与解析）下方，解析弹出时位于标题上方 -->
       <p v-if="curQ.subject_name || curQ.chapter_name" class="qm-chapter qm-chapter-below">{{ [curQ.subject_name, curQ.chapter_name].filter(Boolean).join(' · ') }}</p>
       </div>
-      <p class="quiz-card-toggle"><button @click="showCard=!showCard">{{ showCard ? '收起答题卡' : '展开答题卡' }}（已答 {{ quizDone }}/{{ quiz.attempt.total_count }}）</button></p>
+      <p class="quiz-card-toggle"><a-button v-if="antdReady" type="text" @click="showCard=!showCard">{{ showCard ? '收起答题卡' : '展开答题卡' }}（已答 {{ quizDone }}/{{ quiz.attempt.total_count }}）</a-button><button v-else @click="showCard=!showCard">{{ showCard ? '收起答题卡' : '展开答题卡' }}（已答 {{ quizDone }}/{{ quiz.attempt.total_count }}）</button></p>
       <!-- 底部固定操作（练习/考试统一）：上一题 / 下一题 / 结束或交卷，无提交按钮；
            考试多选点选自动保存、下一题直接切；练习多选下一题先判分停留、再点切题；单选判断选答自动下一题 -->
       <div class="row quiz-actions">
-        <button @click="move(-1)" :disabled="quiz.idx===0">上一题</button>
-        <button v-if="quiz.idx<quiz.attempt.total_count-1" class="primary" @click="move(1)">下一题</button>
+        <a-button v-if="antdReady" @click="move(-1)" :disabled="quiz.idx===0">上一题</a-button>
+        <button v-else @click="move(-1)" :disabled="quiz.idx===0">上一题</button>
+        <template v-if="quiz.idx<quiz.attempt.total_count-1">
+          <a-button v-if="antdReady" type="primary" @click="move(1)">下一题</a-button>
+          <button v-else class="primary" @click="move(1)">下一题</button>
+        </template>
         <template v-if="quiz.kind==='practice'">
-          <button v-if="quiz.idx>=quiz.attempt.total_count-1" class="primary" :disabled="quiz.finishing" @click="finishPractice">{{ quiz.finishing ? '结束中…' : '结束练习' }}</button>
-          <button v-else class="quiz-finish-btn" :disabled="quiz.finishing" @click="finishPractice">{{ quiz.finishing ? '结束中…' : '结束练习' }}</button>
+          <template v-if="quiz.idx>=quiz.attempt.total_count-1">
+            <a-button v-if="antdReady" type="primary" :disabled="quiz.finishing" @click="finishPractice">{{ quiz.finishing ? '结束中…' : '结束练习' }}</a-button>
+            <button v-else class="primary" :disabled="quiz.finishing" @click="finishPractice">{{ quiz.finishing ? '结束中…' : '结束练习' }}</button>
+          </template>
+          <template v-else>
+            <a-button v-if="antdReady" class="quiz-finish-btn" :disabled="quiz.finishing" @click="finishPractice">{{ quiz.finishing ? '结束中…' : '结束练习' }}</a-button>
+            <button v-else class="quiz-finish-btn" :disabled="quiz.finishing" @click="finishPractice">{{ quiz.finishing ? '结束中…' : '结束练习' }}</button>
+          </template>
         </template>
         <template v-else>
-          <button v-if="quiz.idx>=quiz.attempt.total_count-1" class="primary" :disabled="quiz.submittingExam" @click="submitExam(false)">{{ quiz.submittingExam ? '交卷中…' : '交卷' }}</button>
-          <button v-else :disabled="quiz.submittingExam" @click="submitExam(false)">{{ quiz.submittingExam ? '交卷中…' : '交卷' }}</button>
+          <template v-if="quiz.idx>=quiz.attempt.total_count-1">
+            <a-button v-if="antdReady" type="primary" :disabled="quiz.submittingExam" @click="submitExam(false)">{{ quiz.submittingExam ? '交卷中…' : '交卷' }}</a-button>
+            <button v-else class="primary" :disabled="quiz.submittingExam" @click="submitExam(false)">{{ quiz.submittingExam ? '交卷中…' : '交卷' }}</button>
+          </template>
+          <template v-else>
+            <a-button v-if="antdReady" :disabled="quiz.submittingExam" @click="submitExam(false)">{{ quiz.submittingExam ? '交卷中…' : '交卷' }}</a-button>
+            <button v-else :disabled="quiz.submittingExam" @click="submitExam(false)">{{ quiz.submittingExam ? '交卷中…' : '交卷' }}</button>
+          </template>
         </template>
       </div>
       </div>
@@ -92,7 +113,8 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
       <div class="answer-card-head"><span>答题卡<span class="answer-card-head-count"> · 已答 {{ quizDone }}/{{ quiz.attempt.total_count }}</span></span><button type="button" class="qm-icon-btn answer-card-close" aria-label="关闭答题卡" @click="showCard=false" v-html="icon('close')"></button></div>
       <div class="answer-card-progress">
         <div class="answer-card-progress-row"><span>已答 {{ quizDone }} / {{ quiz.attempt.total_count }}</span><span>{{ quizProgressLabel }}</span></div>
-        <div class="answer-card-progress-bar" role="progressbar" aria-label="答题卡已答进度" aria-valuemin="0" :aria-valuemax="quiz.attempt.total_count" :aria-valuenow="quizDone"><span :style="{width: quizProgressBarPct + '%'}"></span></div>
+        <a-progress v-if="antdReady" class="answer-card-progress-bar ql-antd-progress" :percent="quizProgressBarPct" :show-info="false" status="normal" :stroke-width="6" aria-label="答题卡已答进度"/>
+        <div v-else class="answer-card-progress-bar" role="progressbar" aria-label="答题卡已答进度" aria-valuemin="0" :aria-valuemax="quiz.attempt.total_count" :aria-valuenow="quizDone"><span :style="{width: quizProgressBarPct + '%'}"></span></div>
       </div>
       <div class="answer-card-tabs" role="tablist" aria-label="答题卡筛选">
         <button type="button" role="tab" :aria-selected="cardFilter==='all'" :class="{active: cardFilter==='all'}" @click="cardFilter='all'">全部 {{ cardCounts.all }}</button>
@@ -100,9 +122,14 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
         <button type="button" role="tab" :aria-selected="cardFilter==='fav'" :class="{active: cardFilter==='fav'}" @click="cardFilter='fav'">收藏 {{ cardCounts.fav }}</button>
       </div>
       <div class="answer-card">
-        <button v-for="i in cardWindow" :key="i"
+        <template v-for="i in cardWindow" :key="i">
+        <a-button v-if="antdReady"
+          :class="{done: quiz.states ? (quiz.states[i]==='a' || quiz.states[i]==='b') : (quiz.attempt.questions[i] && quiz.attempt.questions[i].selected.length), marked: quiz.states ? (quiz.states[i]==='m' || quiz.states[i]==='b') : (quiz.attempt.questions[i] && quiz.attempt.questions[i].marked), current: i===quiz.idx}"
+          :aria-label="'第 '+(i+1)+' 题' + ((quiz.states && (quiz.states[i]==='a' || quiz.states[i]==='b')) ? '，已答' : '，未答') + ((quiz.states && (quiz.states[i]==='m' || quiz.states[i]==='b')) ? '，已标记' : '')" @click="jump(i)">{{ i+1 }}</a-button>
+        <button v-else
           :class="{done: quiz.states ? (quiz.states[i]==='a' || quiz.states[i]==='b') : (quiz.attempt.questions[i] && quiz.attempt.questions[i].selected.length), marked: quiz.states ? (quiz.states[i]==='m' || quiz.states[i]==='b') : (quiz.attempt.questions[i] && quiz.attempt.questions[i].marked), current: i===quiz.idx}"
           :aria-label="'第 '+(i+1)+' 题' + ((quiz.states && (quiz.states[i]==='a' || quiz.states[i]==='b')) ? '，已答' : '，未答') + ((quiz.states && (quiz.states[i]==='m' || quiz.states[i]==='b')) ? '，已标记' : '')" @click="jump(i)">{{ i+1 }}</button>
+        </template>
       </div>
       <div class="answer-card-legend" aria-label="答题卡状态说明">
         <span><i class="lg done"></i>已答</span><span><i class="lg current"></i>当前</span><span><i class="lg marked"></i>标记</span><span><i class="lg"></i>未答</span>
@@ -132,12 +159,12 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
             <li class="done current"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">{{ report.kind==='exam' ? '已交卷' : '已完成' }}</span><small>{{ report.submitted_at ? fmtTime(report.submitted_at) : '—' }}</small></div></li>
           </ol>
         </div>
-        <p class="result-actions"><button v-if="!report.result_hidden" class="primary" @click="reportMode='detail'; reportTab='all'">查看报告</button> <button @click="go('home')">返回首页</button> <button @click="go('wrong')">看错题本</button></p>
+        <p class="result-actions"><template v-if="!report.result_hidden"><a-button v-if="antdReady" type="primary" @click="reportMode='detail'; reportTab='all'">查看报告</a-button><button v-else class="primary" @click="reportMode='detail'; reportTab='all'">查看报告</button></template> <a-button v-if="antdReady" @click="go('home')">返回首页</a-button><button v-else @click="go('home')">返回首页</button> <a-button v-if="antdReady" @click="go('wrong')">看错题本</a-button><button v-else @click="go('wrong')">看错题本</button></p>
       </div>
       <template v-else>
       <div class="card report-head">
         <div class="report-head-top"><h2>{{ reportTitle }}</h2>
-          <div class="report-head-ops"><button @click="go('wrong')">看错题本</button> <button class="primary" @click="go(view==='records' ? 'records' : 'home')">{{ view==='records' ? '返回学习记录' : '返回首页' }}</button></div>
+          <div class="report-head-ops"><a-button v-if="antdReady" @click="go('wrong')">看错题本</a-button><button v-else @click="go('wrong')">看错题本</button> <a-button v-if="antdReady" type="primary" @click="go(view==='records' ? 'records' : 'home')">{{ view==='records' ? '返回学习记录' : '返回首页' }}</a-button><button v-else class="primary" @click="go(view==='records' ? 'records' : 'home')">{{ view==='records' ? '返回学习记录' : '返回首页' }}</button></div>
         </div>
         <div v-if="report.save_warning" class="feedback bad"><span class="feedback-ic bad" v-html="icon('warn')"></span>本场交卷时有 {{ (report.save_failed_question_ids || []).length || '' }} 道作答未能保存成功，成绩按服务器已保存的答案计算，未保存的作答不计分。</div>
         <div class="report-head-body">
@@ -147,7 +174,7 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
             <div><span class="desc-label">开始时间：</span>{{ fmtTime(report.started_at) }}</div>
             <div><span class="desc-label">{{ report.kind==='exam' ? '交卷时间' : '完成时间' }}：</span>{{ report.submitted_at ? fmtTime(report.submitted_at) : '—' }}</div>
             <div><span class="desc-label">题量：</span>{{ report.total_count }} 题</div>
-            <div><span class="desc-label">状态：</span><span class="status-dot is-success">已完成</span></div>
+            <div><span class="desc-label">状态：</span><a-tag v-if="antdReady" color="success" class="ql-antd-tag">已完成</a-tag><span v-else class="status-dot is-success">已完成</span></div>
           </div>
           <div class="report-stats">
             <div><div class="muted">得分</div><div class="stat-num">{{ report.earned_score }}<span class="stat-suffix"> / {{ report.total_score }}</span></div></div>
@@ -181,17 +208,17 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
               <td class="col-no">{{ item.i+1 }}</td>
               <td class="col-stem"><button type="button" class="stem-link" :title="item.q.content" :aria-expanded="expandedQ.report === item.q.id" @click="toggleExpand('report', item.q.id)"><span class="stem-no">{{ item.i+1 }}. </span><span class="stem-text">{{ item.q.content }}</span></button><div class="stem-meta"><span class="stem-meta-subject">{{ item.q.chapter_name || item.q.subject_name || '' }}</span><span class="stem-meta-rest"> · {{ TYPE[item.q.type] }} · {{ item.q.is_correct ? '正确' : '错误' }} · {{ item.q.score }}/{{ item.q.max_score }} 分</span></div></td>
               <td class="col-chapter" :title="item.q.chapter_name || ''"><span class="chapter-cell">{{ item.q.chapter_name || '—' }}</span></td>
-              <td class="col-type"><span class="badge type-tag compact-tag" :class="'tag-' + item.q.type">{{ TYPE[item.q.type] }}</span></td>
-              <td class="col-result"><span class="badge compact-tag" :class="item.q.is_correct ? 'tag-ok' : 'tag-bad'">{{ item.q.is_correct ? '正确' : '错误' }}<span class="badge-ic" v-html="icon(item.q.is_correct ? 'check' : 'error')"></span></span></td>
+              <td class="col-type"><a-tag v-if="antdReady" class="ql-antd-tag" :color="item.q.type==='single' ? 'blue' : item.q.type==='multiple' ? 'purple' : 'cyan'">{{ TYPE[item.q.type] }}</a-tag><span v-else class="badge type-tag compact-tag" :class="'tag-' + item.q.type">{{ TYPE[item.q.type] }}</span></td>
+              <td class="col-result"><a-tag v-if="antdReady" class="ql-antd-tag" :color="item.q.is_correct ? 'success' : 'error'">{{ item.q.is_correct ? '正确' : '错误' }}<span class="badge-ic" v-html="icon(item.q.is_correct ? 'check' : 'error')"></span></a-tag><span v-else class="badge compact-tag" :class="item.q.is_correct ? 'tag-ok' : 'tag-bad'">{{ item.q.is_correct ? '正确' : '错误' }}<span class="badge-ic" v-html="icon(item.q.is_correct ? 'check' : 'error')"></span></span></td>
               <td class="col-score">{{ item.q.score }}/{{ item.q.max_score }} 分</td>
-              <td class="col-ops"><button type="button" class="link-btn" :aria-expanded="expandedQ.report === item.q.id" @click="toggleExpand('report', item.q.id)">{{ expandedQ.report === item.q.id ? '收起' : '展开' }}</button></td>
+              <td class="col-ops"><a-button v-if="antdReady" type="link" size="small" class="link-btn" :aria-expanded="expandedQ.report === item.q.id" @click="toggleExpand('report', item.q.id)">{{ expandedQ.report === item.q.id ? '收起' : '展开' }}</a-button><button v-else type="button" class="link-btn" :aria-expanded="expandedQ.report === item.q.id" @click="toggleExpand('report', item.q.id)">{{ expandedQ.report === item.q.id ? '收起' : '展开' }}</button></td>
             </tr>
             <tr v-if="expandedQ.report === item.q.id" class="q-detail-row"><td colspan="7"><div class="q-detail">
               <div class="report-detail-tags">
-                <span v-if="item.q.subject_name" class="badge tag-subject" :title="item.q.subject_name">{{ item.q.subject_name }}</span>
-                <span v-if="item.q.chapter_name" class="badge tag-chapter" :title="item.q.chapter_name">{{ item.q.chapter_name }}</span>
-                <span class="badge" :class="'tag-' + item.q.type">{{ TYPE[item.q.type] }}</span>
-                <span class="badge" :class="item.q.is_correct ? 'tag-ok' : 'tag-bad'">{{ item.q.is_correct ? '正确' : '错误' }} · {{ item.q.score }}/{{ item.q.max_score }} 分<span class="badge-ic" v-html="icon(item.q.is_correct ? 'check' : 'error')"></span></span>
+                <template v-if="item.q.subject_name"><a-tag v-if="antdReady" class="ql-antd-tag" :title="item.q.subject_name">{{ item.q.subject_name }}</a-tag><span v-else class="badge tag-subject" :title="item.q.subject_name">{{ item.q.subject_name }}</span></template>
+                <template v-if="item.q.chapter_name"><a-tag v-if="antdReady" class="ql-antd-tag" :title="item.q.chapter_name">{{ item.q.chapter_name }}</a-tag><span v-else class="badge tag-chapter" :title="item.q.chapter_name">{{ item.q.chapter_name }}</span></template>
+                <a-tag v-if="antdReady" class="ql-antd-tag" :color="item.q.type==='single' ? 'blue' : item.q.type==='multiple' ? 'purple' : 'cyan'">{{ TYPE[item.q.type] }}</a-tag><span v-else class="badge" :class="'tag-' + item.q.type">{{ TYPE[item.q.type] }}</span>
+                <a-tag v-if="antdReady" class="ql-antd-tag" :color="item.q.is_correct ? 'success' : 'error'">{{ item.q.is_correct ? '正确' : '错误' }} · {{ item.q.score }}/{{ item.q.max_score }} 分<span class="badge-ic" v-html="icon(item.q.is_correct ? 'check' : 'error')"></span></a-tag><span v-else class="badge" :class="item.q.is_correct ? 'tag-ok' : 'tag-bad'">{{ item.q.is_correct ? '正确' : '错误' }} · {{ item.q.score }}/{{ item.q.max_score }} 分<span class="badge-ic" v-html="icon(item.q.is_correct ? 'check' : 'error')"></span></span>
               </div>
               <div class="q-detail-stem">{{ item.i+1 }}. {{ item.q.content }}</div>
               <div class="q-detail-opts" v-if="item.q.options && item.q.options.length">

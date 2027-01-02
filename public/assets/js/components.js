@@ -1,13 +1,23 @@
 // 公共模板片段构建器：入口网格、空状态、分页、题干格、筛选工具条等
+// Ant Design Vue Phase 5：入口 a-button、空态 a-empty、分页 a-pagination、筛选 a-input/a-select/a-button、科目/题型/难度 a-tag；每处 v-if="antdReady" 与原手写二选一降级，绑定与事件语义不变。
 // （返回 Vue 模板字符串，由 pages/*.js 的页面模板插值引用）
 const ENTRY_GRID = `
   <div class="mode-grid mode-grid-2">
-    <button class="mode-card primary-card" @click="openPracticeConfig();$event.currentTarget.blur()">
+    <a-button v-if="antdReady" class="mode-card primary-card" @click="openPracticeConfig();$event.currentTarget.blur()">
+      <span class="mode-ic ic-blue" v-html="icon('list')"></span>
+      <span class="mode-main"><span class="mode-title">开始练习</span><span class="mode-desc">已做 {{ seqDone }} / {{ seqTotal }} 题</span></span>
+      <span class="bar mode-bar"><span :style="{width: (seqTotal ? seqDone/seqTotal*100 : 0) + '%'}"></span></span>
+    </a-button>
+    <button v-else class="mode-card primary-card" @click="openPracticeConfig();$event.currentTarget.blur()">
       <span class="mode-ic ic-blue" v-html="icon('list')"></span>
       <span class="mode-main"><span class="mode-title">开始练习</span><span class="mode-desc">已做 {{ seqDone }} / {{ seqTotal }} 题</span></span>
       <span class="bar mode-bar"><span :style="{width: (seqTotal ? seqDone/seqTotal*100 : 0) + '%'}"></span></span>
     </button>
-    <button class="mode-card" @click="openExamConfig();$event.currentTarget.blur()">
+    <a-button v-if="antdReady" class="mode-card" @click="openExamConfig();$event.currentTarget.blur()">
+      <span class="mode-ic ic-purple" v-html="icon('exam')"></span>
+      <span class="mode-main"><span class="mode-title">模拟考试</span><span class="mode-desc">随机组卷</span></span>
+    </a-button>
+    <button v-else class="mode-card" @click="openExamConfig();$event.currentTarget.blur()">
       <span class="mode-ic ic-purple" v-html="icon('exam')"></span>
       <span class="mode-main"><span class="mode-title">模拟考试</span><span class="mode-desc">随机组卷</span></span>
     </button>
@@ -15,10 +25,11 @@ const ENTRY_GRID = `
 `;
 
 
-const emptyState = (ic, text) => `<div class="empty-state"><span class="empty-ic" v-html="icon('${ic}')"></span><p>${text}</p></div>`;
+const emptyState = (ic, text) => `<a-empty v-if="antdReady" class="ql-antd-empty" description="${text}"><template #image><span class="empty-ic" v-html="icon('${ic}')"></span></template></a-empty><div v-else class="empty-state"><span class="empty-ic" v-html="icon('${ic}')"></span><p>${text}</p></div>`;
 // Ant Pro 表格分页条（v1.9.55）：总数 + 箭头 + 页码数字（当前页蓝边）+ 条数 + 跳页；手机保留文字按钮
 const pager = (key, unit = '题') => `
-  <div class="q-pagination" v-if="tableTotal.${key} > tablePageSize">
+  <a-pagination v-if="antdReady" class="ql-antd-pagination" :current="tablePage.${key}" :page-size="tablePageSize" :total="tableTotal.${key}" :page-size-options="['10','20','50','100']" :show-total="(t) => '共 ' + t + ' ${unit}'" show-size-changer show-quick-jumper hide-on-single-page @change="(page,size)=>{ if(size!==tablePageSize){ tablePageSize=size; setTablePage('${key}',1); } else setTablePage('${key}',page); }"/>
+  <div v-else class="q-pagination" v-if="tableTotal.${key} > tablePageSize">
     <span class="muted pager-total">共 {{ tableTotal.${key} }} ${unit}</span>
     <button class="pager-btn" aria-label="上一页" :disabled="tablePage.${key} <= 1" @click="setTablePage('${key}', tablePage.${key} - 1)"><span class="pager-txt">上一页</span><span class="pager-arrow">‹</span></button>
     <template v-for="n in pageList(tableTotal.${key}, tablePage.${key})" :key="n">
@@ -51,7 +62,7 @@ const detailRow = (key, cols, showAnswer, actions = '') => `
   </td></tr>`;
 // 错题/收藏/搜索紧凑题干格：手机序号并入题干前、题干下小字元数据，桌面仍走原列
 const compactStemCell = (key, pageKey, meta) => `<td class="col-stem"><button type="button" class="stem-link" :title="q.content" @click.stop="toggleExpand('${key}', q.id)" :aria-expanded="expandedQ.${key} === q.id"><span class="stem-no">{{ (tablePage.${pageKey}-1)*tablePageSize + i + 1 }}. </span><span class="stem-text">{{ q.content }}</span></button><div class="stem-meta stem-meta-${key}"><span class="stem-meta-subject" :title="q.subject_name">{{ q.subject_name }}</span><span class="stem-meta-rest"> · ${meta}</span></div></td>`;
-const subjectCell = `<td class="col-subject" :title="q.subject_name"><span class="subject-pill" :title="q.subject_name">{{ q.subject_name }}</span></td>`;
+const subjectCell = `<td class="col-subject" :title="q.subject_name"><a-tag v-if="antdReady" class="ql-antd-tag" :title="q.subject_name">{{ q.subject_name }}</a-tag><span v-else class="subject-pill" :title="q.subject_name">{{ q.subject_name }}</span></td>`;
 // 筛选栏（Ant 风格图标工具条，纯 CSS/SVG 复刻无组件库）：
 // 手机单行不换行——搜索框（前缀图标+清除）flex:1 + 漏斗筛选图标按钮 + 查询/重置图标按钮，
 // 点漏斗在工具条下方弹出筛选面板（科目/章节/题型 + 底部重置/完成），已选条件只换浅蓝底/描边不用角标；
@@ -61,31 +72,41 @@ const filterBar = (kind, model, opts = {}) => {
   const anyCond = `[${active}, ${model}.keyword].filter(Boolean).length`;
   return `
   <div class="filter-bar filter-bar-compact" :class="{'filter-open': filterOpen.${kind}, 'pro-expanded': proQueryExpanded.${kind}}">
-    ${opts.keyword ? `<span class="search-field keyword-field"><label>关键词</label><span class="search-prefix" v-html="icon('search')"></span><input v-model="${model}.keyword" placeholder="搜索题干" aria-label="关键词" @keydown.enter="applyFilter('${kind}')"><button type="button" class="search-clear" v-if="${model}.keyword" aria-label="清除搜索" @click="${model}.keyword=''; applyFilter('${kind}')"><span v-html="icon('close')"></span></button></span>` : ''}
+    ${opts.keyword ? `<span class="search-field keyword-field"><label>关键词</label><span class="search-prefix" v-html="icon('search')"></span><a-input v-if="antdReady" v-model:value="${model}.keyword" placeholder="搜索题干" aria-label="关键词" @press-enter="applyFilter('${kind}')"/><input v-else v-model="${model}.keyword" placeholder="搜索题干" aria-label="关键词" @keydown.enter="applyFilter('${kind}')"><button type="button" class="search-clear" v-if="${model}.keyword" aria-label="清除搜索" @click="${model}.keyword=''; applyFilter('${kind}')"><span v-html="icon('close')"></span></button></span>` : ''}
     <button type="button" class="filter-toggle" :class="{'has-active': [${active}].filter(Boolean).length}" :aria-expanded="filterOpen.${kind}" aria-label="筛选" title="筛选" @click="filterOpen.${kind}=!filterOpen.${kind}"><span class="filter-btn-ic" v-html="icon('filter')"></span><span class="filter-btn-text">筛选</span></button>
     <div class="filter-options">
     ${opts.subject === false ? '' : `<span class="search-field field-subject"><label>科目</label>
-      <select aria-label="科目" v-model="${model}.subject_id" @change="onFilterSubject('${kind}')"><option value="">全部科目</option>
+      <a-select v-if="antdReady" class="ql-antd-select" aria-label="科目" v-model:value="${model}.subject_id" @change="onFilterSubject('${kind}')"><a-select-option value="">全部科目</a-select-option>
+        <a-select-option v-for="s in subjects" :key="s.id" :value="s.id">{{ s.name }}（{{ s.qcount }}题）</a-select-option></a-select>
+      <select v-else aria-label="科目" v-model="${model}.subject_id" @change="onFilterSubject('${kind}')"><option value="">全部科目</option>
         <option v-for="s in subjects" :key="s.id" :value="s.id">{{ s.name }}（{{ s.qcount }}题）</option></select></span>`}
     <span class="search-field field-chapter ${opts.subject === false ? '' : 'pro-filter-extra'}"><label>章节</label>
-      <select aria-label="章节" v-model="${model}.chapter_id" @change="applyFilter('${kind}')"><option value="">全部章节</option>
+      <a-select v-if="antdReady" class="ql-antd-select" aria-label="章节" v-model:value="${model}.chapter_id" @change="applyFilter('${kind}')"><a-select-option value="">全部章节</a-select-option>
+        <a-select-option v-for="c in chaptersFor(${model}.subject_id)" :key="c.id" :value="c.id">{{ chapterLabel(c, ${model}.subject_id) }}</a-select-option></a-select>
+      <select v-else aria-label="章节" v-model="${model}.chapter_id" @change="applyFilter('${kind}')"><option value="">全部章节</option>
         <option v-for="c in chaptersFor(${model}.subject_id)" :key="c.id" :value="c.id">{{ chapterLabel(c, ${model}.subject_id) }}</option></select></span>
     <span class="search-field field-type pro-filter-extra"><label>题型</label>
-      <select aria-label="题型" v-model="${model}.type" @change="applyFilter('${kind}')">
+      <a-select v-if="antdReady" class="ql-antd-select" aria-label="题型" v-model:value="${model}.type" @change="applyFilter('${kind}')">
+        <a-select-option value="">全部题型</a-select-option><a-select-option value="single">单选题</a-select-option>
+        <a-select-option value="multiple">多选题</a-select-option><a-select-option value="boolean">判断题</a-select-option></a-select>
+      <select v-else aria-label="题型" v-model="${model}.type" @change="applyFilter('${kind}')">
         <option value="">全部题型</option><option value="single">单选题</option>
         <option value="multiple">多选题</option><option value="boolean">判断题</option></select></span>
     <div class="filter-options-foot">
-      <button type="button" class="filter-foot-reset" :disabled="!${anyCond}" @click="filterOpen.${kind}=false; resetFilter('${kind}')">重置</button>
-      <button type="button" class="primary filter-foot-done" @click="filterOpen.${kind}=false; applyFilter('${kind}')">完成</button>
+      <a-button v-if="antdReady" class="filter-foot-reset" :disabled="!${anyCond}" @click="filterOpen.${kind}=false; resetFilter('${kind}')">重置</a-button>
+      <button v-else type="button" class="filter-foot-reset" :disabled="!${anyCond}" @click="filterOpen.${kind}=false; resetFilter('${kind}')">重置</button>
+      <a-button v-if="antdReady" type="primary" class="filter-foot-done" @click="filterOpen.${kind}=false; applyFilter('${kind}')">完成</a-button>
+      <button v-else type="button" class="primary filter-foot-done" @click="filterOpen.${kind}=false; applyFilter('${kind}')">完成</button>
     </div>
     </div>
-    ${opts.searchBtn ? `<button class="primary filter-query" aria-label="查询" title="查询" @click="filterOpen.${kind}=false; applyFilter('${kind}')"><span class="filter-btn-ic" v-html="icon('search')"></span><span class="filter-btn-text">查询</span></button>` : ''}
-    <button class="filter-reset" :class="{'has-active': ${anyCond}}" :disabled="!${anyCond}" aria-label="重置" title="重置" @click="filterOpen.${kind}=false; resetFilter('${kind}')"><span class="filter-btn-ic" v-html="icon('reload')"></span><span class="filter-btn-text">重置</span></button>
+    ${opts.searchBtn ? `<a-button v-if="antdReady" type="primary" class="filter-query" aria-label="查询" title="查询" @click="filterOpen.${kind}=false; applyFilter('${kind}')"><span class="filter-btn-ic" v-html="icon('search')"></span><span class="filter-btn-text">查询</span></a-button><button v-else class="primary filter-query" aria-label="查询" title="查询" @click="filterOpen.${kind}=false; applyFilter('${kind}')"><span class="filter-btn-ic" v-html="icon('search')"></span><span class="filter-btn-text">查询</span></button>` : ''}
+    <a-button v-if="antdReady" class="filter-reset" :class="{'has-active': ${anyCond}}" :disabled="!${anyCond}" aria-label="重置" title="重置" @click="filterOpen.${kind}=false; resetFilter('${kind}')"><span class="filter-btn-ic" v-html="icon('reload')"></span><span class="filter-btn-text">重置</span></a-button>
+    <button v-else class="filter-reset" :class="{'has-active': ${anyCond}}" :disabled="!${anyCond}" aria-label="重置" title="重置" @click="filterOpen.${kind}=false; resetFilter('${kind}')"><span class="filter-btn-ic" v-html="icon('reload')"></span><span class="filter-btn-text">重置</span></button>
     <button type="button" class="pro-collapse-btn" :class="{'is-open': proQueryExpanded.${kind}}" :aria-expanded="proQueryExpanded.${kind}" @click="proQueryExpanded.${kind}=!proQueryExpanded.${kind}"><span>{{ proQueryExpanded.${kind} ? '收起' : '展开' }}</span><span class="pro-collapse-ic" v-html="icon('chevron')"></span></button>
   </div>`;
 };
-const typeCell = `<td class="col-type"><span class="badge type-tag compact-tag" :class="'tag-' + q.type">{{ TYPE[q.type] }}</span></td>`;
-const diffCell = `<td class="col-diff"><span class="badge diff compact-tag" :title="'难度 ' + (q.difficulty || 2)">{{ diffLabel(q.difficulty) }}</span></td>`;
+const typeCell = `<td class="col-type"><a-tag v-if="antdReady" class="ql-antd-tag" :color="q.type==='single' ? 'blue' : q.type==='multiple' ? 'purple' : 'cyan'">{{ TYPE[q.type] }}</a-tag><span v-else class="badge type-tag compact-tag" :class="'tag-' + q.type">{{ TYPE[q.type] }}</span></td>`;
+const diffCell = `<td class="col-diff"><a-tag v-if="antdReady" class="ql-antd-tag" :title="'难度 ' + (q.difficulty || 2)">{{ diffLabel(q.difficulty) }}</a-tag><span v-else class="badge diff compact-tag" :title="'难度 ' + (q.difficulty || 2)">{{ diffLabel(q.difficulty) }}</span></td>`;
 
 
 // 桌面端 Ant Design Pro Select 自定义下拉菜单（v1.9.56）：

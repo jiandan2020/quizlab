@@ -1024,3 +1024,62 @@ button.mode-card:focus:not(:focus-visible){outline:none}
 .batch-bar{position:sticky;bottom:14px;z-index:var(--ql-z-topbar);display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;padding:10px 12px;border:1px solid var(--ql-divider);border-radius:12px;background:var(--ql-surface);box-shadow:0 8px 24px rgba(15,23,42,.12)}
 .batch-bar select{width:auto;min-width:170px;max-width:280px}
 .batch-bar .danger-btn{color:var(--ql-danger);border-color:color-mix(in srgb,var(--ql-danger) 35%,transparent)}
+
+/* Ant Design Vue Phase 5：学生端适配（降级手写不受影响；选择器加重特异性盖过运行时注入的 antd 样式） */
+.ql-antd-card-flat>.ant-card-body{display:contents}
+.ql-antd-tag{margin-inline-end:0}
+.ql-antd-empty{padding:36px 16px}
+.ql-antd-empty .ant-empty-image{height:48px;margin-bottom:8px}
+.ql-antd-empty .empty-ic svg{width:40px;height:40px}
+.ql-antd-progress{line-height:1}
+.ql-antd-progress .ant-progress-outer{display:block}
+.hm-resume-bar.ql-antd-progress,.hero-bar.ql-antd-progress,.answer-card-progress-bar.ql-antd-progress{height:auto;background:transparent;overflow:visible}
+.qm-progress.ql-antd-progress{height:auto;background:transparent}
+.ql-record-progress{flex:1 1 auto;min-width:0}
+.mastery-bar.ql-antd-progress{display:inline-block;width:56px;vertical-align:middle;margin-right:8px}
+.ql-antd-statistic .ant-statistic-title{font-size:13px;color:var(--ql-meta);margin-bottom:0}
+.ql-antd-statistic .ant-statistic-content{font-size:26px;font-weight:500;line-height:1.2;color:var(--ql-text);font-variant-numeric:tabular-nums}
+.ql-antd-statistic .ant-statistic-content-suffix small{font-size:16px;font-weight:400;color:var(--ql-subtle)}
+button.pro-info-card.ant-btn{white-space:normal;justify-content:flex-start}
+button.subject-chip.ant-btn,button.mode-card.ant-btn{white-space:normal}
+button.hm-entry.ant-btn{height:auto}
+button.hm-subject-row.ant-btn{width:100%}
+.ql-paper-card{margin:0 0 10px}
+.ql-paper-card .ant-card-body{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px}
+.ql-session-card{flex-wrap:wrap}
+.ql-session-tag{flex:0 0 auto}
+.filter-bar .search-field>.ant-select,.filter-bar .search-field>.ant-input{flex:1;min-width:0;width:100%}
+.filter-options .search-field>.ant-select{width:100%}
+.filter-bar-compact .keyword-field>.ant-input{width:100%;height:40px;min-height:40px;padding:0 32px 0 34px;border-radius:10px}
+.cfg-body .cfg-check.ant-checkbox-wrapper,.cfg-body .cfg-chapter-item.ant-checkbox-wrapper{align-items:center}
+.cfg-body .cfg-check .ant-checkbox+span,.cfg-body .cfg-chapter-item .ant-checkbox+span{display:inline-flex;align-items:center;gap:7px;padding-inline-start:0}
+.cfg-body .cfg-check input.ant-checkbox-input,.cfg-body .cfg-chapter-item input.ant-checkbox-input{width:100%;height:100%;min-height:0}
+.cfg-chapter-toolbar>.ant-input{flex:1;min-width:0;min-height:38px}
+.cfg-type-row>.ql-antd-input-number{width:88px}
+.cfg-exam-grid>.ql-antd-input-number{width:100%;min-width:0}
+.paper-score.ql-antd-input-number{width:76px}
+.ql-antd-segmented .ant-segmented-item-label{padding:0 18px}
+button.ant-switch.ql-antd-switch{background:rgba(0,0,0,.25)}
+[data-theme=dark] button.ant-switch.ql-antd-switch{background:rgba(255,255,255,.25)}
+button.ant-switch.ql-antd-switch.ant-switch-checked{background:var(--ql-pro-primary-solid)}
+@media(hover:hover){button.ant-switch.ql-antd-switch.ant-switch-checked:hover{background:var(--ql-pro-primary-hover)}}
+.records-table-wrap .record-name-cell b{display:block;font-weight:500;color:var(--ql-text);overflow-wrap:anywhere}
+.records-table-wrap .record-name-cell .record-subject{display:block;margin-top:2px;font-size:12px;color:var(--ql-meta);overflow-wrap:anywhere}
+.records-table-wrap .record-name-cell .ant-tag{margin-top:6px}
+@media(max-width:768px){
+  .ql-antd-segmented{display:flex;width:100%}
+  .ql-antd-segmented .ant-segmented-item{flex:1 1 0}
+  .cfg-type-row>.ql-antd-input-number{flex:1;min-width:0;width:auto}
+  .ql-antd-pagination{justify-content:center}
+}
+@media(min-width:992px){
+  .cfg-type-row>.ql-antd-input-number{width:120px}
+}
+.pro-welcome-card.ql-antd-card-flat .pro-welcome-main{grid-column:1}
+.pro-welcome-card.ql-antd-card-flat .pro-welcome-side{grid-column:2}
+.ql-session-card{justify-content:flex-start}
+.ql-session-card .resume-banner-text{flex:1 1 auto}
+.ql-session-card .resume-banner-ops{margin-left:auto}
+.ql-antd-segmented{justify-self:start}
+button.ant-switch.ql-antd-switch{flex:0 0 auto}
+@media(max-width:768px){.ql-antd-segmented{justify-self:stretch}}

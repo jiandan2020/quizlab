@@ -1,4 +1,5 @@
 // 首页与搜索试题模板（Vue 模板字符串片段，由 app.js 外壳按原顺序拼接）
+// Ant Design Vue Phase 5：继续/开始与入口 a-button、桌面欢迎区 a-card + a-statistic、续做进度 a-progress、科目 a-button/a-tag、空态 a-empty；每处 v-if="antdReady" 降级，数据与事件不变。
 const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规范列表化，见 style.css v1.5.0 统一层 -->
     <template v-else-if="view==='home' && stats">
       <section class="home-mobile" aria-label="首页">
@@ -14,16 +15,23 @@ const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规�
               <p class="hm-resume-meta">{{ practice.resume.subject_name || '全部科目' }} · {{ practice.resume.title || MODES[practice.resume.mode] || practice.resume.mode }}</p>
               <span class="hm-resume-progress">已答 {{ practice.resume.answered_count || 0 }} / {{ practice.resume.total_count }}</span>
             </div>
-            <span class="hm-resume-bar" role="progressbar" aria-label="上次练习进度" :aria-valuenow="practice.resume.answered_count || 0" aria-valuemin="0" :aria-valuemax="practice.resume.total_count"><span :style="{width: (practice.resume.total_count ? (practice.resume.answered_count || 0) / practice.resume.total_count * 100 : 0) + '%'}"></span></span>
-            <button type="button" class="primary hm-continue" @click="resumeQuiz('practice')">继续练习<span class="hm-continue-ic" v-html="icon('arrow')"></span></button>
+            <a-progress v-if="antdReady" class="hm-resume-bar ql-antd-progress" :percent="(practice.resume.total_count ? (practice.resume.answered_count || 0) / practice.resume.total_count * 100 : 0)" :show-info="false" status="normal" :stroke-width="6" aria-label="上次练习进度"/>
+            <span v-else class="hm-resume-bar" role="progressbar" aria-label="上次练习进度" :aria-valuenow="practice.resume.answered_count || 0" aria-valuemin="0" :aria-valuemax="practice.resume.total_count"><span :style="{width: (practice.resume.total_count ? (practice.resume.answered_count || 0) / practice.resume.total_count * 100 : 0) + '%'}"></span></span>
+            <a-button v-if="antdReady" type="primary" class="hm-continue" block @click="resumeQuiz('practice')">继续练习<span class="hm-continue-ic" v-html="icon('arrow')"></span></a-button>
+            <button v-else type="button" class="primary hm-continue" @click="resumeQuiz('practice')">继续练习<span class="hm-continue-ic" v-html="icon('arrow')"></span></button>
           </div>
+          <template v-else>
+          <a-button v-if="antdReady" type="primary" class="hm-continue" block @click="openPracticeConfig()">开始练习<span class="hm-continue-ic" v-html="icon('arrow')"></span></a-button>
           <button v-else type="button" class="primary hm-continue" @click="openPracticeConfig()">开始练习<span class="hm-continue-ic" v-html="icon('arrow')"></span></button>
+          </template>
         </div>
         <div class="hm-section hm-practice-section">
-          <div class="hm-section-head"><h2 class="hm-title">练习方式</h2><button type="button" class="hm-more" @click="go('records')">学习记录<span class="hm-chevron" v-html="icon('chevron')"></span></button></div>
+          <div class="hm-section-head"><h2 class="hm-title">练习方式</h2><a-button v-if="antdReady" type="link" class="hm-more" @click="go('records')">学习记录<span class="hm-chevron" v-html="icon('chevron')"></span></a-button><button v-else type="button" class="hm-more" @click="go('records')">学习记录<span class="hm-chevron" v-html="icon('chevron')"></span></button></div>
           <div class="hm-entry-grid hm-entry-grid-2">
-            <button type="button" class="hm-entry" @click="openPracticeConfig()"><span class="hm-entry-ic ic-blue" v-html="icon('list')"></span><span>开始练习</span></button>
-            <button type="button" class="hm-entry" @click="openExamConfig"><span class="hm-entry-ic ic-purple" v-html="icon('exam')"></span><span>模拟考试</span></button>
+            <a-button v-if="antdReady" type="text" class="hm-entry" @click="openPracticeConfig()"><span class="hm-entry-ic ic-blue" v-html="icon('list')"></span><span>开始练习</span></a-button>
+            <button v-else type="button" class="hm-entry" @click="openPracticeConfig()"><span class="hm-entry-ic ic-blue" v-html="icon('list')"></span><span>开始练习</span></button>
+            <a-button v-if="antdReady" type="text" class="hm-entry" @click="openExamConfig"><span class="hm-entry-ic ic-purple" v-html="icon('exam')"></span><span>模拟考试</span></a-button>
+            <button v-else type="button" class="hm-entry" @click="openExamConfig"><span class="hm-entry-ic ic-purple" v-html="icon('exam')"></span><span>模拟考试</span></button>
           </div>
         </div>
         <div class="hm-section hm-subjects-section">
@@ -31,7 +39,16 @@ const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规�
 <h2 class="hm-title">我的科目</h2>
           </div>
           <div class="hm-subject-list" :class="{'hm-subject-scroll': subjects.length>2}">
-            <button type="button" v-for="s in subjects" :key="s.id" class="hm-subject-row" :class="{active: homeSubject==s.id}" :aria-pressed="homeSubject==s.id" @click="selectSubject(s.id)">
+            <template v-for="s in subjects" :key="s.id">
+            <a-button v-if="antdReady" type="text" class="hm-subject-row" :class="{active: homeSubject==s.id}" :aria-pressed="homeSubject==s.id" @click="selectSubject(s.id)">
+              <span class="hm-subject-main">
+                <span class="hm-subject-name" :title="s.name">{{ s.name }}</span>
+                <span class="hm-subject-meta">已做 {{ s.done_count }} / {{ s.qcount }} · 错 {{ s.wrong_count || 0 }} 题</span>
+                <span class="hm-subject-progress" aria-hidden="true"><span :style="{width: s.done_count && s.qcount ? 'max(6px,' + (s.done_count / s.qcount * 100) + '%)' : '0'}"></span></span>
+              </span>
+              <a-tag v-if="homeSubject==s.id" color="blue" class="ql-antd-tag">当前</a-tag><span v-else class="hm-chevron" v-html="icon('chevron')"></span>
+            </a-button>
+            <button v-else type="button" class="hm-subject-row" :class="{active: homeSubject==s.id}" :aria-pressed="homeSubject==s.id" @click="selectSubject(s.id)">
               <span class="hm-subject-main">
                 <span class="hm-subject-name" :title="s.name">{{ s.name }}</span>
                 <span class="hm-subject-meta">已做 {{ s.done_count }} / {{ s.qcount }} · 错 {{ s.wrong_count || 0 }} 题</span>
@@ -39,7 +56,9 @@ const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规�
               </span>
               <span v-if="homeSubject==s.id" class="hm-current-pill">当前</span><span v-else class="hm-chevron" v-html="icon('chevron')"></span>
             </button>
-            <p v-if="!subjects.length" class="hm-empty">暂无科目</p>
+            </template>
+            <a-empty v-if="antdReady && !subjects.length" class="ql-antd-empty" description="暂无科目"/>
+            <p v-else-if="!subjects.length" class="hm-empty">暂无科目</p>
           </div>
         </div>
         <div class="hm-section hm-week-section">
@@ -59,9 +78,38 @@ const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规�
       <div class="home-desktop">
         <div class="pro-page-head">
           <h2 class="home-greeting">你好，{{ displayName }}！</h2>
-          <button type="button" class="link-btn" @click="go('records')">学习记录 ›</button>
+          <a-button v-if="antdReady" type="link" class="link-btn" @click="go('records')">学习记录 ›</a-button><button v-else type="button" class="link-btn" @click="go('records')">学习记录 ›</button>
         </div>
-        <div class="pro-welcome-card">
+        <a-card v-if="antdReady" class="pro-welcome-card ql-antd-card-flat">
+          <div class="pro-welcome-main">
+            <div class="hero-badge">当前科目</div>
+            <h2 class="hero-title">{{ curSubjectName }}</h2>
+            <div class="hero-kpis pro-stats-row">
+              <a-statistic class="ql-antd-statistic" title="总题数" :value="seqTotal"/>
+              <a-statistic class="ql-antd-statistic" title="已做题数" :value="seqDone"/>
+              <a-statistic class="ql-antd-statistic" :title="homeSubject ? '科目正确率' : '累计正确率'" :value="homeAccuracy"><template #suffix><small>%</small></template></a-statistic>
+            </div>
+          </div>
+          <div class="pro-welcome-side">
+            <template v-if="practice.resume">
+              <div class="hero-resume-top">
+                <span class="hero-resume-tag">上次进度</span>
+                <span class="hero-resume-num">已答 <b>{{ practice.resume.answered_count || 0 }}</b> / {{ practice.resume.total_count }} 题</span>
+              </div>
+              <div class="hero-resume-title">{{ practice.resume.subject_name || '全部科目' }} · {{ practice.resume.title || MODES[practice.resume.mode] || practice.resume.mode }}</div>
+              <a-progress class="hero-bar ql-antd-progress" :percent="(practice.resume.total_count ? (practice.resume.answered_count || 0) / practice.resume.total_count * 100 : 0)" :show-info="false" status="normal" :stroke-width="6"/>
+              <div class="hero-actions">
+                <a-button type="primary" class="hero-cta" @click="resumeQuiz('practice')">继续练习<span class="btn-ic" v-html="icon('arrow')"></span></a-button>
+              </div>
+            </template>
+            <template v-else>
+              <div class="hero-actions">
+                <a-button type="primary" class="hero-cta" @click="openPracticeConfig()">开始练习<span class="btn-ic" v-html="icon('arrow')"></span></a-button>
+              </div>
+            </template>
+          </div>
+        </a-card>
+        <div v-else class="pro-welcome-card">
           <div class="pro-welcome-main">
             <div class="hero-badge">当前科目</div>
             <h2 class="hero-title">{{ curSubjectName }}</h2>
@@ -91,18 +139,34 @@ const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规�
           </div>
         </div>
         <div class="pro-info-grid" aria-label="练习方式">
-          <button type="button" class="pro-info-card" @click="openPracticeConfig()">
+          <a-button v-if="antdReady" class="pro-info-card" @click="openPracticeConfig()">
+            <span class="pro-info-head"><span class="pro-info-index">1</span><span class="pro-info-title">开始练习</span></span>
+            <span class="pro-info-desc">已做 {{ seqDone }} / {{ seqTotal }} 题，支持按科目、章节与题型筛选。</span>
+            <span class="bar pro-info-bar"><span :style="{width: (seqTotal ? seqDone / seqTotal * 100 : 0) + '%'}"></span></span>
+            <span class="pro-info-link">前往练习 ›</span>
+          </a-button>
+          <button v-else type="button" class="pro-info-card" @click="openPracticeConfig()">
             <span class="pro-info-head"><span class="pro-info-index">1</span><span class="pro-info-title">开始练习</span></span>
             <span class="pro-info-desc">已做 {{ seqDone }} / {{ seqTotal }} 题，支持按科目、章节与题型筛选。</span>
             <span class="bar pro-info-bar"><span :style="{width: (seqTotal ? seqDone / seqTotal * 100 : 0) + '%'}"></span></span>
             <span class="pro-info-link">前往练习 ›</span>
           </button>
-          <button type="button" class="pro-info-card" @click="openExamConfig">
+          <a-button v-if="antdReady" class="pro-info-card" @click="openExamConfig">
+            <span class="pro-info-head"><span class="pro-info-index">2</span><span class="pro-info-title">模拟考试</span></span>
+            <span class="pro-info-desc">支持随机组卷与固定试卷，交卷后统一判分。</span>
+            <span class="pro-info-link">开始考试 ›</span>
+          </a-button>
+          <button v-else type="button" class="pro-info-card" @click="openExamConfig">
             <span class="pro-info-head"><span class="pro-info-index">2</span><span class="pro-info-title">模拟考试</span></span>
             <span class="pro-info-desc">支持随机组卷与固定试卷，交卷后统一判分。</span>
             <span class="pro-info-link">开始考试 ›</span>
           </button>
-          <button type="button" class="pro-info-card" @click="go('wrong')">
+          <a-button v-if="antdReady" class="pro-info-card" @click="go('wrong')">
+            <span class="pro-info-head"><span class="pro-info-index">3</span><span class="pro-info-title">错题本与收藏</span></span>
+            <span class="pro-info-desc">待复习错题 {{ curWrong }} 题，已收藏 {{ curFav }} 题。</span>
+            <span class="pro-info-link">查看错题本 ›</span>
+          </a-button>
+          <button v-else type="button" class="pro-info-card" @click="go('wrong')">
             <span class="pro-info-head"><span class="pro-info-index">3</span><span class="pro-info-title">错题本与收藏</span></span>
             <span class="pro-info-desc">待复习错题 {{ curWrong }} 题，已收藏 {{ curFav }} 题。</span>
             <span class="pro-info-link">查看错题本 ›</span>
@@ -111,7 +175,17 @@ const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规�
         <div class="section-block">
           <div class="section-header"><h3>我的科目</h3></div>
           <div class="subject-row" :class="{'subject-row-scroll': subjects.length>2}">
-            <button v-for="s in subjects" :key="s.id" class="subject-chip" :class="{active: homeSubject==s.id}" :aria-pressed="homeSubject==s.id" @click="selectSubject(s.id)">
+            <template v-for="s in subjects" :key="s.id">
+            <a-button v-if="antdReady" class="subject-chip" :class="{active: homeSubject==s.id}" :aria-pressed="homeSubject==s.id" @click="selectSubject(s.id)">
+              <span class="subject-chip-top">
+                <span class="subject-name" :title="s.name">{{ s.name }}</span>
+                <a-tag v-if="homeSubject==s.id" color="blue" class="ql-antd-tag">当前</a-tag>
+                <a-tag v-if="s.wrong_count" color="orange" class="ql-antd-tag">错 {{ s.wrong_count }}</a-tag>
+              </span>
+              <span class="muted subject-chip-meta">已做 {{ s.done_count }} / {{ s.qcount }} 题</span>
+              <span class="bar"><span :style="{width: s.done_count && s.qcount ? 'max(6px,' + (s.done_count/s.qcount*100) + '%)' : '0'}"></span></span>
+            </a-button>
+            <button v-else class="subject-chip" :class="{active: homeSubject==s.id}" :aria-pressed="homeSubject==s.id" @click="selectSubject(s.id)">
               <span class="subject-chip-top">
                 <span class="subject-name" :title="s.name">{{ s.name }}</span>
                 <span v-if="homeSubject==s.id" class="subject-pill current">当前</span>
@@ -120,7 +194,9 @@ const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规�
               <span class="muted subject-chip-meta">已做 {{ s.done_count }} / {{ s.qcount }} 题</span>
               <span class="bar"><span :style="{width: s.done_count && s.qcount ? 'max(6px,' + (s.done_count/s.qcount*100) + '%)' : '0'}"></span></span>
             </button>
-            <p v-if="!subjects.length" class="muted">暂无科目</p>
+            </template>
+            <a-empty v-if="antdReady && !subjects.length" class="ql-antd-empty" description="暂无科目"/>
+            <p v-else-if="!subjects.length" class="muted">暂无科目</p>
           </div>
         </div>
         <div class="section-block">
@@ -139,9 +215,9 @@ const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规�
     <!-- 搜索试题 -->
     <div v-else-if="view==='search'" class="card pro-page">
       <div class="page-head"><div><h2>搜索试题</h2><p class="muted page-sub" v-if="search.searched">共 {{ tableTotal.search }} 题</p></div>
-        <button class="primary" v-if="search.searched" :disabled="!search.ids.length" @click="practiceIds(search.ids)">开始练习（{{ search.ids.length }}）</button></div>
+        <a-button v-if="antdReady && search.searched" type="primary" :disabled="!search.ids.length" @click="practiceIds(search.ids)">开始练习（{{ search.ids.length }}）</a-button><button class="primary" v-else-if="search.searched" :disabled="!search.ids.length" @click="practiceIds(search.ids)">开始练习（{{ search.ids.length }}）</button></div>
       ${filterBar('search', 'search', { keyword: true, searchBtn: true })}
-      ${emptyState('search', '输入关键词').replace('<div class="empty-state">', '<div class="empty-state" v-if="!search.searched">')}
+      ${emptyState('search', '输入关键词').replace('v-if="antdReady"', 'v-if="antdReady && !search.searched"').replace('<div v-else class="empty-state">', '<div v-else-if="!search.searched" class="empty-state">')}
       <template v-if="search.searched">
         ${tableHead('搜索结果', "applyFilter('search')")}
         <div class="qtable-wrap compact-qtable-wrap" v-if="search.results.length"><table class="qtable compact-qtable">
@@ -154,13 +230,14 @@ const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规�
                 ${subjectCell}<td class="col-chapter">{{ q.chapter_name || '—' }}</td>
                 ${typeCell}${diffCell}
                 <td class="col-ans">{{ fmtAns(q) }}</td>
-                <td class="col-ops"><button class="link-btn" @click.stop="practiceIds([q.id])">练这题</button><button class="link-btn" @click.stop="toggleFav(q.id)">{{ q.fav ? '已收藏' : '收藏' }}</button></td>
+                <td class="col-ops"><a-button v-if="antdReady" type="link" size="small" class="link-btn" @click.stop="practiceIds([q.id])">练这题</a-button><button v-else class="link-btn" @click.stop="practiceIds([q.id])">练这题</button><a-button v-if="antdReady" type="link" size="small" class="link-btn" @click.stop="toggleFav(q.id)">{{ q.fav ? '已收藏' : '收藏' }}</a-button><button v-else class="link-btn" @click.stop="toggleFav(q.id)">{{ q.fav ? '已收藏' : '收藏' }}</button></td>
               </tr>
-              ${detailRow('search', 8, `<p><span class="q-detail-label">答案</span>{{ fmtAns(q) }}</p>`, `<button class="primary" @click="practiceIds([q.id])">练这题</button><button @click="toggleFav(q.id)">{{ q.fav ? '已收藏' : '收藏' }}</button>`)}
+              ${detailRow('search', 8, `<p><span class="q-detail-label">答案</span>{{ fmtAns(q) }}</p>`, `<a-button v-if="antdReady" type="primary" @click="practiceIds([q.id])">练这题</a-button><button v-else class="primary" @click="practiceIds([q.id])">练这题</button><a-button v-if="antdReady" @click="toggleFav(q.id)">{{ q.fav ? '已收藏' : '收藏' }}</a-button><button v-else @click="toggleFav(q.id)">{{ q.fav ? '已收藏' : '收藏' }}</button>`)}
             </template>
           </tbody></table></div>
         ${pager('search')}
-        <div class="empty-state" v-if="!search.results.length"><span class="empty-ic" v-html="icon('search')"></span><p>未找到相关试题</p></div>
+        <a-empty v-if="antdReady && !search.results.length" class="ql-antd-empty" description="未找到相关试题"><template #image><span class="empty-ic" v-html="icon('search')"></span></template></a-empty>
+        <div class="empty-state" v-else-if="!search.results.length"><span class="empty-ic" v-html="icon('search')"></span><p>未找到相关试题</p></div>
       </template>
     </div>
 
