@@ -1,6 +1,6 @@
 {
     "name": "quizlab",
-    "version": "1.9.84",
+    "version": "1.9.85",
     "schema_version": 9,
     "required_files": [
         "README.md",
@@ -58,7 +58,7 @@
     ],
     "files": {
         "README.md": "ddc22e80784cae426c36aa18ccfd7956c78847d054786c1556aeb4407421fa9e",
-        "VERSION": "63fcef63197273db1c726b6e36f71152369add0cbd6e98f70807d1681d784e19",
+        "VERSION": "f2cee0c7f1e64428c853817051b53a847dd562bde8d5ba381f234e639ab32ba3",
         "app/core/attempts.php": "731cad70cfbe185ebe9be0089a7211f5b1a7f5495182dceb9207ace8fb8b649f",
         "app/core/auth.php": "3694bf5067ec60f44391f19520a712c62b6042d5a319c963c224289c675bf91f",
         "app/core/chapter_sort.php": "f009fe558fa5f56e94c76562f84af3633a2a5402f3f0f665197c17d7e0b6008a",
@@ -84,9 +84,9 @@
         "public/assets/css/admin.css": "6eaa716188f30ced7c34d8ca29919feafccec6854a4b451b920836398e839a8a",
         "public/assets/css/auth.css": "3d7a3542c654d3a22c5444ef53aabcc9172c2be76dbe35c678c47b6687d7a1f7",
         "public/assets/css/base.css": "183b3260341fa7c3c168cd74c4bfbd597ba8d28e660519a88f12e45da9323828",
-        "public/assets/css/components.css": "76dce57f028b5eb49a49c358084089486e479f4a68025640262ed4ef34eea986",
+        "public/assets/css/components.css": "747150690f4ed8dca3566bfc28b2e42c2f39f3a1038ad1fcdf8ca48a21c22407",
         "public/assets/css/layout.css": "3326e0be2c38c5c1b594564a1c190d23caf49fbbde9464964c0318033df3a081",
-        "public/assets/css/practice.css": "ab42a8f2cbbb4b0420666b6fa99e982d895bcf6fab3e5ea59f7a4483984f4875",
+        "public/assets/css/practice.css": "45ffb204742a002a6c4cc9c50a0c36d469f44bb008da7a876f42ccd35741a614",
         "public/assets/css/responsive.css": "5c06dcc8d6a4d58fc8b62ae0afbed5be5bb9ad9a2596d1f95de93c91b4a8051d",
         "public/assets/css/tokens.css": "b5b4cdfc231017062af632d37cab5f5e0531fcef9241ccb235851db826eb8f26",
         "public/assets/favicon.png": "791a1bc6750fe245f150b466c5f23aa02cab8111f863693b0f2b0b01505d8724",
@@ -95,7 +95,7 @@
         "public/assets/js/icons.js": "36742048bb54c6d02ae433a22ac1892b05044304277d264b9d1013b6675eb6e6",
         "public/assets/js/methods-admin.js": "66ef1607c117f5e8831e509638ab39c7df2d5c1d1ccc09934dc17dcfb6857d4d",
         "public/assets/js/methods-bank.js": "279780d8016b1891d5e6a729e838a59464d64f0670b9520de0aa3f1ac2f2e590",
-        "public/assets/js/methods-core.js": "772e50a8e70d9685f6ddc7db3fb236ab20cf2f41f0c8989951f3793f154cfed8",
+        "public/assets/js/methods-core.js": "aea5d12d31cb2f46e6fb4cc1ddbb61c33601395e1d10a9a21a859cc2acfad782",
         "public/assets/js/methods-exam.js": "bb2dfde3058771a1cc25d3c9d80af3ca2eab82bb9d6ae77ab99e3d5bea29bfcb",
         "public/assets/js/methods-home.js": "9f13ef2f32c067ce92d08ae3e47738672b6da59ec6a1465ce5f61a9724f29a85",
         "public/assets/js/methods-practice.js": "82ecd2efe0c2f6df4748bd1c6f3aff0c29dd999ac95c4f2448c985d7be01a978",

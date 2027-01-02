@@ -84,7 +84,10 @@ const QL_METHODS_CORE = {
     // 深浅色一致。Promise 化：askConfirm 返回 bool，askPrompt 返回字符串或 null（取消）。
     // 同一弹窗重复触发（连点）后续调用直接按取消返回，防重复提交；不同弹窗排队依次打开。
     askConfirm(message, opts = {}) {
-      return this.openDialog({ kind: 'confirm', title: opts.title || '请确认', message,
+      const title = opts.title || '请确认';
+      // v1.9.85 标题与内容不重复：内容以标题开头时去掉重复段
+      if (message && title && message.startsWith(title)) message = message.slice(title.length).replace(/^[：:，,。\s]+/, '');
+      return this.openDialog({ kind: 'confirm', title, message,
         okText: opts.okText || '确定', cancelText: opts.cancelText || '取消',
         danger: !!opts.danger, tag: opts.tag || '' });
     },

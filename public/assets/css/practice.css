@@ -1131,3 +1131,13 @@ button.ant-switch.ql-antd-switch{flex:0 0 auto}
 }
 @media(max-width:768px){.stats-page .accuracy-ring{width:112px;height:auto}}
 [data-theme=dark] .answer-card button.done,[data-theme=dark] .answer-card button.done.marked,[data-theme=dark] .answer-card button.done.current{background:var(--ql-action);border-color:var(--ql-action);color:#fff}
+
+/* v1.9.85 首页卡片：图标色块居中、图标标题间距10px、标题副标题拉开 */
+.pro-info-head{display:flex;align-items:center;gap:10px}
+.pro-info-index{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.pro-info-card{gap:12px}
+.pro-info-desc{margin-top:2px;line-height:1.6}
+.hm-entry{gap:10px}
+.hm-entry-ic{display:inline-flex;align-items:center;justify-content:center;line-height:0}
+.hm-entry-ic svg{display:block;margin:auto}
+button.pro-info-card.ant-btn>span{display:flex;flex-direction:column;gap:12px;width:100%}
