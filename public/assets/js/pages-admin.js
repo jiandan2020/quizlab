@@ -184,7 +184,7 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
         </section>
       </div>
       <div v-if="adminSection==='sessions'" class="card pro-page">
-        <div class="admin-card-head pro-table-head"><span class="pro-table-title">考试场次</span><span class="pro-table-tools"><button type="button" class="primary" @click="resetSessionForm(); $nextTick(()=>{ const el=document.getElementById('sessionFormCard'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); const n=document.getElementById('sessionName'); if(n) n.focus({preventScroll:true}); })">+ 新建场次</button></span></div>
+        <div class="admin-card-head pro-table-head"><span class="pro-table-title">考试场次</span><span class="pro-table-tools"><a-button v-if="antdReady" type="primary" @click="resetSessionForm(); $nextTick(()=>{ const el=document.getElementById('sessionFormCard'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); const n=document.getElementById('sessionName'); if(n) n.focus({preventScroll:true}); })">+ 新建场次</a-button><button v-else type="button" class="primary" @click="resetSessionForm(); $nextTick(()=>{ const el=document.getElementById('sessionFormCard'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); const n=document.getElementById('sessionName'); if(n) n.focus({preventScroll:true}); })">+ 新建场次</button></span></div>
         <p v-if="!examSessions.length" class="muted">暂无场次</p>
         <div v-for="s in examSessions" :key="s.id" class="session-row">
           <div class="session-row-head"><b>{{ s.name }}</b><span class="status-dot" :class="s.phase==='ongoing' ? 'is-processing' : s.phase==='upcoming' ? 'is-success' : 'is-default'">{{ {draft:'草稿',upcoming:'未开始',ongoing:'进行中',ended:'已结束'}[s.phase] || s.phase }}</span></div>
