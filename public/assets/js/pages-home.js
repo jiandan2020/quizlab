@@ -74,6 +74,9 @@ const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规�
             </div>
           </div>
         </div>
+        <div class="hm-section hm-records-section">
+          <div class="recent-records-card">${QL_RECENT_RECORDS}</div>
+        </div>
       </section>
       <div class="home-desktop">
         <div class="pro-page-head">
@@ -208,6 +211,9 @@ const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规�
               <span class="pro-week-label">{{ d.isToday ? '今天' : '周' + d.label }}</span>
             </div>
           </div>
+        </div>
+        <div class="section-block recent-records-section">
+          <div class="recent-records-card">${QL_RECENT_RECORDS}</div>
         </div>
       </div>
     </template>

@@ -33,8 +33,9 @@ const QL_PAPER_BUILD = `
 const QL_SESSION_FORM_ITEMS = `
   ${qlSessionFormItem('试卷', `
     <div v-if="!sessionForm.id" class="session-mode-row">
-      <label><input type="radio" value="paper" v-model="sessionForm.mode"> 选已有试卷</label>
-      <label><input type="radio" value="build" v-model="sessionForm.mode" @change="loadPaperQuestions"> 现场组卷</label>
+      <a-radio-group v-if="antdReady" v-model:value="sessionForm.mode" @change="e => { if (e.target.value === 'build') loadPaperQuestions(); }"><a-radio value="paper">选已有试卷</a-radio><a-radio value="build">现场组卷</a-radio></a-radio-group>
+      <template v-else><label><input type="radio" value="paper" v-model="sessionForm.mode"> 选已有试卷</label>
+      <label><input type="radio" value="build" v-model="sessionForm.mode" @change="loadPaperQuestions"> 现场组卷</label></template>
     </div>
     <a-select v-if="antdReady && sessionForm.mode==='paper'" id="sessionPaper" v-model:value="sessionForm.paper_id" @change="onSessionPaperChange"><a-select-option value="">请选择试卷</a-select-option><a-select-option v-if="sessionForm.paper_id && !papers.some(p=>p.id==sessionForm.paper_id)" :value="sessionForm.paper_id">{{ sessionForm.paper_name || '当前试卷' }}</a-select-option><a-select-option v-for="p in papers" :key="p.id" :value="p.id">{{ p.name }}（{{ p.qcount }}题）</a-select-option></a-select>
     <select v-else-if="sessionForm.mode==='paper'" id="sessionPaper" v-model="sessionForm.paper_id" @change="onSessionPaperChange"><option value="">请选择试卷</option>
@@ -47,17 +48,18 @@ const QL_SESSION_FORM_ITEMS = `
   ${qlSessionFormItem('名称', `<a-input v-if="antdReady" id="sessionName" v-model:value="sessionForm.name" :maxlength="100" placeholder="选试卷后自动生成"/><input v-else id="sessionName" v-model="sessionForm.name" maxlength="100" placeholder="选试卷后自动生成">`, 'sessionName')}
   ${qlSessionFormItem('开考', `
     <div class="session-mode-row">
-      <label><input type="radio" value="now" v-model="sessionForm.start_mode"> 立即开考</label>
-      <label><input type="radio" value="scheduled" v-model="sessionForm.start_mode"> 定时</label>
+      <a-radio-group v-if="antdReady" v-model:value="sessionForm.start_mode"><a-radio value="now">立即开考</a-radio><a-radio value="scheduled">定时</a-radio></a-radio-group>
+      <template v-else><label><input type="radio" value="now" v-model="sessionForm.start_mode"> 立即开考</label>
+      <label><input type="radio" value="scheduled" v-model="sessionForm.start_mode"> 定时</label></template>
     </div>
-    <input v-if="sessionForm.start_mode==='scheduled'" id="sessionStart" v-model="sessionForm.starts_at" type="datetime-local">`)}
-  ${qlSessionFormItem('时长（分钟）', `<input id="sessionDuration" v-model.number="sessionForm.duration_min" type="number" min="1" max="600" inputmode="numeric">`, 'sessionDuration')}
-  ${qlSessionFormItem('', `<button type="button" class="link-btn" @click="sessionForm.advanced=!sessionForm.advanced">{{ sessionForm.advanced ? '收起高级选项' : '高级选项' }}</button>`)}
+    <input v-if="sessionForm.start_mode==='scheduled'" id="sessionStart" class="session-control" v-model="sessionForm.starts_at" type="datetime-local">`)}
+  ${qlSessionFormItem('时长（分钟）', `<a-input-number v-if="antdReady" id="sessionDuration" class="session-control" v-model:value="sessionForm.duration_min" :min="1" :max="600"/><input v-else id="sessionDuration" class="session-control" v-model.number="sessionForm.duration_min" type="number" min="1" max="600" inputmode="numeric">`, 'sessionDuration')}
+  ${qlSessionFormItem('', `<a-button v-if="antdReady" type="link" class="link-btn session-advanced-toggle" @click="sessionForm.advanced=!sessionForm.advanced">{{ sessionForm.advanced ? '收起高级选项' : '高级选项' }}</a-button><button v-else type="button" class="link-btn" @click="sessionForm.advanced=!sessionForm.advanced">{{ sessionForm.advanced ? '收起高级选项' : '高级选项' }}</button>`)}
   <template v-if="sessionForm.advanced">
     ${qlSessionFormItem('成绩公布', `<a-select v-if="antdReady" id="sessionResultMode" v-model:value="sessionForm.result_mode"><a-select-option value="immediate">交卷即看</a-select-option><a-select-option value="after_end">考试结束后统一公布</a-select-option></a-select><select v-else id="sessionResultMode" v-model="sessionForm.result_mode">
       <option value="immediate">交卷即看</option><option value="after_end">考试结束后统一公布</option></select>`, 'sessionResultMode')}
-    ${qlSessionFormItem('迟到宽限（分钟）', `<input id="sessionGrace" v-model.number="sessionForm.grace_min" type="number" min="0" max="600" inputmode="numeric">`, 'sessionGrace')}
-    ${qlSessionFormItem('乱序', `<div class="session-shuffle"><label><input type="checkbox" v-model="sessionForm.shuffle_questions"> 题目乱序</label><label><input type="checkbox" v-model="sessionForm.shuffle_options"> 选项乱序</label></div>`)}
+    ${qlSessionFormItem('迟到宽限（分钟）', `<a-input-number v-if="antdReady" id="sessionGrace" class="session-control" v-model:value="sessionForm.grace_min" :min="0" :max="600"/><input v-else id="sessionGrace" class="session-control" v-model.number="sessionForm.grace_min" type="number" min="0" max="600" inputmode="numeric">`, 'sessionGrace')}
+    ${qlSessionFormItem('乱序', `<div class="session-shuffle"><template v-if="antdReady"><a-checkbox v-model:checked="sessionForm.shuffle_questions">题目乱序</a-checkbox><a-checkbox v-model:checked="sessionForm.shuffle_options">选项乱序</a-checkbox></template><template v-else><label><input type="checkbox" v-model="sessionForm.shuffle_questions"> 题目乱序</label><label><input type="checkbox" v-model="sessionForm.shuffle_options"> 选项乱序</label></template></div>`)}
   </template>`;
 const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
     <template v-else-if="view==='settings'">
@@ -216,50 +218,63 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
           <tr><th>用户</th><th>角色</th><th>状态</th><th>答题数</th><th>场次</th><th>操作</th></tr>
           <tr v-for="u in adminUsers" :key="u.id">
             <td><span class="admin-user-cell"><span class="avatar admin-user-avatar"><img v-if="u.avatar_url" :src="base + u.avatar_url" alt=""><template v-else>{{ (u.nickname || u.username || '?').slice(0,1).toUpperCase() }}</template></span><span><span>{{ u.nickname || u.username }}<template v-if="u.id===user.id">（我）</template></span><small v-if="u.nickname" class="muted admin-user-username">{{ u.username }}</small></span></span></td>
-            <td data-label="角色"><a-select v-if="antdReady" v-model:value="u.role" aria-label="角色"><a-select-option value="user">普通用户</a-select-option><a-select-option value="admin">管理员</a-select-option></a-select><select v-else v-model="u.role"><option value="user">普通用户</option><option value="admin">管理员</option></select></td>
+            <td data-label="角色"><a-tag v-if="antdReady" class="ql-antd-tag" :color="u.role==='admin' ? 'blue' : 'default'">{{ u.role==='admin' ? '管理员' : '普通用户' }}</a-tag><span v-else>{{ u.role==='admin' ? '管理员' : '普通用户' }}</span></td>
             <td data-label="状态"><a-tag v-if="antdReady" :color="+u.status ? 'success' : 'error'">{{ +u.status ? '启用' : '已禁用' }}</a-tag><span v-else class="status-dot" :class="+u.status ? 'is-success' : 'is-error'">{{ +u.status ? '启用' : '已禁用' }}</span></td><td data-label="答题数">{{ u.answered }}</td><td data-label="场次">{{ u.attempt_count }}</td>
-            <td data-label="操作"><div class="admin-ops">
-              <template v-if="antdReady"><a-button type="link" :disabled="u.role===u._origRole" :title="u.role===u._origRole ? '角色未修改' : '保存角色修改'" @click="saveUser(u)">保存</a-button><a-button type="link" :disabled="u.id===user.id" :title="u.id===user.id ? '不能禁用当前登录账号' : ''" @click="toggleUser(u)">{{ +u.status ? '禁用' : '启用' }}</a-button><a-button type="link" @click="openEditUser(u)">编辑资料</a-button><a-button type="link" @click="resetUserPw(u)">重置密码</a-button><a-button type="link" danger :disabled="u.id===user.id" :title="u.id===user.id ? '不能删除当前登录账号' : ''" @click="delUser(u)">删除</a-button></template>
-              <template v-else><button type="button" class="link-btn" :disabled="u.role===u._origRole" :title="u.role===u._origRole ? '角色未修改' : '保存角色修改'" @click="saveUser(u)">保存</button><button type="button" class="link-btn" :disabled="u.id===user.id" :title="u.id===user.id ? '不能禁用当前登录账号' : ''" @click="toggleUser(u)">{{ +u.status ? '禁用' : '启用' }}</button><button type="button" class="link-btn" @click="openEditUser(u)">编辑资料</button><button type="button" class="link-btn" @click="resetUserPw(u)">重置密码</button><button type="button" class="link-btn danger-link" :disabled="u.id===user.id" :title="u.id===user.id ? '不能删除当前登录账号' : ''" @click="delUser(u)">删除</button></template>
-            </div></td>
+            <td data-label="操作"><div class="admin-ops"><a-button v-if="antdReady" type="link" @click="openEditUser(u)">编辑</a-button><button v-else type="button" class="link-btn" @click="openEditUser(u)">编辑</button></div></td>
           </tr>
         </table></div>
       </div>
       <a-modal v-if="antdReady && adminSection==='users'" :open="createUserOpen" title="新建用户" :width="440" :footer="null" destroy-on-close :keyboard="false" @cancel="createUserOpen=false">
-        <div class="admin-create-body">
-          <label for="newUserUsername">用户名</label><a-input id="newUserUsername" v-model:value="newUser.username" placeholder="输入用户名" autocomplete="off"/>
-          <label for="newUserPassword">密码</label><a-input id="newUserPassword" v-model:value="newUser.password" type="password" placeholder="设置初始密码" autocomplete="off"/>
-          <label for="newUserRole">角色</label>
-          <div class="admin-create-row">
-            <a-select id="newUserRole" v-model:value="newUser.role"><a-select-option value="user">普通用户</a-select-option><a-select-option value="admin">管理员</a-select-option></a-select>
-            <a-button type="primary" @click="createUser">创建</a-button>
-          </div>
-        </div>
+        <a-form class="admin-create-form" layout="vertical" :model="newUser" @submit.prevent="createUser">
+          <a-form-item label="用户名" html-for="newUserUsername"><a-input id="newUserUsername" v-model:value="newUser.username" placeholder="输入用户名" autocomplete="off"/></a-form-item>
+          <a-form-item label="密码" html-for="newUserPassword"><a-input id="newUserPassword" v-model:value="newUser.password" type="password" placeholder="设置初始密码" autocomplete="off"/></a-form-item>
+          <a-form-item label="角色" html-for="newUserRole"><a-select id="newUserRole" class="admin-create-role" v-model:value="newUser.role"><a-select-option value="user">普通用户</a-select-option><a-select-option value="admin">管理员</a-select-option></a-select></a-form-item>
+          <div class="admin-create-foot"><a-button type="primary" html-type="submit" @click="createUser">创建</a-button></div>
+        </a-form>
       </a-modal>
       <div v-else-if="adminSection==='users' && createUserOpen" class="cfg-mask" @click.self="createUserOpen=false">
         <section class="cfg-sheet admin-create-sheet" role="dialog" aria-modal="true" aria-label="新建用户">
           <header class="cfg-head admin-create-head"><h2>新建用户</h2>
             <button type="button" class="cfg-close" aria-label="关闭" @click="createUserOpen=false" v-html="icon('close')"></button></header>
           <div class="cfg-body admin-create-body">
-            <label for="newUserUsername">用户名</label><input id="newUserUsername" v-model="newUser.username" placeholder="输入用户名" autocomplete="off">
-            <label for="newUserPassword">密码</label><input id="newUserPassword" v-model="newUser.password" type="password" placeholder="设置初始密码" autocomplete="off">
+            <label for="newUserUsername">用户名</label><input id="newUserUsername" class="admin-create-input" v-model="newUser.username" placeholder="输入用户名" autocomplete="off">
+            <label for="newUserPassword">密码</label><input id="newUserPassword" class="admin-create-input" v-model="newUser.password" type="password" placeholder="设置初始密码" autocomplete="off">
             <label for="newUserRole">角色</label>
-            <div class="admin-create-row">
-              <select id="newUserRole" v-model="newUser.role"><option value="user">普通用户</option><option value="admin">管理员</option></select>
-              <button type="button" class="primary" @click="createUser">创建</button>
-            </div>
+            <select id="newUserRole" class="admin-create-role admin-create-input" v-model="newUser.role"><option value="user">普通用户</option><option value="admin">管理员</option></select>
+            <div class="admin-create-foot"><button type="button" class="primary" @click="createUser">创建</button></div>
           </div>
         </section>
       </div>
-            <div v-if="adminSection==='users' && editUserOpen && editUser" class="cfg-mask" @click.self="editUserOpen=false">
-        <section class="cfg-sheet admin-create-sheet" role="dialog" aria-modal="true" aria-label="编辑用户资料">
-          <header class="cfg-head admin-create-head"><h2>编辑资料 · {{ editUser.username }}</h2>
+      <a-modal v-if="antdReady && adminSection==='users' && editUser" :open="editUserOpen" :title="'编辑用户 · ' + editUser.username" :width="480" :footer="null" destroy-on-close :keyboard="false" @cancel="editUserOpen=false">
+        <a-form class="admin-edit-form" layout="vertical" :model="editUser" @submit.prevent="saveEditUser">
+          <a-form-item label="编辑资料">
+            <span class="profile-avatar-row"><span class="avatar profile-avatar"><img v-if="editUser.avatar_url" :src="base + editUser.avatar_url" alt=""><template v-else>{{ (editUser.nickname || editUser.username || '?').slice(0,1).toUpperCase() }}</template></span><label class="profile-avatar-upload">{{ editUserSaving ? '处理中…' : '上传头像' }}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden :disabled="editUserSaving" @change="onAdminAvatarChange"></label><a-button v-if="editUser.avatar_url" type="link" :disabled="editUserSaving" @click="resetAdminAvatar">重置头像</a-button></span>
+          </a-form-item>
+          <a-form-item label="昵称" html-for="editUserNickname"><span class="admin-edit-nickname"><a-input id="editUserNickname" v-model:value="editUser.nickname" :maxlength="32" placeholder="留空显示用户名" autocomplete="off"/><a-button @click="editUser.nickname=''">重置昵称</a-button></span></a-form-item>
+          <a-form-item label="角色" html-for="editUserRole"><a-select id="editUserRole" class="admin-create-role" v-model:value="editUser.role" :disabled="isLastEnabledAdmin(editUser)" :title="isLastEnabledAdmin(editUser) ? '不能降级最后一个管理员' : ''"><a-select-option value="user">普通用户</a-select-option><a-select-option value="admin">管理员</a-select-option></a-select></a-form-item>
+          <a-form-item label="状态"><span class="admin-edit-status"><a-tag class="ql-antd-tag" :color="+editUser.status ? 'success' : 'error'">{{ +editUser.status ? '启用' : '已禁用' }}</a-tag><a-button :disabled="editUser.id===user.id || (+editUser._origStatus && isLastEnabledAdmin(editUser))" :title="editUser.id===user.id ? '不能禁用当前登录账号' : (+editUser._origStatus && isLastEnabledAdmin(editUser) ? '不能禁用最后一个管理员' : '')" @click="toggleUser({...editUser, role: editUser._origRole, status: editUser._origStatus})">{{ +editUser._origStatus ? '禁用' : '启用' }}</a-button></span></a-form-item>
+          <div class="admin-edit-foot">
+            <span class="admin-edit-foot-left"><a-button @click="resetUserPw({...editUser, role: editUser._origRole, status: editUser._origStatus})">重置密码</a-button><a-button danger :disabled="editUser.id===user.id || isLastEnabledAdmin(editUser)" :title="editUser.id===user.id ? '不能删除当前登录账号' : (isLastEnabledAdmin(editUser) ? '不能删除最后一个管理员' : '')" @click="delUser(editUser)">删除</a-button></span>
+            <a-button type="primary" html-type="submit" :loading="editUserSaving" :disabled="editUserSaving" @click="saveEditUser">{{ editUserSaving ? '保存中…' : '保存' }}</a-button>
+          </div>
+        </a-form>
+      </a-modal>
+      <div v-else-if="adminSection==='users' && editUserOpen && editUser" class="cfg-mask" @click.self="editUserOpen=false">
+        <section class="cfg-sheet admin-create-sheet" role="dialog" aria-modal="true" aria-label="编辑用户">
+          <header class="cfg-head admin-create-head"><h2>编辑用户 · {{ editUser.username }}</h2>
             <button type="button" class="cfg-close" aria-label="关闭" @click="editUserOpen=false" v-html="icon('close')"></button></header>
           <div class="cfg-body admin-create-body">
-            <label>头像</label>
+            <label>编辑资料</label>
             <span class="profile-avatar-row"><span class="avatar profile-avatar"><img v-if="editUser.avatar_url" :src="base + editUser.avatar_url" alt=""><template v-else>{{ (editUser.nickname || editUser.username || '?').slice(0,1).toUpperCase() }}</template></span><label class="profile-avatar-upload">{{ editUserSaving ? '处理中…' : '上传头像' }}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden :disabled="editUserSaving" @change="onAdminAvatarChange"></label><button v-if="editUser.avatar_url" type="button" class="link-btn" :disabled="editUserSaving" @click="resetAdminAvatar">重置头像</button></span>
-            <label for="editUserNickname">昵称</label><input id="editUserNickname" v-model="editUser.nickname" maxlength="32" placeholder="留空显示用户名" autocomplete="off">
-            <div class="admin-create-row"><button type="button" @click="editUser.nickname=''">重置昵称</button><button type="button" class="primary" :disabled="editUserSaving" @click="saveEditUser">{{ editUserSaving ? '保存中…' : '保存' }}</button></div>
+            <label for="editUserNickname">昵称</label><span class="admin-edit-nickname"><input id="editUserNickname" class="admin-create-input" v-model="editUser.nickname" maxlength="32" placeholder="留空显示用户名" autocomplete="off"><button type="button" @click="editUser.nickname=''">重置昵称</button></span>
+            <label for="editUserRole">角色</label>
+            <select id="editUserRole" class="admin-create-role admin-create-input" v-model="editUser.role" :disabled="isLastEnabledAdmin(editUser)" :title="isLastEnabledAdmin(editUser) ? '不能降级最后一个管理员' : ''"><option value="user">普通用户</option><option value="admin">管理员</option></select>
+            <label>状态</label>
+            <span class="admin-edit-status"><span class="status-dot" :class="+editUser.status ? 'is-success' : 'is-error'">{{ +editUser.status ? '启用' : '已禁用' }}</span><button type="button" :disabled="editUser.id===user.id || (+editUser._origStatus && isLastEnabledAdmin(editUser))" :title="editUser.id===user.id ? '不能禁用当前登录账号' : (+editUser._origStatus && isLastEnabledAdmin(editUser) ? '不能禁用最后一个管理员' : '')" @click="toggleUser({...editUser, role: editUser._origRole, status: editUser._origStatus})">{{ +editUser._origStatus ? '禁用' : '启用' }}</button></span>
+            <div class="admin-edit-foot">
+              <span class="admin-edit-foot-left"><button type="button" @click="resetUserPw({...editUser, role: editUser._origRole, status: editUser._origStatus})">重置密码</button><button type="button" class="danger-link" :disabled="editUser.id===user.id || isLastEnabledAdmin(editUser)" :title="editUser.id===user.id ? '不能删除当前登录账号' : (isLastEnabledAdmin(editUser) ? '不能删除最后一个管理员' : '')" @click="delUser(editUser)">删除</button></span>
+              <button type="button" class="primary" :disabled="editUserSaving" @click="saveEditUser">{{ editUserSaving ? '保存中…' : '保存' }}</button>
+            </div>
           </div>
         </section>
       </div>
@@ -321,11 +336,15 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
           </table></div>
           <p v-if="!sessionResults.results.length" class="muted">暂无参与记录</p></template>
         </template>
-        <div id="sessionFormCard" class="session-form">
+        <a-card v-if="antdReady" id="sessionFormCard" class="session-form session-form-card" :bordered="true">
           <h3>{{ sessionForm.id ? '编辑场次（草稿）' : '新建场次' }}</h3>
-          <a-form v-if="antdReady" class="session-antd-form" :model="sessionForm" :layout="winW>=992 ? 'horizontal' : 'vertical'" :label-col="winW>=992 ? {flex:'0 0 112px'} : undefined" :wrapper-col="winW>=992 ? {flex:'1 1 0'} : undefined" @submit.prevent>${QL_SESSION_FORM_ITEMS}</a-form>
-          <div v-else class="pro-form">${QL_SESSION_FORM_ITEMS}</div>
-          <div class="pro-form-foot session-form-foot"><a-button v-if="antdReady" type="primary" @click="saveSession(true)">发布考试</a-button><button v-else type="button" class="primary" @click="saveSession(true)">发布考试</button><a-button v-if="antdReady" @click="saveSession(false)">存草稿</a-button><button v-else type="button" @click="saveSession(false)">存草稿</button><a-button v-if="antdReady" @click="resetSessionForm">取消</a-button><button v-else type="button" @click="resetSessionForm">取消</button></div>
+          <a-form class="session-antd-form" :model="sessionForm" :layout="winW>=992 ? 'horizontal' : 'vertical'" :label-align="winW>=992 ? 'right' : 'left'" :label-col="winW>=992 ? {flex:'0 0 128px'} : undefined" :wrapper-col="winW>=992 ? {flex:'1 1 0'} : undefined" @submit.prevent>${QL_SESSION_FORM_ITEMS}</a-form>
+          <div class="pro-form-foot session-form-foot"><a-button type="primary" @click="saveSession(true)">发布考试</a-button><a-button @click="saveSession(false)">存草稿</a-button><a-button @click="resetSessionForm">取消</a-button></div>
+        </a-card>
+        <div v-else id="sessionFormCard" class="session-form session-form-card">
+          <h3>{{ sessionForm.id ? '编辑场次（草稿）' : '新建场次' }}</h3>
+          <div class="pro-form">${QL_SESSION_FORM_ITEMS}</div>
+          <div class="pro-form-foot session-form-foot"><button type="button" class="primary" @click="saveSession(true)">发布考试</button><button type="button" @click="saveSession(false)">存草稿</button><button type="button" @click="resetSessionForm">取消</button></div>
         </div>
       </div>
       <div v-if="adminSection==='site'" class="card pro-form-card"><h2>站点设置</h2>

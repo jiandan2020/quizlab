@@ -1065,3 +1065,69 @@ button.ant-switch.ql-antd-switch.ant-switch-checked{background:var(--ql-pro-prim
 .ql-antd-segmented{justify-self:start}
 button.ant-switch.ql-antd-switch{flex:0 0 auto}
 @media(max-width:768px){.ql-antd-segmented{justify-self:stretch}}
+
+/* v1.9.84 首页卡片收紧：左右垂直居中、继续练习文字居中箭头 8px、卡片间距统一 16px */
+.hero-cta,.hm-continue{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.hero-cta .btn-ic,.hm-continue .hm-continue-ic{display:inline-flex;align-items:center;flex:0 0 auto;margin:0}
+.hero-cta .btn-ic svg,.hm-continue .hm-continue-ic svg{display:block}
+@media(min-width:992px){
+  .pro-welcome-card{padding:20px 24px;gap:24px;align-items:center;margin-bottom:16px}
+  .pro-welcome-main,.pro-welcome-side{align-self:center}
+  .pro-welcome-main .hero-badge{margin-bottom:8px}
+  .pro-welcome-main .hero-title{margin:0 0 12px}
+  .pro-welcome-side{padding:16px 20px}
+  .hero-resume-title{margin-bottom:8px}
+  .hero-bar{margin-bottom:12px}
+  /* 步骤卡（1/2/3）：a-button 纵排，数字圆圈与标题同行居中间距 10px */
+  .pro-info-grid{gap:16px;margin-bottom:16px}
+  .pro-info-card,button.pro-info-card.ant-btn{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;min-height:0;padding:16px 20px;text-align:left;white-space:normal}
+  .pro-info-head{display:flex;align-items:center;gap:10px}
+  .pro-info-index{flex:0 0 auto}
+  .pro-info-title{line-height:28px}
+  .home-desktop .section-block{padding:20px 24px;margin-bottom:16px}
+  .home-desktop .section-block:last-child{margin-bottom:0}
+  .home-desktop .section-header{margin-bottom:12px}
+}
+.hm-records-section .recent-records-card{padding:4px 0 8px}
+/* v1.9.84 统计正确率单环：a-progress circle 中心百分比 */
+.accuracy-ring{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.ql-accuracy-circle .ant-progress-text{font-size:26px;font-weight:600;color:var(--ql-text);font-variant-numeric:tabular-nums}
+.accuracy-ring-label{font-size:12px;color:var(--ql-meta);line-height:1.4}
+.stats-page>.card.stats-records-link{padding:16px 20px}
+/* v1.9.84 考试界面 antd 风格统一：卡片/选项/进度/倒计时/题号导航（逻辑不动） */
+.quiz-card{border:1px solid var(--ql-pro-border-secondary);border-radius:8px}
+[data-theme=dark] .quiz-card{border-color:var(--ql-border)}
+.quiz-card .opt{border:1px solid var(--ql-pro-border);border-radius:6px;background:var(--ql-surface);transition:border-color .2s,background .2s,box-shadow .2s}
+[data-theme=dark] .quiz-card .opt{border-color:var(--ql-border-strong)}
+@media(hover:hover){.quiz-card .opt:hover{border-color:var(--ql-pro-primary-hover);background:var(--ql-surface)}}
+.quiz-card .opt:focus-visible{outline:none;border-color:var(--ql-pro-primary-hover);box-shadow:0 0 0 2px rgba(5,145,255,.1)}
+.quiz-card .opt.selected{border-color:var(--ql-pro-primary);background:var(--ql-pro-selected-bg)}
+[data-theme=dark] .quiz-card .opt.selected{background:var(--ql-action-tint)}
+.qm-timer-tag{margin-inline-end:0;font-variant-numeric:tabular-nums;font-weight:600}
+.qm-timer{display:inline-flex;align-items:center;height:22px;padding:0 7px;border:1px solid var(--ql-pro-selected-border);border-radius:4px;background:var(--ql-pro-selected-bg);color:var(--ql-pro-primary)}
+.qm-timer.low{border-color:var(--ql-ant-error-border);background:var(--ql-ant-error-bg);color:var(--ql-ant-error-text)}
+.qm-progress.ql-antd-progress .ant-progress-bg,.answer-card-progress-bar.ql-antd-progress .ant-progress-bg{background:var(--ql-pro-primary)}
+.answer-card-sheet{border:1px solid var(--ql-pro-border-secondary);border-radius:8px;background:var(--ql-surface)}
+[data-theme=dark] .answer-card-sheet{border-color:var(--ql-border)}
+.answer-card button{border:1px solid var(--ql-pro-border);border-radius:6px;background:var(--ql-surface);color:var(--ql-text);box-shadow:none;font-variant-numeric:tabular-nums}
+[data-theme=dark] .answer-card button{border-color:var(--ql-border-strong)}
+@media(hover:hover){.answer-card button:hover{border-color:var(--ql-pro-primary-hover);color:var(--ql-pro-primary)}}
+.answer-card button.done{background:var(--ql-pro-primary);border-color:var(--ql-pro-primary);color:#fff}
+.answer-card button.current{border-color:var(--ql-pro-primary);box-shadow:0 0 0 2px rgba(5,145,255,.15);font-weight:600}
+.answer-card button.done.current{color:#fff}
+@media(max-width:768px){
+  .quiz-card{border:none;border-radius:0}
+  .quiz-card .opt{border-radius:6px}
+  .answer-card-sheet{border:none;border-radius:16px 16px 0 0}
+}
+.answer-card button.marked{background:var(--ql-ant-warning-bg);border-color:var(--ql-ant-warning-border);color:var(--ql-text)}
+.answer-card button.done.marked{background:var(--ql-pro-primary);border-color:var(--ql-pro-primary);color:#fff}
+@media(max-width:768px){
+  .quiz-card .opt{background:var(--qm-opt-bg);border-color:transparent}
+  .quiz-card .opt.selected{background:var(--qm-opt-selected);border-color:var(--ql-pro-selected-border)}
+  .quiz-card .opt.correct{background:var(--qm-ok-bg);border-color:transparent}
+  .quiz-card .opt.wrong{background:var(--qm-bad-bg);border-color:transparent}
+  .hm-section,.hm-subjects-section,.hm-week-section,.hm-records-section{margin-top:20px}
+}
+@media(max-width:768px){.stats-page .accuracy-ring{width:112px;height:auto}}
+[data-theme=dark] .answer-card button.done,[data-theme=dark] .answer-card button.done.marked,[data-theme=dark] .answer-card button.done.current{background:var(--ql-action);border-color:var(--ql-action);color:#fff}
