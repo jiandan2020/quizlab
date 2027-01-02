@@ -748,3 +748,14 @@ span.recent-record-kind{display:inline-flex;align-items:center;height:22px;paddi
 .col-result .ql-antd-tag{min-width:64px;justify-content:center}
 
 [data-theme=dark] .empty-state,[data-theme=dark] .ant-empty{background:var(--ql-surface)}
+
+@media(min-width:992px){
+/* v1.9.85 标题卡与内容卡并成一张：去中间缝与重复圆角边框（学习记录/收藏/后台同类结构） */
+.pro-page .pro-table-head{border-bottom:none;border-radius:8px 8px 0 0;box-shadow:none}
+.pro-page .pro-table-head+.qtable-wrap,.pro-page .pro-table-head+.pro-table-wrap,.pro-page .pro-table-head+.empty-state,.pro-page .pro-table-head+.ql-antd-empty,.pro-page .pro-table-head+.ant-empty{margin-top:0;border:1px solid var(--ql-pro-border-secondary);border-top:none;border-radius:0 0 8px 8px;background:var(--ql-surface);box-shadow:none}
+.pro-page .pro-table-head+.ql-antd-empty,.pro-page .pro-table-head+.ant-empty{padding:52px 16px 56px}
+.pro-page .pro-table-head+.qtable-wrap:has(+.q-pagination),.pro-page .pro-table-head+.pro-table-wrap:has(+.q-pagination),.pro-page .pro-table-head+.qtable-wrap:has(+.ql-antd-pagination),.pro-page .pro-table-head+.pro-table-wrap:has(+.ql-antd-pagination){border-bottom:none;border-radius:0}
+.pro-page .pro-table-wrap .ql-antd-table .ant-table,.pro-page .pro-table-wrap .ant-table{border-radius:0;background:transparent}
+[data-theme=dark] .pro-page .pro-table-head+.qtable-wrap,[data-theme=dark] .pro-page .pro-table-head+.pro-table-wrap,[data-theme=dark] .pro-page .pro-table-head+.empty-state,[data-theme=dark] .pro-page .pro-table-head+.ql-antd-empty,[data-theme=dark] .pro-page .pro-table-head+.ant-empty{border-color:var(--ql-border);background:var(--ql-surface)}
+}
+@media(max-width:991px){.pro-page .pro-table-head+.qtable-wrap,.pro-page .pro-table-head+.pro-table-wrap,.pro-page .pro-table-head+.empty-state,.pro-page .pro-table-head+.ql-antd-empty,.pro-page .pro-table-head+.ant-empty{border-radius:8px}}
