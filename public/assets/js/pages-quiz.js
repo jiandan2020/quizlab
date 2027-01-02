@@ -225,10 +225,7 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
               <div class="q-detail-opts" v-if="item.q.options && item.q.options.length">
                 <span v-for="(o,j) in item.q.options" :key="o.id" :class="{'opt-correct': item.q.answer.includes(o.id), 'opt-wrong': !item.q.answer.includes(o.id) && item.q.selected.includes(o.id)}"><b>{{ item.q.type==='boolean' ? '' : String.fromCharCode(65+j)+'.' }}</b> {{ o.text }}</span>
               </div>
-              <div class="feedback" :class="item.q.is_correct ? 'ok' : 'bad'">
-                你的答案：{{ fmtAns({type:item.q.type,options:item.q.options,answer:item.q.selected}) || '未答' }}；正确答案：{{ fmtAns(item.q) }}
-                <div v-if="item.q.explanation">解析：{{ item.q.explanation }}</div>
-              </div>
+              <div class="feedback" :class="item.q.is_correct ? 'ok' : 'bad'"><div>你的答案：{{ fmtAns({type:item.q.type,options:item.q.options,answer:item.q.selected}) || '未答' }}；正确答案：{{ fmtAns(item.q) }}</div><div v-if="item.q.explanation">解析：{{ item.q.explanation }}</div></div>
             </div></td></tr>
           </template>
         </tbody></table></div>
