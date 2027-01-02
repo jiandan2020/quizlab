@@ -1,22 +1,9 @@
-## 未发版（Ant Design Vue Phase 5）
+## v1.9.82
 
-- 学生端：首页继续/开始与练习方式入口、科目行改 a-button，桌面欢迎区改 a-card + a-statistic，续做进度改 a-progress，当前/错题数改 a-tag，空态改 a-empty；刷题配置科目 a-button、来源/章节/题型 a-checkbox、排序 a-segmented、背题与答题偏好 a-switch、章节搜索 a-input、题型数量与模拟考试题量/分值 a-input-number（空值仍为全部）、科目/时长 a-select、开始/取消 a-button（configSheet 外壳保留，手机底部抽屉语义不变）；刷题入口、模拟考试（仍在刷题模块）与固定试卷改 a-button/a-card，考试场次改 a-card + 状态 a-tag + 进入 a-button；错题/收藏/搜索筛选改 a-input/a-select/a-button、科目/题型/难度 a-tag、掌握度 a-progress、分页改 a-pagination 绑定现有分页状态，学习记录筛选改 a-input/a-select、桌面改 a-table（状态 a-tag、进度 a-progress、操作保留原动作）、手机列表同组件；答题页仅换外围展示（上一题/下一题/结束/交卷与答题卡题号 a-button、进度 a-progress、题型 a-tag、设置 a-switch、加载 a-spin），报告按钮与状态/题型/结果改 a-button/a-tag，统计卡改 a-card、正确率改 a-progress。每处保留原手写降级，选项点击、计时、保存、判分与交卷逻辑及后端不动，移动导航与沉浸答题保留。阶段性改动，未发版、VERSION 不变。
-
-## 未发版（Ant Design Vue Phase 4）
-
-- 后台页面：考试场次列表与成绩名单、学习记录改用 a-table（列定义、状态 a-tag、操作列保留原动作；场次/成绩手机端横向滚动，学习记录手机端隐藏科目/正确率/时间列并保留合并小字，密度切换同步表格尺寸），场次表单改 a-form/a-form-item 包裹现有控件（不加校验规则、校验仍在原保存逻辑）、现场组卷区改 a-card 分区，学习记录与操作/登录日志分页改 a-pagination 绑定现有分页状态（改每页条数回第 1 页）；日志保持原表格式与点行展开，用户管理表保留原样（无分页状态、行内改角色与手机卡片行）。每处保留原手写降级，数据/事件/权限语义不变，考试答题判分与后端不动。阶段性改动，未发版、VERSION 不变。
-
-## 未发版（Ant Design Vue Phase 3）
-
-- 全局布局：顶栏、侧栏、面包屑与用户菜单改用真实 antd 组件（a-layout / a-layout-header / a-layout-sider / a-menu / a-breadcrumb / a-dropdown / a-avatar），侧栏选中态绑定现有路由状态、点击走现有导航方法，管理员菜单与用户菜单动作（题库/收藏/设置/管理后台/返回前台/退出登录）显隐与语义不变；每处保留原手写布局降级，手机端底栏、后台横向菜单与答题沉浸模式不变，学生端与考试/答题/判分逻辑不动。阶段性改动，未发版、VERSION 不变。
-
-## 未发版（Ant Design Vue Phase 2）
-
-- 公共组件（后台优先）：接入 ant-design-vue zh_CN 中文包（ConfigProvider locale，缺失自动降级）；后台学习记录/操作记录/登录日志筛选区、考试场次表单、站点设置改用 a-input / a-select / a-button，新建用户改 a-modal，用户/场次/成绩/日志状态改 a-tag，记录详情与系统更新安装改 a-spin，全局 toast 在组件库可用时走 antd message；每处均保留原手写控件降级，事件与数据绑定不变，学生端与考试/答题/判分逻辑不动。阶段性改动，未发版、VERSION 不变。
-
-## 未发版（Ant Design Vue Phase 1）
-
-- 基础接入：本地引入 ant-design-vue 4.2.6 UMD 与 dayjs 1.11.13（锁定版本、无 CDN、保留许可证），注册组件并以 ConfigProvider 统一主题（中文 dayjs、浅深色、主色对齐现有设计变量）；后台考试场次「新建场次」按钮试点真实 a-button，组件库加载失败自动降级原按钮。阶段性改动，未发版、VERSION 不变。
+- 新增 Ant Design Vue 组件库接入：本地引入 ant-design-vue 4.2.6 UMD 与 dayjs 1.11.13（锁定版本、无 CDN、随包保留许可证），含 zh_CN 中文包，ConfigProvider 统一主题（中文 dayjs、浅深色算法、主色 #1677ff 对齐现有设计变量）；全局 toast 在组件库可用时走 antd message。体积代价：vendor 脚本合计约 1.55 MB 未压缩（antd.min.js 约 1.52 MB、gzip 约 0.42 MB），靠版本参数缓存摊薄，弱网首屏变慢。
+- 改动全局布局与各页控件为真实 antd 组件：顶栏/侧栏/面包屑/用户菜单（a-layout/a-menu/a-breadcrumb/a-dropdown/a-avatar，选中态与导航、权限显隐语义不变）；后台筛选、考试场次表单与现场组卷、站点设置、记录/日志/场次/成绩表格与分页、新建用户弹窗、状态标签与加载态；学生端首页入口与欢迎区统计、刷题配置（科目/来源/章节/题型/排序/偏好开关/题量分值/时长）、刷题与考试入口、场次卡片、错题/收藏/搜索筛选与分页、学习记录筛选与桌面表格；答题页与报告只换外围展示（上一题/下一题/结束/交卷与答题卡题号按钮、进度、题型标签、设置开关、加载、统计卡与正确率）。手机底栏、后台横向菜单、configSheet 底部抽屉外壳与沉浸答题保留，选项点击、计时、保存、判分、交卷逻辑及后端与数据库不动。
+- 改动降级与清理：每处 antd 组件均保留原手写控件降级，组件库或中文包加载失败自动退回手写界面（中文包缺失用默认语言），不白屏；删除确认零引用的旧模拟样式（首页 hero-banner/hero-left/hero-right 与 kpi-*、sider-logo/sider-name、user-submenu-item、btn-quiet、tag-doing/tag-done、pref-row/pref-item、drawer、grid、fav-btn、resume-meta、admin-cell-wrap、auth .field 等），降级分支与动态拼接仍引用的手写样式全部保留。
+- 修复：无（本版为组件库接入与样式清理，无缺陷修复；接入说明见 docs/DESIGN.md）。
 
 ## v1.9.81
 

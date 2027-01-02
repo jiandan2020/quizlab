@@ -1,4 +1,4 @@
-/* ant-design-vue 4.2.6 zh_CN locale (MIT, see antd-LICENSE.txt) extracted as global */
+/* ant-design-vue 4.2.6 zh_CN locale (MIT, see antd.min.js.LICENSE.txt) extracted as global */
 window.antdLocaleZhCN = {
   "locale": "zh-cn",
   "Pagination": {

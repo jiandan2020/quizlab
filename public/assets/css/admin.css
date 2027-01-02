@@ -195,7 +195,6 @@ table.admin-table th,table.admin-table td{white-space:nowrap}
   table.admin-card-table td select{max-width:160px}
   table.admin-card-table td>*{min-width:0}
   table.admin-card-table .admin-ops{flex-wrap:wrap;justify-content:flex-end}
-  table.admin-card-table .admin-cell-wrap{overflow-wrap:anywhere;text-align:right}
   .admin-user-cell{min-width:0}
 }
 /* 考试场次（v1.9.79）：卡片行与后台 pro 风格一致 */

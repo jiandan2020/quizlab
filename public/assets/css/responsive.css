@@ -1,11 +1,6 @@
 /* QuizLab 样式 8/8 responsive：页面级手机开放布局覆盖（原 style.css 尾部 max-width:768px 规则），最后加载。
    组件自身断点仍随组件文件，避免移动后覆盖后续同选择器规则、改变级联结果。 */
 
-/* 首页横幅（手机开放布局） */
-@media(max-width:768px){
-  .hero-banner{background:transparent;border:none;border-radius:0;box-shadow:none}
-  .hero-right{background:transparent;border:none;border-radius:0;box-shadow:none}
-}
 @media(max-width:768px){
   .hm-stats{gap:16px}
   .hm-num{font-size:23px;line-height:1.25;letter-spacing:-.01em}
