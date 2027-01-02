@@ -370,7 +370,7 @@
   .hm-resume-bar{display:block;height:4px;border-radius:999px;overflow:hidden}
   .hm-resume-bar>span{display:block;height:100%;min-width:0;background:var(--ql-brand);border-radius:999px;transition:width .6s var(--ql-cubic)}
   .hm-continue{width:100%}
-  .hm-subject-progress{display:block;height:3px;border-radius:999px;background:var(--hm-divider);overflow:hidden}
+  .hm-subject-progress{display:block;height:6px;border-radius:999px;background:var(--ql-muted-bg);overflow:hidden}
   .hm-subject-progress>span{display:block;height:100%;min-width:0;background:var(--ql-brand);border-radius:999px;transition:width .6s var(--ql-cubic)}
 }
 .cfg-mask{position:fixed;inset:0;z-index:calc(var(--ql-z-modal) + 10);display:flex;align-items:center;justify-content:center;padding:24px;background:rgb(0 0 0 / 45%)}
@@ -1014,8 +1014,9 @@ button.mode-card:focus:not(:focus-visible){outline:none}
 .ql-antd-empty .ant-empty-image{height:48px;margin-bottom:8px}
 .ql-antd-empty .empty-ic svg{width:40px;height:40px}
 .ql-antd-progress{line-height:1}
+.hm-subject-progress .ant-progress-bg{min-width:6px}
 .ql-antd-progress .ant-progress-outer{display:block}
-.hm-resume-bar.ql-antd-progress,.hero-bar.ql-antd-progress,.answer-card-progress-bar.ql-antd-progress{height:auto;background:transparent;overflow:visible}
+.hm-resume-bar.ql-antd-progress,.hero-bar.ql-antd-progress,.answer-card-progress-bar.ql-antd-progress,.hm-subject-progress.ql-antd-progress{height:auto;background:transparent;overflow:visible}
 .qm-progress.ql-antd-progress{height:auto;background:transparent}
 .ql-record-progress{flex:1 1 auto;min-width:0}
 .mastery-bar.ql-antd-progress{display:inline-block;width:56px;vertical-align:middle;margin-right:8px}
