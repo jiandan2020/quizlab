@@ -746,3 +746,5 @@ span.recent-record-kind{display:inline-flex;align-items:center;height:22px;paddi
 .ql-antd-tag .badge-ic{display:inline-flex;align-items:center;line-height:0}
 .ql-antd-tag .badge-ic svg{width:14px;height:14px;display:block}
 .col-result .ql-antd-tag{min-width:64px;justify-content:center}
+
+[data-theme=dark] .empty-state,[data-theme=dark] .ant-empty{background:var(--ql-surface)}
