@@ -684,9 +684,9 @@ button,input,select,textarea{font-family:var(--ql-font-sans)}
 .pro-query .search-field .ant-select-selection-item,.filter-bar .search-field .ant-select-selection-item{line-height:30px}
 [data-theme=dark] .pro-query .search-field>.ant-input,[data-theme=dark] .filter-bar .search-field>.ant-input{background:var(--ql-surface);border-color:var(--ql-border-strong);color:var(--ql-text)}
 [data-theme=dark] .pro-query .search-field .ant-select-selector,[data-theme=dark] .filter-bar .search-field .ant-select-selector{background:var(--ql-surface)!important;border-color:var(--ql-border-strong)!important}
-/* v1.9.83 加载遮罩：只盖内容区，不遮顶栏/头像 */
-.ql-loading-mask{position:fixed;top:56px;left:232px;right:0;bottom:0;z-index:calc(var(--ql-z-topbar) - 1);display:flex;align-items:center;justify-content:center;background:rgba(240,242,245,.72);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
-[data-theme=dark] .ql-loading-mask{background:rgba(9,13,20,.72)}
+/* v1.9.83 加载遮罩：只盖内容区，不遮顶栏/头像；v1.9.84 遮罩调浅，底下内容隐约可见 */
+.ql-loading-mask{position:fixed;top:56px;left:232px;right:0;bottom:0;z-index:calc(var(--ql-z-topbar) - 1);display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+[data-theme=dark] .ql-loading-mask{background:rgba(30,41,59,.5)}
 .layout.quiz-mode .ql-loading-mask{top:0;left:0}
 @media(max-width:991px){.ql-loading-mask{left:0}}
 @media(max-width:768px){.ql-loading-mask{top:52px;left:0}.layout.quiz-mode .ql-loading-mask{top:0}}
