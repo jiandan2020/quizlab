@@ -742,3 +742,8 @@ span.recent-record-kind{display:inline-flex;align-items:center;height:22px;paddi
 .ant-modal-confirm .ant-modal-body{padding:20px 24px}
 .ant-modal-confirm-btns .ant-btn{height:32px}
 .result-steps{margin-top:16px;max-width:520px}
+/* v1.9.85 结果标签统一尺寸，图标文字间距对齐 */
+.ql-antd-tag{display:inline-flex;align-items:center;gap:6px;height:24px;line-height:22px;padding:0 8px;font-size:12px}
+.ql-antd-tag .badge-ic{display:inline-flex;align-items:center;line-height:0}
+.ql-antd-tag .badge-ic svg{width:14px;height:14px;display:block}
+.col-result .ql-antd-tag{min-width:64px;justify-content:center}
