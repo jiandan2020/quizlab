@@ -341,7 +341,9 @@ case 'papers': {
             if(!$st->fetch())json_out(['error'=>"试题 $qid 不存在"],400);
             $seen[$qid]=1;$clean[]=[$qid,$score];
         }
-        $config=json_encode(['duration_min'=>$duration],JSON_UNESCAPED_UNICODE);
+        $sessionOnly=ql_in_bool($b,'session_only');
+        if($paperIdIn&&!array_key_exists('session_only',$b)){$st=$pdo->prepare("SELECT config FROM papers WHERE id=?");$st->execute([$paperIdIn]);$oldCfg=json_decode((string)$st->fetchColumn(),true)?:[];$sessionOnly=!empty($oldCfg['session_only']);}
+        $config=json_encode(['duration_min'=>$duration,'session_only'=>$sessionOnly],JSON_UNESCAPED_UNICODE);
         $pdo->beginTransaction();
         if($paperIdIn){
             $pid=$paperIdIn;
@@ -373,7 +375,10 @@ case 'papers': {
         json_out(['paper'=>$paper]);
     }
     // 列表与详情/开考同一套可见性：含未共享题库题目的试卷，普通用户在列表里也看不到
-    $paperVis=$papersUser['role']==='admin'?'':"WHERE NOT EXISTS(SELECT 1 FROM paper_questions xq JOIN questions q ON q.id=xq.question_id JOIN subjects s ON s.id=q.subject_id WHERE xq.paper_id=p.id AND s.is_shared=0) AND NOT EXISTS(SELECT 1 FROM exam_sessions es WHERE es.paper_id=p.id AND es.status IN ('draft','published') AND es.ends_at>".time().")";
+    // 场次内组卷生成的试卷（session_only）不进固定试卷列表，管理员带参数才可见
+    $hideSessionOnly=($papersUser['role']==='admin'&&ql_in_bool($_GET,'include_session_only'))?'':"p.config NOT LIKE '%\"session_only\":true%'";
+    $paperVis=$papersUser['role']==='admin'?($hideSessionOnly?"WHERE $hideSessionOnly":'')
+        :"WHERE $hideSessionOnly AND NOT EXISTS(SELECT 1 FROM paper_questions xq JOIN questions q ON q.id=xq.question_id JOIN subjects s ON s.id=q.subject_id WHERE xq.paper_id=p.id AND s.is_shared=0) AND NOT EXISTS(SELECT 1 FROM exam_sessions es WHERE es.paper_id=p.id AND es.status IN ('draft','published') AND es.ends_at>".time().")";
     $rows=$pdo->query("SELECT p.*, COUNT(pq.id) qcount, COALESCE(SUM(pq.score),0) total_score FROM papers p LEFT JOIN paper_questions pq ON pq.paper_id=p.id $paperVis GROUP BY p.id ORDER BY p.id DESC")->fetchAll();
     foreach($rows as &$r)$r['config']=json_decode($r['config'],true);
     json_out(['papers'=>$rows]);
@@ -385,6 +390,7 @@ case 'exam_start_paper': {
     $st=$pdo->prepare("SELECT * FROM papers WHERE id=?");$st->execute([ql_in_int($b,'paper_id')]);$paper=$st->fetch();
     if(!$paper)json_out(['error'=>'试卷不存在'],404);
     $cfg=json_decode($paper['config'],true)?:[];
+    if(!empty($cfg['session_only']))json_out(['error'=>'该试卷为正式考试卷，不能模拟练习'],403);
     $duration=max(1,array_key_exists('duration_min',$b)&&$b['duration_min']!==null&&$b['duration_min']!==''?ql_in_int($b,'duration_min'):(int)($cfg['duration_min']??60));
     if($u['role']!=='admin'){$chk=$pdo->prepare("SELECT COUNT(*) c FROM paper_questions pq JOIN questions q ON q.id=pq.question_id JOIN subjects s ON s.id=q.subject_id WHERE pq.paper_id=? AND s.is_shared=0");$chk->execute([$paper['id']]);if((int)$chk->fetch()['c'])json_out(['error'=>'试卷包含未共享题库'],403);$chk=$pdo->prepare("SELECT COUNT(*) c FROM exam_sessions WHERE paper_id=? AND status IN ('draft','published') AND ends_at>?");$chk->execute([$paper['id'],time()]);if((int)$chk->fetch()['c'])json_out(['error'=>'该试卷为正式考试卷，考试结束前不能练习'],403);}
     $st=$pdo->prepare("SELECT q.*, pq.score paper_score FROM paper_questions pq JOIN questions q ON q.id=pq.question_id WHERE pq.paper_id=? ORDER BY pq.sort");

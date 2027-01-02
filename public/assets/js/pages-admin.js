@@ -191,9 +191,8 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
         <p v-if="!examSessions.length" class="muted">暂无场次</p>
         <div v-for="s in examSessions" :key="s.id" class="session-row">
           <div class="session-row-head"><b>{{ s.name }}</b><span class="status-dot" :class="s.phase==='ongoing' ? 'is-processing' : s.phase==='upcoming' ? 'is-success' : 'is-default'">{{ {draft:'草稿',upcoming:'未开始',ongoing:'进行中',ended:'已结束'}[s.phase] || s.phase }}</span></div>
-          <div class="session-row-meta">{{ s.paper_name }} · {{ s.qcount }} 题 · {{ s.duration_min }} 分钟</div>
-          <div class="session-row-meta">{{ fmtTime(s.starts_at) }} 至 {{ fmtTime(s.ends_at) }}</div>
-          <div class="session-row-meta">参与 {{ s.participants }} · 已交卷 {{ s.submitted_count }}<template v-if="s.avg_score!==null"> · 平均分 {{ s.avg_score }}</template> · {{ s.result_mode==='after_end' ? '结束后公布' : '交卷即看' }}</div>
+          <div class="session-row-meta">{{ fmtTime(s.starts_at) }} 开考 · {{ s.duration_min }} 分钟 · {{ s.qcount }} 题</div>
+          <div class="session-row-meta">参与 {{ s.participants }} · 已交卷 {{ s.submitted_count }}<template v-if="s.avg_score!==null"> · 平均分 {{ s.avg_score }}</template></div>
           <div class="admin-ops session-row-ops">
             <button v-if="s.status==='draft'" type="button" class="link-btn" @click="editSession(s)">编辑</button>
             <button v-if="s.status==='draft'" type="button" class="link-btn" @click="sessionOp(s,'publish')">发布</button>
@@ -220,24 +219,60 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
         <div id="sessionFormCard" class="session-form">
           <h3>{{ sessionForm.id ? '编辑场次（草稿）' : '新建场次' }}</h3>
           <div class="pro-form">
-            <div class="pro-form-item"><label class="pro-form-label" for="sessionName">场次名称</label>
-              <div class="pro-form-control"><input id="sessionName" v-model="sessionForm.name" maxlength="100" placeholder="例如：古代文学期中考试"></div></div>
-            <div class="pro-form-item"><label class="pro-form-label" for="sessionPaper">试卷</label>
-              <div class="pro-form-control"><select id="sessionPaper" v-model="sessionForm.paper_id"><option value="">请选择试卷</option>
-                <option v-for="p in papers" :key="p.id" :value="p.id">{{ p.name }}（{{ p.qcount }}题）</option></select></div></div>
-            <div class="pro-form-item"><label class="pro-form-label" for="sessionStart">开始时间</label>
-              <div class="pro-form-control"><input id="sessionStart" v-model="sessionForm.starts_at" type="datetime-local"></div></div>
-            <div class="pro-form-item"><label class="pro-form-label" for="sessionEnd">结束时间</label>
-              <div class="pro-form-control"><input id="sessionEnd" v-model="sessionForm.ends_at" type="datetime-local"></div></div>
+            <div class="pro-form-item"><span class="pro-form-label">试卷</span>
+              <div class="pro-form-control">
+                <div v-if="!sessionForm.id" class="session-mode-row">
+                  <label><input type="radio" value="paper" v-model="sessionForm.mode"> 选已有试卷</label>
+                  <label><input type="radio" value="build" v-model="sessionForm.mode" @change="loadPaperQuestions"> 现场组卷</label>
+                </div>
+                <select v-if="sessionForm.mode==='paper'" id="sessionPaper" v-model="sessionForm.paper_id" @change="onSessionPaperChange"><option value="">请选择试卷</option>
+                  <option v-if="sessionForm.paper_id && !papers.some(p=>p.id==sessionForm.paper_id)" :value="sessionForm.paper_id">{{ sessionForm.paper_name || '当前试卷' }}</option>
+                  <option v-for="p in papers" :key="p.id" :value="p.id">{{ p.name }}（{{ p.qcount }}题）</option></select>
+                <template v-else>
+                  <select v-model="paperForm.subject_id" @change="loadPaperQuestions"><option value="">全部科目</option>
+                    <option v-for="s in subjects" :key="s.id" :value="s.id">{{ s.name }}（{{ s.qcount }}题）</option></select>
+                  <div class="row"><button type="button" @click="paperSelectAll(true)">全选</button>
+                    <button type="button" @click="paperSelectAll(false)">全不选</button><span class="muted">{{ paperSummary }}</span></div>
+                  <div class="qtable-wrap" v-if="paperQuestions.length"><table class="qtable">
+                    <thead><tr><th class="col-check"></th><th>题干</th><th>科目</th><th>题型</th><th class="col-score">分值</th></tr></thead>
+                    <tbody><tr v-for="q in paperPaged" :key="q.id">
+                      <td class="col-check"><input type="checkbox" v-model="paperPicks[q.id]"></td>
+                      <td>{{ q.content }}</td><td>{{ q.subject_name }}</td>
+                      <td>{{ {single:'单选',multiple:'多选',boolean:'判断'}[q.type] || q.type }}</td>
+                      <td class="col-score"><input type="number" class="paper-score" v-model.number="paperScores[q.id]" min="0" step="0.5" title="分值"></td>
+                    </tr></tbody></table></div>
+                  <div v-if="paperQuestions.length > tablePageSize" class="row">
+                    <button type="button" :disabled="tablePage.paper<=1" @click="tablePage.paper--">上一页</button>
+                    <span class="muted">{{ tablePage.paper }} / {{ Math.ceil(paperQuestions.length / tablePageSize) }}</span>
+                    <button type="button" :disabled="tablePage.paper>=Math.ceil(paperQuestions.length / tablePageSize)" @click="tablePage.paper++">下一页</button></div>
+                  <p v-if="!paperQuestions.length" class="muted"><button type="button" @click="loadPaperQuestions">加载试题</button></p>
+                </template>
+              </div></div>
+            <div class="pro-form-item"><label class="pro-form-label" for="sessionName">名称</label>
+              <div class="pro-form-control"><input id="sessionName" v-model="sessionForm.name" maxlength="100" placeholder="选试卷后自动生成"></div></div>
+            <div class="pro-form-item"><span class="pro-form-label">开考</span>
+              <div class="pro-form-control">
+                <div class="session-mode-row">
+                  <label><input type="radio" value="now" v-model="sessionForm.start_mode"> 立即开考</label>
+                  <label><input type="radio" value="scheduled" v-model="sessionForm.start_mode"> 定时</label>
+                </div>
+                <input v-if="sessionForm.start_mode==='scheduled'" id="sessionStart" v-model="sessionForm.starts_at" type="datetime-local">
+              </div></div>
             <div class="pro-form-item"><label class="pro-form-label" for="sessionDuration">时长（分钟）</label>
               <div class="pro-form-control"><input id="sessionDuration" v-model.number="sessionForm.duration_min" type="number" min="1" max="600" inputmode="numeric"></div></div>
-            <div class="pro-form-item"><label class="pro-form-label" for="sessionResultMode">成绩公布</label>
-              <div class="pro-form-control"><select id="sessionResultMode" v-model="sessionForm.result_mode">
-                <option value="immediate">交卷即看</option><option value="after_end">考试结束后统一公布</option></select></div></div>
-            <div class="pro-form-item"><span class="pro-form-label">乱序</span>
-              <div class="pro-form-control session-shuffle"><label><input type="checkbox" v-model="sessionForm.shuffle_questions"> 题目乱序</label><label><input type="checkbox" v-model="sessionForm.shuffle_options"> 选项乱序</label></div></div>
+            <div class="pro-form-item"><span class="pro-form-label"></span>
+              <div class="pro-form-control"><button type="button" class="link-btn" @click="sessionForm.advanced=!sessionForm.advanced">{{ sessionForm.advanced ? '收起高级选项' : '高级选项' }}</button></div></div>
+            <template v-if="sessionForm.advanced">
+              <div class="pro-form-item"><label class="pro-form-label" for="sessionResultMode">成绩公布</label>
+                <div class="pro-form-control"><select id="sessionResultMode" v-model="sessionForm.result_mode">
+                  <option value="immediate">交卷即看</option><option value="after_end">考试结束后统一公布</option></select></div></div>
+              <div class="pro-form-item"><label class="pro-form-label" for="sessionGrace">迟到宽限（分钟）</label>
+                <div class="pro-form-control"><input id="sessionGrace" v-model.number="sessionForm.grace_min" type="number" min="0" max="600" inputmode="numeric"></div></div>
+              <div class="pro-form-item"><span class="pro-form-label">乱序</span>
+                <div class="pro-form-control session-shuffle"><label><input type="checkbox" v-model="sessionForm.shuffle_questions"> 题目乱序</label><label><input type="checkbox" v-model="sessionForm.shuffle_options"> 选项乱序</label></div></div>
+            </template>
           </div>
-          <div class="pro-form-foot session-form-foot"><button type="button" class="primary" @click="saveSession">保存草稿</button><button type="button" @click="resetSessionForm">取消编辑</button></div>
+          <div class="pro-form-foot session-form-foot"><button type="button" class="primary" @click="saveSession(true)">发布考试</button><button type="button" @click="saveSession(false)">存草稿</button><button type="button" @click="resetSessionForm">取消</button></div>
         </div>
       </div>
       <div v-if="adminSection==='site'" class="card pro-form-card"><h2>站点设置</h2>

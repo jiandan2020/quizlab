@@ -73,7 +73,7 @@ const QL_METHODS_ADMIN = {
       if (this.adminSection === 'records') { await Promise.all([this.loadSubjects(), this.loadAdminRecords()]); return; }
       if (this.adminSection === 'oplogs') { await this.loadOpLogs(); return; }
       if (this.adminSection === 'loginlogs') { await this.loadLoginLogs(); return; }
-      if (this.adminSection === 'sessions') { await Promise.all([this.loadAdminSessions(), this.loadPapers()]); return; }
+      if (this.adminSection === 'sessions') { await Promise.all([this.loadAdminSessions(), this.loadPapers(), this.loadSubjects()]); return; }
       const [d, s] = await Promise.all([this.api('users'), this.api('settings')]);
       // _origRole 为角色原始快照，判断该行是否改动（v1.9.5）
       this.adminUsers = d.users.map(u => ({ ...u, _origRole: u.role }));
@@ -315,23 +315,48 @@ const QL_METHODS_ADMIN = {
       this.examSessions = d.sessions; this.sessionsServerTime = d.server_time;
     },
     resetSessionForm() {
-      this.sessionForm = { id: null, name: '', paper_id: '', starts_at: '', ends_at: '', duration_min: 60, result_mode: 'immediate', shuffle_questions: false, shuffle_options: false };
+      this.sessionForm = { id: null, name: '', paper_id: '', paper_name: '', mode: 'paper', start_mode: 'now', starts_at: '', duration_min: 60, grace_min: 0, advanced: false, result_mode: 'immediate', shuffle_questions: false, shuffle_options: false };
+      this.resetPaperForm();
+    },
+    onSessionPaperChange() {
+      const paper = this.papers.find(x => x.id == this.sessionForm.paper_id);
+      if (!paper) return;
+      const d = new Date();
+      if (!this.sessionForm.name.trim()) this.sessionForm.name = paper.name + ' ' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+      this.sessionForm.duration_min = paper.config?.duration_min || 60;
     },
     editSession(s) {
       const local = ts => { const d = new Date(ts * 1000); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
-      this.sessionForm = { id: s.id, name: s.name, paper_id: s.paper_id, starts_at: local(s.starts_at), ends_at: local(s.ends_at),
-        duration_min: s.duration_min, result_mode: s.result_mode, shuffle_questions: !!s.shuffle_questions, shuffle_options: !!s.shuffle_options };
+      this.sessionForm = { id: s.id, name: s.name, paper_id: s.paper_id, paper_name: s.paper_name || '', mode: 'paper',
+        start_mode: 'scheduled', starts_at: local(s.starts_at), duration_min: s.duration_min,
+        grace_min: Math.max(0, Math.round((s.ends_at - s.starts_at) / 60) - s.duration_min), advanced: true,
+        result_mode: s.result_mode, shuffle_questions: !!s.shuffle_questions, shuffle_options: !!s.shuffle_options };
+      this.$nextTick(() => { const el = document.getElementById('sessionFormCard'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     },
-    async saveSession() {
+    async saveSession(publish) {
       const f = this.sessionForm;
-      const payload = { op: f.id ? 'update' : 'create', id: f.id, name: f.name.trim(), paper_id: +f.paper_id,
-        starts_at: Math.floor(new Date(f.starts_at).getTime() / 1000), ends_at: Math.floor(new Date(f.ends_at).getTime() / 1000),
-        duration_min: +f.duration_min, result_mode: f.result_mode,
-        shuffle_questions: !!f.shuffle_questions, shuffle_options: !!f.shuffle_options };
-      if (!payload.name || !payload.paper_id || !payload.starts_at || !payload.ends_at) return this.toast('请填写名称、试卷与起止时间');
+      const startsAt = f.start_mode === 'now' ? Math.floor(Date.now() / 1000) : Math.floor(new Date(f.starts_at).getTime() / 1000);
+      const duration = +f.duration_min || 0, grace = Math.max(0, +f.grace_min || 0);
+      if (!startsAt || duration < 1 || duration > 600) return this.toast('请填写开考时间与时长（1–600 分钟）');
       try {
-        await this.api('exam_sessions', 'POST', payload);
-        this.toast('场次已保存（草稿）', 'success'); this.resetSessionForm(); this.loadAdminSessions();
+        let paperId = +f.paper_id;
+        if (!f.id && f.mode === 'build') {
+          const items = Object.keys(this.paperPicks).filter(id => this.paperPicks[id])
+            .map(id => ({ question_id: +id, score: +this.paperScores[id] || 0 }));
+          if (!items.length) return this.toast('请至少选择一道试题');
+          const name = f.name.trim() || ('考试 ' + new Date().toLocaleDateString('zh-CN'));
+          const d = await this.api('papers', 'POST', { name, duration_min: duration, session_only: true, items });
+          paperId = d.id; if (!f.name.trim()) f.name = name;
+        }
+        if (!paperId) return this.toast('请选择试卷或现场组卷');
+        if (!f.name.trim()) { const paper = this.papers.find(x => x.id == paperId); f.name = paper ? paper.name : '考试'; }
+        const payload = { op: f.id ? 'update' : 'create', id: f.id, name: f.name.trim(), paper_id: paperId,
+          starts_at: startsAt, ends_at: startsAt + (duration + grace) * 60, duration_min: duration,
+          result_mode: f.result_mode, shuffle_questions: !!f.shuffle_questions, shuffle_options: !!f.shuffle_options };
+        const d = await this.api('exam_sessions', 'POST', payload);
+        if (publish) await this.api('exam_sessions', 'POST', { op: 'publish', id: d.id || f.id, name: payload.name });
+        this.toast(publish ? '考试已发布' : '场次已保存（草稿）', 'success');
+        this.resetSessionForm(); this.loadAdminSessions(); this.loadPapers();
       } catch (e) { this.toast(e.message); }
     },
     async sessionOp(s, op) {
