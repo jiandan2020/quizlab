@@ -238,7 +238,7 @@ table.admin-table th,table.admin-table td{white-space:nowrap}
   .bank-create,.dup-mode{padding:16px 0;border-top:1px solid var(--ql-border);border-bottom:1px solid var(--ql-border)}
 }
 .opt-edit-row{display:flex;align-items:center;gap:8px;margin:6px 0}
-.opt-edit-row input{flex:1}
+.opt-edit-row input,.opt-edit-row .ant-input{flex:1;min-width:0}
 /* 新增试题独立页（v1.9.32）：四列字段网格，手机两列，颜色走变量适配深色 */
 .new-q-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 16px}
 .new-q-grid label{margin-top:8px}
@@ -433,3 +433,7 @@ td .ant-tag,.session-row-head .ant-tag{margin-inline-end:0}
 [data-theme=dark] .ant-table-thead>tr>th{background:var(--ql-surface-hover)!important}
 [data-theme=dark] .qtable,[data-theme=dark] .admin-table{background:var(--ql-surface)}
 [data-theme=dark] .qtable th,[data-theme=dark] .admin-table th{background:var(--ql-surface-hover)}
+.dup-radio-group{display:flex;flex-direction:column}
+.dup-radio-group .dup-option{align-items:flex-start}
+
+@media(max-width:991px){.pro-page .session-form-card{background:transparent;border:none;border-radius:0;margin:0;box-shadow:none}.pro-page .session-form-card.ant-card .ant-card-body{padding:16px}}

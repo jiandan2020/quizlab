@@ -36,7 +36,8 @@
 @media(hover:hover){.opt.locked:hover{border-color:var(--ql-border-strong);color:var(--ql-meta)}}
 .opt.locked.selected{opacity:1}
 @media(hover:hover){.opt.locked.selected:hover{border-color:var(--ql-primary);color:var(--ql-text)}}
-.feedback{padding:8px 12px;margin:16px 0;border:1px solid var(--ql-primary-border);background:var(--ql-primary-bg);line-height:1.7;white-space:pre-wrap}
+.feedback{padding:8px 12px;margin:16px 0;border:1px solid var(--ql-primary-border);background:var(--ql-primary-bg);line-height:1.7;white-space:normal;text-align:left}
+.feedback>div{margin:0;padding:0;text-indent:0}
 .feedback-ic{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;vertical-align:-3px;margin-right:6px}
 .qm-result .feedback-ic{margin-right:0;vertical-align:0;align-self:center}
 .feedback-ic svg{width:18px;height:18px;display:block}
@@ -752,7 +753,7 @@ button.mode-card:focus:not(:focus-visible){outline:none}
 [data-theme=dark] .quiz-card .opt:disabled{color:var(--ql-text)}
 @media(min-width:769px){
 [data-theme=dark] .quiz-card .opt{background:var(--ql-surface-hover);border-color:var(--ql-border-strong)}
-@media(hover:hover){[data-theme=dark] .quiz-card .opt:hover{background:#232f45;border-color:#7d93b2}}
+@media(hover:hover){[data-theme=dark] .quiz-card .opt:hover{background:var(--ql-surface-hover);border-color:var(--ql-border-strong)}}
 [data-theme=dark] .quiz-card .opt.selected{background:var(--ql-action-tint);border-color:var(--ql-brand)}
 [data-theme=dark] .quiz-card .opt.correct{background:var(--ql-success-tint);border-color:var(--ql-ok-border)}
 [data-theme=dark] .quiz-card .opt.wrong{background:var(--ql-danger-tint);border-color:var(--ql-bad-border)}
@@ -937,7 +938,7 @@ button.mode-card:focus:not(:focus-visible){outline:none}
 [data-theme=dark] .steps li{color:rgba(255,255,255,.45)}
 [data-theme=dark] .steps li.done{color:var(--ql-text)}
 [data-theme=dark] .steps .step-icon{background:rgba(255,255,255,.08);color:rgba(255,255,255,.45)}
-[data-theme=dark] .steps li.done:not(.current) .step-icon{background:#1d3a63;color:var(--ql-pro-primary)}
+[data-theme=dark] .steps li.done:not(.current) .step-icon{background:var(--ql-action-tint);color:var(--ql-pro-primary)}
 [data-theme=dark] .steps li.current .step-icon{background:var(--ql-pro-primary-solid);color:var(--ql-white)}
 [data-theme=dark] .steps li small{color:rgba(255,255,255,.45)}
 .report-tabs{margin-bottom:16px}
@@ -1008,7 +1009,10 @@ button.mode-card:focus:not(:focus-visible){outline:none}
 .batch-bar .danger-btn{color:var(--ql-danger);border-color:color-mix(in srgb,var(--ql-danger) 35%,transparent)}
 
 /* Ant Design Vue Phase 5：学生端适配（降级手写不受影响；选择器加重特异性盖过运行时注入的 antd 样式） */
-.ql-antd-card-flat>.ant-card-body{display:contents}
+.ant-card.ql-antd-card-flat{display:block}
+.ant-card.ql-antd-card-flat>.ant-card-body{padding:0;display:flex;align-items:center;gap:12px}
+.resume-banner.ql-antd-card-flat>.ant-card-body{justify-content:space-between;flex-wrap:wrap}
+@media(min-width:992px){.pro-welcome-card.ql-antd-card-flat>.ant-card-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:24px;align-items:center}}
 .ql-antd-tag{margin-inline-end:0}
 .ql-antd-empty{padding:36px 16px}
 .ql-antd-empty .ant-empty-image{height:48px;margin-bottom:8px}
@@ -1069,7 +1073,6 @@ button.ant-switch.ql-antd-switch{flex:0 0 auto}
 
 /* v1.9.84 首页卡片收紧：左右垂直居中、继续练习文字居中箭头 8px、卡片间距统一 16px */
 .hero-cta,.hm-continue{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center}
-.hero-cta>span,.hm-continue>span{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .hero-cta .btn-ic,.hm-continue .hm-continue-ic{display:inline-flex;align-items:center;flex:0 0 auto;margin:0}
 .hero-cta .btn-ic svg,.hm-continue .hm-continue-ic svg{display:block}
 @media(min-width:992px){
@@ -1114,16 +1117,16 @@ button.ant-switch.ql-antd-switch{flex:0 0 auto}
 .answer-card button{border:1px solid var(--ql-pro-border);border-radius:6px;background:var(--ql-surface);color:var(--ql-text);box-shadow:none;font-variant-numeric:tabular-nums}
 [data-theme=dark] .answer-card button{border-color:var(--ql-border-strong)}
 @media(hover:hover){.answer-card button:hover{border-color:var(--ql-pro-primary-hover);color:var(--ql-pro-primary)}}
-.answer-card button.done{background:var(--ql-pro-primary);border-color:var(--ql-pro-primary);color:#fff}
+.answer-card button.done{background:var(--ql-pro-primary);border-color:var(--ql-pro-primary);color:var(--ql-white)}
 .answer-card button.current{border-color:var(--ql-pro-primary);box-shadow:0 0 0 2px rgba(5,145,255,.15);font-weight:600}
-.answer-card button.done.current{color:#fff}
+.answer-card button.done.current{color:var(--ql-white)}
 @media(max-width:768px){
   .quiz-card{border:none;border-radius:0}
   .quiz-card .opt{border-radius:6px}
   .answer-card-sheet{border:none;border-radius:16px 16px 0 0}
 }
 .answer-card button.marked{background:var(--ql-ant-warning-bg);border-color:var(--ql-ant-warning-border);color:var(--ql-text)}
-.answer-card button.done.marked{background:var(--ql-pro-primary);border-color:var(--ql-pro-primary);color:#fff}
+.answer-card button.done.marked{background:var(--ql-pro-primary);border-color:var(--ql-pro-primary);color:var(--ql-white)}
 @media(max-width:768px){
   .quiz-card .opt{background:var(--qm-opt-bg);border-color:transparent}
   .quiz-card .opt.selected{background:var(--qm-opt-selected);border-color:var(--ql-pro-selected-border)}
@@ -1132,7 +1135,7 @@ button.ant-switch.ql-antd-switch{flex:0 0 auto}
   .hm-section,.hm-subjects-section,.hm-week-section,.hm-records-section{margin-top:20px}
 }
 @media(max-width:768px){.stats-page .accuracy-ring{width:112px;height:auto}}
-[data-theme=dark] .answer-card button.done,[data-theme=dark] .answer-card button.done.marked,[data-theme=dark] .answer-card button.done.current{background:var(--ql-action);border-color:var(--ql-action);color:#fff}
+[data-theme=dark] .answer-card button.done,[data-theme=dark] .answer-card button.done.marked,[data-theme=dark] .answer-card button.done.current{background:var(--ql-action);border-color:var(--ql-action);color:var(--ql-white)}
 
 /* v1.9.85 首页卡片：图标色块居中、图标标题间距10px、标题副标题拉开 */
 .pro-info-head{display:flex!important;align-items:center;gap:10px}

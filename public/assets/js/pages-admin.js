@@ -19,10 +19,10 @@ const QL_PAPER_BUILD = `
   <div class="qtable-wrap" v-if="paperQuestions.length"><table class="qtable">
     <thead><tr><th class="col-check"></th><th>题干</th><th>科目</th><th>题型</th><th class="col-score">分值</th></tr></thead>
     <tbody><tr v-for="q in paperPaged" :key="q.id">
-      <td class="col-check"><input type="checkbox" v-model="paperPicks[q.id]"></td>
+      <td class="col-check"><a-checkbox v-if="antdReady" v-model:checked="paperPicks[q.id]"/><input v-else type="checkbox" v-model="paperPicks[q.id]"></td>
       <td>{{ q.content }}</td><td>{{ q.subject_name }}</td>
       <td>{{ {single:'单选',multiple:'多选',boolean:'判断'}[q.type] || q.type }}</td>
-      <td class="col-score"><input type="number" class="paper-score" v-model.number="paperScores[q.id]" min="0" step="0.5" title="分值"></td>
+      <td class="col-score"><a-input-number v-if="antdReady" class="paper-score" v-model:value="paperScores[q.id]" :min="0" :step="0.5" title="分值"/><input v-else type="number" class="paper-score" v-model.number="paperScores[q.id]" min="0" step="0.5" title="分值"></td>
     </tr></tbody></table></div>
   <div v-if="paperQuestions.length > tablePageSize" class="row">
     <button type="button" :disabled="tablePage.paper<=1" @click="tablePage.paper--">上一页</button>
@@ -77,7 +77,7 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
                 <div class="pro-form-control"><span class="profile-avatar-row"><span class="avatar profile-avatar"><img v-if="user.avatar_url" :src="base + user.avatar_url" alt=""><template v-else>{{ avatarInitial }}</template></span><label class="profile-avatar-upload">{{ profile.avatarUploading ? '上传中…' : '上传头像' }}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden :disabled="profile.avatarUploading" @change="onAvatarChange"></label><button v-if="user.avatar_url" type="button" class="link-btn" :disabled="profile.avatarUploading" @click="removeAvatar">移除</button></span>
                 <p class="pro-form-extra">支持 PNG、JPG、WebP、GIF，不超过 2MB。</p></div></div>
               <div class="pro-form-item"><label class="pro-form-label" for="profileNickname">昵称</label>
-                <div class="pro-form-control"><span class="profile-nickname-row"><input id="profileNickname" v-model="profile.nickname" maxlength="32" placeholder="留空显示用户名"><button type="button" class="primary" :disabled="profile.saving" @click="saveProfile">{{ profile.saving ? '保存中…' : '保存' }}</button></span></div></div>
+                <div class="pro-form-control"><span class="profile-nickname-row"><a-input v-if="antdReady" id="profileNickname" v-model:value="profile.nickname" :maxlength="32" placeholder="留空显示用户名"/><input v-else id="profileNickname" v-model="profile.nickname" maxlength="32" placeholder="留空显示用户名"><button type="button" class="primary" :disabled="profile.saving" @click="saveProfile">{{ profile.saving ? '保存中…' : '保存' }}</button></span></div></div>
               <div class="pro-form-item"><span class="pro-form-label">用户名</span>
                 <div class="pro-form-control"><span class="account-value">{{ user.username }}</span></div></div>
               <div class="pro-form-item"><span class="pro-form-label">角色</span>
@@ -98,9 +98,9 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
               <div class="pro-form-item"><span class="pro-form-label">当前账号</span>
                 <div class="pro-form-control"><span class="account-value">{{ user.username }}（{{ isAdmin ? '管理员' : '普通用户' }}）</span></div></div>
               <div class="pro-form-item"><label class="pro-form-label" for="pwOld">原密码</label>
-                <div class="pro-form-control"><input id="pwOld" v-model="pw.old" type="password" autocomplete="current-password" placeholder="请输入原密码"></div></div>
+                <div class="pro-form-control"><a-input v-if="antdReady" id="pwOld" v-model:value="pw.old" type="password" autocomplete="current-password" placeholder="请输入原密码"/><input v-else id="pwOld" v-model="pw.old" type="password" autocomplete="current-password" placeholder="请输入原密码"></div></div>
               <div class="pro-form-item"><label class="pro-form-label" for="pwNew">新密码</label>
-                <div class="pro-form-control"><input id="pwNew" v-model="pw.new" type="password" autocomplete="new-password" placeholder="请输入新密码"></div></div>
+                <div class="pro-form-control"><a-input v-if="antdReady" id="pwNew" v-model:value="pw.new" type="password" autocomplete="new-password" placeholder="请输入新密码"/><input v-else id="pwNew" v-model="pw.new" type="password" autocomplete="new-password" placeholder="请输入新密码"></div></div>
               <div class="pro-form-item account-form-foot"><span class="pro-form-label" aria-hidden="true"></span>
                 <div class="pro-form-control"><button class="primary" @click="changePw">修改密码</button></div></div>
             </div>
@@ -365,7 +365,7 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
                 <option value="partial">部分得分：少选按比例，错选不得分</option>
                 <option value="fixed">固定得分：少选无错选得固定分</option></select></div></div>
             <div class="pro-form-item"><label class="pro-form-label" for="settingsMultiFixedScore">固定得分</label>
-              <div class="pro-form-control"><input id="settingsMultiFixedScore" v-model="settings.multi_fixed_score" type="number" step="0.5" inputmode="decimal"><span class="pro-form-unit">分</span></div></div>
+              <div class="pro-form-control"><a-input-number v-if="antdReady" id="settingsMultiFixedScore" class="ql-antd-input-number" :value="settings.multi_fixed_score === '' || settings.multi_fixed_score === null || settings.multi_fixed_score === undefined ? null : +settings.multi_fixed_score" :step="0.5" @update:value="v=>settings.multi_fixed_score=(v===null||v===undefined)?'':v"/><input v-else id="settingsMultiFixedScore" v-model="settings.multi_fixed_score" type="number" step="0.5" inputmode="decimal"><span class="pro-form-unit">分</span></div></div>
             <div class="pro-form-item"><span class="pro-form-label">选项乱序</span>
               <div class="pro-form-control"><button type="button" class="ant-switch" :class="{on: settings.shuffle_options==='1'}" role="switch" aria-label="选项乱序" :aria-checked="settings.shuffle_options==='1'" @click="settings.shuffle_options=settings.shuffle_options==='1'?'0':'1'"><span class="switch-handle"></span></button>
               <p class="pro-form-extra">站点默认，用户可在个人偏好里改。</p></div></div>
@@ -380,7 +380,7 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
             <div class="pro-form-item"><span class="pro-form-label">登录页公告</span>
               <div class="pro-form-control"><button type="button" class="ant-switch" :class="{on: settings.announcement_enabled==='1'}" role="switch" aria-label="显示登录页公告" :aria-checked="settings.announcement_enabled==='1'" @click="settings.announcement_enabled=settings.announcement_enabled==='1'?'0':'1'"><span class="switch-handle"></span></button></div></div>
             <div class="pro-form-item"><label class="pro-form-label" for="settingsAnnouncementText">公告内容</label>
-              <div class="pro-form-control"><textarea id="settingsAnnouncementText" v-model="settings.announcement_text" maxlength="500" rows="3" placeholder="例：本周六晚维护，请提前保存进度"></textarea>
+              <div class="pro-form-control"><a-textarea v-if="antdReady" id="settingsAnnouncementText" v-model:value="settings.announcement_text" :maxlength="500" :rows="3" placeholder="例：本周六晚维护，请提前保存进度"/><textarea v-else id="settingsAnnouncementText" v-model="settings.announcement_text" maxlength="500" rows="3" placeholder="例：本周六晚维护，请提前保存进度"></textarea>
               <p class="pro-form-extra">留空不显示，最多 500 字；页脚桌面端全站显示，手机端仅首页。</p></div></div>
           </section>
         </div>

@@ -42,8 +42,8 @@
   .stat-ic{background:transparent;border-radius:0}
 }
 @media(max-width:768px){
-  [data-theme=dark] .quiz-card{--qm-surface:var(--ql-page);--qm-text:#f8fafc;--qm-text-2:#dbe4f0;--qm-muted:#aebdd1;--qm-divider:#35455c;--qm-opt-bg:#1e293b;--qm-opt-selected:var(--ql-action-tint);--qm-ok-bg:#123524;--qm-bad-bg:#3d1620;color:var(--qm-text)}
-  [data-theme=dark] .hm-week-bar{background:#2b3a52}
+  [data-theme=dark] .quiz-card{--qm-surface:var(--ql-page);--qm-text:var(--ql-text);--qm-text-2:var(--ql-subtle);--qm-muted:var(--ql-meta);--qm-divider:var(--ql-divider);--qm-opt-bg:var(--ql-surface-hover);--qm-opt-selected:var(--ql-action-tint);--qm-ok-bg:var(--ql-success-tint);--qm-bad-bg:var(--ql-danger-tint);color:var(--qm-text)}
+  [data-theme=dark] .hm-week-bar{background:var(--ql-muted-bg)}
 }
 @media(max-width:768px){
   .qm-feedback{padding:14px 16px}
