@@ -47,8 +47,11 @@ ${ENTRY_GRID}
         </template>
         <a-empty v-if="antdReady && !papers.length" class="ql-antd-empty" description="暂无固定试卷"/>
         <p v-else-if="!papers.length" class="muted">暂无固定试卷</p>
-        <template v-if="isAdmin">
-          <h3>{{ paperForm.id ? '编辑试卷' : '新建试卷' }}</h3>
+        <p v-if="isAdmin"><a-button v-if="antdReady" type="primary" @click="openPaperForm">+ 新建试卷</a-button><button v-else class="primary" @click="openPaperForm">+ 新建试卷</button></p>
+        <div v-if="isAdmin && paperFormOpen" class="cfg-mask" @click.self="paperFormOpen=false">
+        <section class="cfg-sheet ql-form-sheet" role="dialog" aria-modal="true" :aria-label="paperForm.id ? '编辑试卷' : '新建试卷'">
+          <header class="cfg-head"><h2>{{ paperForm.id ? '编辑试卷' : '新建试卷' }}</h2><button type="button" class="cfg-close" aria-label="关闭" @click="paperFormOpen=false" v-html="icon('close')"></button></header>
+          <div class="cfg-body ql-form-body">
           <label for="paperName">试卷名称</label><a-input v-if="antdReady" id="paperName" v-model:value="paperForm.name" placeholder="例如：古代文学期中模拟"/><input v-else id="paperName" v-model="paperForm.name" placeholder="例如：古代文学期中模拟">
           <label for="paperDuration">时长（分钟）</label><a-input-number v-if="antdReady" id="paperDuration" class="ql-antd-input-number" :value="paperForm.duration_min === '' ? null : paperForm.duration_min" :min="1" @update:value="v => paperForm.duration_min = (v === null || v === undefined) ? '' : v"/><input v-else id="paperDuration" v-model.number="paperForm.duration_min" type="number" min="1" inputmode="numeric">
           <label for="paperSubject">选题科目</label>
@@ -77,7 +80,9 @@ ${ENTRY_GRID}
           <p v-if="!paperQuestions.length" class="muted"><a-button v-if="antdReady" @click="loadPaperQuestions">加载试题</a-button><button v-else type="button" @click="loadPaperQuestions">加载试题</button></p>
           <p><a-button v-if="antdReady" type="primary" @click="savePaper">保存试卷</a-button><button v-else class="primary" @click="savePaper">保存试卷</button>
           <a-button v-if="antdReady" @click="resetPaperForm">取消编辑</a-button><button v-else @click="resetPaperForm">取消编辑</button></p>
-        </template>
+          </div>
+        </section>
+        </div>
     </div>
     </template>
 

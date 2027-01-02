@@ -773,3 +773,15 @@ span.recent-record-kind{display:inline-flex;align-items:center;height:22px;paddi
 .pro-page .q-pagination,.pro-page .ql-antd-pagination{background:transparent;border:none;border-radius:0;margin:0;padding:12px 16px}
 .pro-page .bank-create{background:transparent;border:none;border-bottom:1px solid var(--ql-pro-border-secondary);border-radius:0;margin:0;padding:16px;box-shadow:none}
 }
+
+/* v1.9.87 表单弹窗：新建/编辑试卷、考试场次、题库表单收进 cfg-sheet 抽屉，页面只留列表；手机底部抽屉、桌面居中（复用 cfg-mask/cfg-sheet） */
+.ql-form-sheet{width:min(880px,100%)}
+.ql-form-sheet-sm{width:min(560px,100%)}
+.ql-form-body{overflow-y:auto;padding:16px 24px 20px}
+.ql-form-body label{display:block;margin:14px 0 6px;font-size:14px}
+.ql-form-body .ql-form-inner{margin:0;padding:0;border:none;background:transparent;box-shadow:none}
+.ql-form-body .bank-create .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+@media(max-width:768px){
+  .ql-form-body{padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+  .ql-form-body .qtable-wrap{overflow-x:auto}
+}

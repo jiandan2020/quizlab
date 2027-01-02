@@ -29,8 +29,10 @@ const QL_TPL_BANK = `    <!-- 题库：SurveyKing 式题库列表 -> 试题管�
             <button class="primary filter-query" aria-label="查询" title="查询" @click="filterOpen.bankList=false; bankSearch"><span class="filter-btn-ic" v-html="icon('search')"></span><span class="filter-btn-text">查询</span></button>
             <button class="filter-reset" :class="{'has-active': bank.searchType || bank.searchName}" :disabled="!bank.searchType && !bank.searchName" aria-label="重置" title="重置" @click="filterOpen.bankList=false; bankReset"><span class="filter-btn-ic" v-html="icon('reload')"></span><span class="filter-btn-text">重置</span></button>
           </div>
-          <div v-if="bank.showCreate" class="bank-create">
-            <h3>{{ bank.editSubjectId ? '编辑题库' : '新建题库' }}</h3>
+          <div v-if="bank.showCreate" class="cfg-mask" @click.self="bank.showCreate=false; bank.editSubjectId=null">
+          <section class="cfg-sheet ql-form-sheet ql-form-sheet-sm" role="dialog" aria-modal="true" :aria-label="bank.editSubjectId ? '编辑题库' : '新建题库'">
+            <header class="cfg-head"><h2>{{ bank.editSubjectId ? '编辑题库' : '新建题库' }}</h2><button type="button" class="cfg-close" aria-label="关闭" @click="bank.showCreate=false; bank.editSubjectId=null" v-html="icon('close')"></button></header>
+            <div class="cfg-body ql-form-body"><div class="bank-create ql-form-inner">
             <div class="row">
               <label for="bankNameInput">题库名称</label>
               <a-input v-if="antdReady" id="bankNameInput" v-model:value="bank.newSubject" placeholder="题库名称"/><input v-else id="bankNameInput" v-model="bank.newSubject" placeholder="题库名称">
@@ -40,6 +42,8 @@ const QL_TPL_BANK = `    <!-- 题库：SurveyKing 式题库列表 -> 试题管�
               <button class="primary" @click="addSubject">保存</button>
               <button @click="bank.showCreate=false; bank.editSubjectId=null">取消</button>
             </div>
+            </div></div>
+          </section>
           </div>
           <div v-if="bank.bankImpLoading || bank.bankImpPreview" id="bankImpPreview" class="bank-create bank-import-preview">
             <h3>导入题库预览</h3>
