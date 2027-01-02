@@ -236,3 +236,12 @@
   .layout-body>.ant-layout{flex:0 0 0;min-width:0}
   .layout-main{flex:1 1 auto;width:100%}
 }
+
+/* v1.9.83 练错题主按钮+徽标 */
+.page-head>.btn-practice-wrong{display:inline-flex;align-items:center;gap:8px;height:32px;min-height:32px;padding:0 16px;border-radius:6px;font-size:14px;font-weight:500;white-space:nowrap}
+.page-head>.btn-practice-wrong .btn-count-capsule{background:rgba(255,255,255,.25);color:#fff}
+.page-head>.btn-practice-wrong:disabled .btn-count-capsule{background:rgba(0,0,0,.06);color:inherit}
+/* v1.9.83 用户下拉去内层卡 */
+.ql-antd-user-menu .ant-menu.ql-antd-user-menu-list{background:transparent!important;border:none!important;box-shadow:none!important;padding:0}
+.ql-antd-user-menu .ant-menu-item{height:40px;line-height:40px;padding:0 10px!important}
+.layout-body,.layout-main,.container{min-width:0}

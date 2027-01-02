@@ -181,7 +181,13 @@ table.admin-table th,table.admin-table td{white-space:nowrap}
 .admin-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .admin-card-head h2{margin:0}
 .admin-card-head>button{height:36px;min-height:36px;padding:0 14px;white-space:nowrap}
-@media(min-width:769px){.admin-users-card{margin-left:-32px;margin-right:-32px}}
+/* v1.9.83 用户管理卡不再负边距放宽，避免溢出压进侧栏 */
+.admin-users-card{margin-left:0;margin-right:0;min-width:0;overflow:hidden}
+.admin-users-card .pro-table-wrap{overflow-x:auto;max-width:100%}
+.admin-users-table td .ant-select{min-width:140px}
+.admin-users-table td .ant-select-selector{height:32px!important;border-radius:6px!important;align-items:center}
+.admin-users-table .ant-tag{font-size:12px;line-height:20px;padding:0 8px}
+.admin-users-card .pro-table-head{margin-bottom:0}
 /* 手机卡片式表格（v1.9.79）：用户管理/成绩名单共用，左标签右值；日志与学习记录保持表格式见下 */
 @media(max-width:768px){
   .pro-page .pro-table-wrap:has(table.admin-card-table){overflow:visible}

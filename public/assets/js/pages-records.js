@@ -4,7 +4,7 @@ const QL_TPL_RECORDS = `    <!-- 错题本 -->
     <div v-else-if="view==='wrong'" class="card pro-page">
       <div class="page-head page-head-wrong"><div><h2>错题本</h2>
         <p class="muted page-sub">答错自动收录，连续答对 3 次后移出 · 共 {{ tableTotal.wrong }} 题</p></div>
-        <a-button v-if="antdReady" class="btn-secondary-highlight" :disabled="!wrongIds.length" @click="practiceIds(wrongIds)">练错题<span class="btn-count-capsule">{{ wrongIds.length }}</span></a-button><button v-else class="btn-secondary-highlight" :disabled="!wrongIds.length" @click="practiceIds(wrongIds)">练错题<span class="btn-count-capsule">{{ wrongIds.length }}</span></button></div>
+        <a-button v-if="antdReady" type="primary" class="btn-practice-wrong" :disabled="!wrongIds.length" @click="practiceIds(wrongIds)">练错题<span class="btn-count-capsule">{{ wrongIds.length }}</span></a-button><button v-else class="btn-secondary-highlight" :disabled="!wrongIds.length" @click="practiceIds(wrongIds)">练错题<span class="btn-count-capsule">{{ wrongIds.length }}</span></button></div>
       ${filterBar('wrong', 'wrongFilter', { keyword: true, searchBtn: true })}
       ${tableHead('错题列表', "applyFilter('wrong')")}
       <div class="qtable-wrap compact-qtable-wrap" v-if="wrongItems.length"><table class="qtable compact-qtable">
