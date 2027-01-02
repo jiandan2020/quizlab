@@ -284,24 +284,33 @@ table.admin-table th,table.admin-table td{white-space:nowrap}
   .bank-qtable .col-ans{width:110px}
 }
 
-/* 日志/学习记录表格式（v1.9.79）：手机定宽不横滚，长文本截断、点行展开 */
+/* 日志/学习记录表格式（v1.9.79，v1.9.81 修定宽）：手机定宽不横滚，长文本截断、点行展开 */
 table.admin-log-table .time-short,table.admin-records-table .cell-sub{display:none}
 @media(max-width:768px){
-  .pro-page .pro-table-wrap:has(table.admin-log-table),.pro-page .pro-table-wrap:has(table.admin-records-table){overflow:visible}
-  table.admin-log-table,table.admin-records-table{table-layout:fixed;min-width:0;width:100%;font-size:12.5px}
-  table.admin-log-table th,table.admin-log-table td,table.admin-records-table th,table.admin-records-table td{padding:8px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+  .pro-page .pro-table-wrap:has(table.admin-log-table),.pro-page .pro-table-wrap:has(table.admin-records-table){overflow:hidden;padding-left:0;padding-right:0}
+  table.admin-log-table,table.admin-records-table{table-layout:fixed;min-width:0!important;width:100%!important;font-size:12.5px}
+  table.admin-log-table th,table.admin-log-table td,table.admin-records-table th,table.admin-records-table td{padding:8px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
   table.admin-log-table .time-full{display:none}
   table.admin-log-table .time-short{display:inline}
   table.admin-log-table tr.is-expanded td{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
-  table.admin-records-table .col-hide-mobile{display:none}
-  table.admin-records-table col.col-user{width:20%}
-  table.admin-records-table col.col-kind{width:30%}
-  table.admin-records-table col.col-progress{width:14%}
-  table.admin-records-table col.col-status{width:20%}
-  table.admin-records-table col.col-ops{width:16%}
-  table.admin-records-table col.col-subject,table.admin-records-table col.col-accuracy,table.admin-records-table col.col-time{width:0}
-  table.admin-records-table .cell-sub{display:block;color:var(--ql-meta);font-size:11.5px;line-height:1.4;overflow:hidden;text-overflow:ellipsis}
+  table.admin-records-table .col-hide-mobile{display:none!important}
+  table.admin-oplog-table th:nth-child(1){width:22%}
+  table.admin-oplog-table th:nth-child(2){width:18%}
+  table.admin-oplog-table th:nth-child(3){width:20%}
+  table.admin-oplog-table th:nth-child(4){width:24%}
+  table.admin-oplog-table th:nth-child(5){width:16%}
+  table.admin-loginlog-table th:nth-child(1){width:30%}
+  table.admin-loginlog-table th:nth-child(2){width:26%}
+  table.admin-loginlog-table th:nth-child(3){width:18%}
+  table.admin-loginlog-table th:nth-child(4){width:26%}
+  table.admin-records-table th:nth-child(1){width:18%}
+  table.admin-records-table th:nth-child(2){width:34%}
+  table.admin-records-table th:nth-child(4){width:12%}
+  table.admin-records-table th:nth-child(6){width:20%}
+  table.admin-records-table th:nth-child(8){width:16%}
+  table.admin-records-table .cell-sub{display:block;color:var(--ql-meta);font-size:11.5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   table.admin-records-table .cell-ellipsis{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  table.admin-records-table .admin-ops{flex-wrap:wrap;justify-content:flex-end;gap:2px 6px}
-  table.admin-records-table .admin-ops .link-btn{padding:2px 0;white-space:nowrap}
+  table.admin-records-table .status-dot{white-space:nowrap}
+  table.admin-records-table .admin-ops{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+  table.admin-records-table .admin-ops .link-btn{padding:1px 0;white-space:nowrap;font-size:12.5px}
 }

@@ -94,7 +94,6 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
         <p class="muted">共 {{ adminRecordTotal }} 条</p>
         <div class="pro-table-head"><span class="pro-table-title">学习记录</span><span class="pro-table-tools"><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="loadAdminRecords()" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
         <div class="pro-table-wrap"><table class="admin-table admin-records-table">
-          <colgroup><col class="col-user"><col class="col-kind"><col class="col-subject"><col class="col-progress"><col class="col-accuracy"><col class="col-status"><col class="col-time"><col class="col-ops"></colgroup>
           <tr><th>用户</th><th>类型</th><th class="col-hide-mobile">科目</th><th>进度</th><th class="col-hide-mobile">正确率</th><th>状态</th><th class="col-hide-mobile">时间</th><th>操作</th></tr>
           <tr v-for="r in adminRecords" :key="r.id">
             <td class="cell-ellipsis"><b>{{ r.username }}</b></td>
@@ -116,7 +115,6 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
         <p class="muted">共 {{ opLogTotal }} 条，保留 180 天</p>
         <div class="pro-table-head"><span class="pro-table-title">操作记录</span><span class="pro-table-tools"><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="loadOpLogs()" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
         <div class="pro-table-wrap"><table class="admin-table admin-log-table admin-oplog-table">
-          <colgroup><col style="width:22%"><col style="width:18%"><col style="width:20%"><col style="width:24%"><col style="width:16%"></colgroup>
           <tr><th>时间</th><th>账号</th><th>操作</th><th>对象</th><th>IP</th></tr>
           <tr v-for="l in opLogs" :key="l.id" :class="{'is-expanded': expandedLogIds['op'+l.id]}" @click="expandedLogIds['op'+l.id]=!expandedLogIds['op'+l.id]"><td class="cell-time"><span class="time-full">{{ fmtTime(l.created_at) }}</span><span class="time-short">{{ fmtTimeShort(l.created_at) }}</span></td><td class="cell-ellipsis">{{ l.username }}</td><td class="cell-ellipsis">{{ l.action }}</td><td class="cell-ellipsis">{{ l.detail || '—' }}</td><td class="cell-ellipsis">{{ l.ip || '—' }}</td></tr>
         </table></div>
@@ -134,7 +132,6 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
         <p class="muted">共 {{ loginLogTotal }} 条，保留 180 天</p>
         <div class="pro-table-head"><span class="pro-table-title">登录日志</span><span class="pro-table-tools"><button type="button" class="icon-btn" title="刷新" aria-label="刷新" @click="loadLoginLogs()" v-html="icon('reload')"></button><button type="button" class="icon-btn" :class="{active: tableDensity !== 'default'}" :title="'密度：' + ({default:'默认',middle:'中等',compact:'紧凑'}[tableDensity]) + '（点击切换）'" aria-label="切换表格密度" @click="cycleTableDensity" v-html="icon('density')"></button></span></div>
         <div class="pro-table-wrap"><table class="admin-table admin-log-table admin-loginlog-table">
-          <colgroup><col style="width:30%"><col style="width:26%"><col style="width:18%"><col style="width:26%"></colgroup>
           <tr><th>时间</th><th>账号</th><th>结果</th><th>IP</th></tr>
           <tr v-for="l in loginLogs" :key="l.id" :class="{'is-expanded': expandedLogIds['login'+l.id]}" @click="expandedLogIds['login'+l.id]=!expandedLogIds['login'+l.id]"><td class="cell-time"><span class="time-full">{{ fmtTime(l.created_at) }}</span><span class="time-short">{{ fmtTimeShort(l.created_at) }}</span></td><td class="cell-ellipsis">{{ l.username }}</td><td><span class="status-dot" :class="l.success ? 'is-success' : 'is-error'">{{ l.success ? '成功' : '失败' }}</span></td><td class="cell-ellipsis">{{ l.ip || '—' }}</td></tr>
         </table></div>
