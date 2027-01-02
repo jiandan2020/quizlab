@@ -1,5 +1,6 @@
 // 管理方法：个人设置、站点管理、用户管理、站内更新
 const QL_METHODS_ADMIN = {
+    fmtTimeShort(ts) { const d = new Date(ts * 1000), p = n => String(n).padStart(2, '0'); return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); },
     async viewSettings() { this.profile.nickname = (this.user && this.user.nickname) || ''; this.settings = await this.api('settings'); if (this.settings.site_name) this.site.site_name = this.settings.site_name; },
     async saveProfile() {
       if (this.profile.saving) return;

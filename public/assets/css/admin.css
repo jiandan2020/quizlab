@@ -162,23 +162,57 @@ table.admin-table th,table.admin-table td{white-space:nowrap}
 .admin-detail-q p{margin:4px 0}
 .admin-ok{color:var(--ql-success);font-weight:600}
 .admin-bad{color:var(--ql-danger);font-weight:600}
-@media(max-width:768px){.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-subject-name{flex-basis:120px}}
+@media(max-width:768px){
+  .admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .admin-stat{padding:12px;min-width:0}
+  .admin-stat b{font-size:20px}
+  .admin-stat span{overflow-wrap:anywhere}
+  .admin-trend{gap:6px}
+  .admin-trend-col{min-width:0}
+  .admin-trend-bar{width:min(32px,80%)}
+  .admin-trend-day{font-size:11px;white-space:nowrap}
+  .admin-subject-row{gap:8px}
+  .admin-subject-name{flex-basis:96px}
+  .admin-subject-count{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .admin-alert{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;overflow-wrap:anywhere}
+  .admin-alert .link-btn{flex:none}
+}
 /* 用户管理（v1.9.5）：标题行+新建按钮、桌面卡片放宽、新建用户弹窗 */
 .admin-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .admin-card-head h2{margin:0}
 .admin-card-head>button{height:36px;min-height:36px;padding:0 14px;white-space:nowrap}
 @media(min-width:769px){.admin-users-card{margin-left:-32px;margin-right:-32px}}
+/* 手机卡片式表格（v1.9.79）：用户管理/成绩名单共用，左标签右值；日志与学习记录保持表格式见下 */
 @media(max-width:768px){
-  .admin-users-card .pro-table-wrap{overflow:visible}
-  table.admin-users-table{min-width:0;width:100%}
-  table.admin-users-table tr:first-child{display:none}
-  table.admin-users-table tr{display:block;padding:12px 0;border-bottom:1px solid var(--ql-border)}
-  table.admin-users-table td{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;border:none;white-space:normal}
-  table.admin-users-table td::before{content:attr(data-label);color:var(--ql-meta);font-size:13px;flex:none}
-  table.admin-users-table td:first-child::before{content:none}
-  table.admin-users-table td select{max-width:160px}
-  table.admin-users-table .admin-ops{flex-wrap:wrap;justify-content:flex-end}
+  .pro-page .pro-table-wrap:has(table.admin-card-table){overflow:visible}
+  table.admin-card-table{min-width:0;width:100%}
+  table.admin-card-table tr:first-child{display:none}
+  table.admin-card-table tr{display:block;padding:12px 0;border-bottom:1px solid var(--ql-border)}
+  table.admin-card-table td{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;border:none;white-space:normal;min-width:0;overflow-wrap:anywhere;text-align:right}
+  table.admin-card-table td::before{content:attr(data-label);color:var(--ql-meta);font-size:13px;flex:none;text-align:left}
+  table.admin-card-table td:first-child{justify-content:flex-start;text-align:left;padding-bottom:8px}
+  table.admin-card-table td:first-child::before{content:none}
+  table.admin-card-table td select{max-width:160px}
+  table.admin-card-table td>*{min-width:0}
+  table.admin-card-table .admin-ops{flex-wrap:wrap;justify-content:flex-end}
+  table.admin-card-table .admin-cell-wrap{overflow-wrap:anywhere;text-align:right}
   .admin-user-cell{min-width:0}
+}
+/* 考试场次（v1.9.79）：卡片行与后台 pro 风格一致 */
+.session-row{padding:14px 0;border-bottom:1px solid var(--ql-border)}
+.session-row-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.session-row-head b{min-width:0;overflow-wrap:anywhere}
+.session-row-meta{margin-top:4px;color:var(--ql-meta);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.session-row-ops{justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.session-results-head{margin-top:20px}
+.session-form{margin-top:20px;padding-top:4px;border-top:1px solid var(--ql-border)}
+.session-form h3{margin:12px 0 0}
+.session-shuffle{gap:20px}
+.session-shuffle label{display:inline-flex;align-items:center;gap:6px;margin:0;white-space:nowrap}
+.session-form-foot{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:768px){
+  .session-form-foot button{flex:1;min-height:44px;white-space:nowrap}
+  .session-row-ops .link-btn{padding:6px 8px}
 }
 .admin-create-sheet{width:min(440px,100%)}
 .admin-create-head h2{font-size:16px;font-weight:600;color:var(--ql-text)}
@@ -248,4 +282,26 @@ table.admin-table th,table.admin-table td{white-space:nowrap}
   .bank-qtable .chapter-cell{max-width:128px}
   .bank-qtable .col-ops{width:120px}
   .bank-qtable .col-ans{width:110px}
+}
+
+/* 日志/学习记录表格式（v1.9.79）：手机定宽不横滚，长文本截断、点行展开 */
+table.admin-log-table .time-short,table.admin-records-table .cell-sub{display:none}
+@media(max-width:768px){
+  .pro-page .pro-table-wrap:has(table.admin-log-table),.pro-page .pro-table-wrap:has(table.admin-records-table){overflow:visible}
+  table.admin-log-table,table.admin-records-table{table-layout:fixed;min-width:0;width:100%;font-size:12.5px}
+  table.admin-log-table th,table.admin-log-table td,table.admin-records-table th,table.admin-records-table td{padding:8px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+  table.admin-log-table .time-full{display:none}
+  table.admin-log-table .time-short{display:inline}
+  table.admin-log-table tr.is-expanded td{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+  table.admin-records-table .col-hide-mobile{display:none}
+  table.admin-records-table col.col-user{width:20%}
+  table.admin-records-table col.col-kind{width:30%}
+  table.admin-records-table col.col-progress{width:14%}
+  table.admin-records-table col.col-status{width:20%}
+  table.admin-records-table col.col-ops{width:16%}
+  table.admin-records-table col.col-subject,table.admin-records-table col.col-accuracy,table.admin-records-table col.col-time{width:0}
+  table.admin-records-table .cell-sub{display:block;color:var(--ql-meta);font-size:11.5px;line-height:1.4;overflow:hidden;text-overflow:ellipsis}
+  table.admin-records-table .cell-ellipsis{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  table.admin-records-table .admin-ops{flex-wrap:wrap;justify-content:flex-end;gap:2px 6px}
+  table.admin-records-table .admin-ops .link-btn{padding:2px 0;white-space:nowrap}
 }
