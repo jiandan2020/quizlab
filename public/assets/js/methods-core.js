@@ -199,10 +199,17 @@ const QL_METHODS_CORE = {
       try { localStorage.setItem(this.practicePrefsKey(), JSON.stringify(this.practicePrefs)); } catch (e) {}
       this.toast(this.practicePrefs.shuffleOptions ? '选项乱序已开，下一场生效' : '选项乱序已关，下一场按原顺序');
     },
-    toggleTheme() {
-      const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = t; this.theme = t; try { localStorage.setItem('ql-theme', t); } catch (e) {}
+    applyTheme() {
+      const t = this.themeMode === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : this.themeMode;
+      document.documentElement.dataset.theme = t; document.documentElement.dataset.themeMode = this.themeMode; this.theme = t;
     },
+    setThemeMode(mode) {
+      this.themeMode = ['system', 'light', 'dark'].includes(mode) ? mode : 'system';
+      this.themeMenu = false;
+      try { localStorage.setItem('ql-theme', this.themeMode); } catch (e) {}
+      this.applyTheme();
+    },
+    toggleTheme() { this.setThemeMode(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); },
     async logout() {
       const quiz = this.quiz;
       this.userMenu = false;

@@ -23,7 +23,7 @@ const QL_ROOT = {
       bank: { view: 'list', currentId: null, openSeq: 0, loading: false, searchName: '', searchType: '', appliedName: '', appliedType: '', showCreate: false, editSubjectId: null, newSubject: '', newDesc: '', newShared: true, chapterSubject: null, manageChapterSeq: 0, editChapterSeq: 0, impSubject: '', impChapter: '', preview: null, previewMeta: null, previewSeq: 0, impFile: null, impDrag: false, dupMode: 'skip', qSubject: '', qKeyword: '', qType: '', qChapter: '', qDifficulty: '', questions: [], editId: null, edit: {}, selectedIds: [], batchChapter: '', chapterOpen: false, editingChapterId: null, chapterEditName: '', importMenuOpen: false, bankImpFile: null, bankImpPreview: null, bankImpLoading: false, bankImpSeq: 0, bankImpCommitting: false, sharingId: null, savingQuestion: false, expandedId: null, editSnapshot: '', impPreviewing: false, impCommitting: false, newQ: null, newSnapshot: '', newChapterSeq: 0 },
       wrongItems: [], favItems: [], wrongIds: [], favIds: [], allChapters: [],
       wrongFilter: { subject_id: '', chapter_id: '', type: '', keyword: '' },
-      favFilter: { subject_id: '', chapter_id: '', type: '', keyword: '' }, drawerOpen: false, userMenu: false, showPw: false, showPw2: false, theme: document.documentElement.dataset.theme || 'light',
+      favFilter: { subject_id: '', chapter_id: '', type: '', keyword: '' }, drawerOpen: false, userMenu: false, showPw: false, showPw2: false, theme: document.documentElement.dataset.theme || 'light', themeMode: document.documentElement.dataset.themeMode || 'system', themeMenu: false,
       settings: {}, pw: { old: '', new: '' }, profile: { nickname: '', saving: false, avatarUploading: false },
       adminUsers: [], newUser: { username: '', password: '', role: 'user' }, createUserOpen: false, editUserOpen: false, editUser: null, editUserSaving: false,
       // 站点管理子菜单（v1.9.4）：当前子页 + 桌面侧栏/手机头像菜单各自的展开状态
@@ -280,6 +280,7 @@ const QL_ROOT = {
       this.move(e.key === 'ArrowLeft' ? -1 : 1);
     });
     window.addEventListener('resize', () => { this.winW = window.innerWidth; });
+    try { const mq = matchMedia('(prefers-color-scheme: dark)'); const onSys = () => { if (this.themeMode === 'system') this.applyTheme(); }; if (mq.addEventListener) mq.addEventListener('change', onSys); else if (mq.addListener) mq.addListener(onSys); } catch (e) {}
     window.addEventListener('popstate', () => { if (this.user) this.applyRoute(this.parseRoute() || { view: 'home' }); });
     // 有未保存成功的考试作答时，刷新/关闭页面前提醒（记录已按场次存本机，续考可恢复重试）
     window.addEventListener('beforeunload', e => {

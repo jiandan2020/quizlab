@@ -86,7 +86,7 @@ foreach (['css/tokens.css','css/base.css','css/layout.css','css/components.css',
           'css/auth.css','css/practice.css','css/admin.css','css/responsive.css'] as $css): ?>
 <link rel="stylesheet" href="<?= htmlspecialchars($base) ?>assets/<?= $css ?><?= $assetVer($css) ?>">
 <?php endforeach; ?>
-<script>window.QL_BASE = <?= json_encode($base) ?>;window.QL_VERSION = <?= json_encode($qlVersion) ?>;window.QL_CSRF = <?= json_encode($qlCsrfToken) ?>;document.documentElement.dataset.theme=localStorage.getItem('ql-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')</script>
+<script>window.QL_BASE = <?= json_encode($base) ?>;window.QL_VERSION = <?= json_encode($qlVersion) ?>;window.QL_CSRF = <?= json_encode($qlCsrfToken) ?>;(function(){var m='system';try{m=localStorage.getItem('ql-theme')||'system'}catch(e){}if(m!=='light'&&m!=='dark')m='system';document.documentElement.dataset.themeMode=m;document.documentElement.dataset.theme=m==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):m})()</script>
 </head>
 <body>
 <div id="ql-boot" class="ql-boot" role="status" aria-label="加载中"><span class="ql-spin ql-spin-lg"><i></i><i></i><i></i><i></i></span><span>加载中…</span></div>
