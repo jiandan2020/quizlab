@@ -324,3 +324,37 @@ table.admin-log-table .time-short,table.admin-records-table .cell-sub{display:no
 .admin-create-row>.ant-select .ant-select-selection-search-input{height:42px}
 .admin-create-body .ant-input{width:100%}
 td .ant-tag,.session-row-head .ant-tag{margin-inline-end:0}
+
+/* Ant Design Vue Phase 4：后台 a-table/a-pagination/a-form/a-card 适配（降级手写不受影响） */
+.ql-antd-table .ant-tag{margin-inline-end:0}
+.ql-antd-table .cell-sub{display:none}
+.session-table-ops{flex-wrap:nowrap}
+.ql-antd-pagination{display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:8px;margin-top:16px}
+.session-mode-row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.session-shuffle{display:flex;flex-wrap:wrap;align-items:center}
+.session-antd-form .ant-form-item{margin-bottom:20px}
+.session-antd-form .ant-form-item-control{min-width:0}
+.session-antd-form .ant-form-item-label>label{margin:0}
+.session-mode-row label{margin:0}
+.session-antd-form .ant-select{width:100%}
+.session-antd-form .session-mode-row{margin-bottom:8px}
+.session-antd-form .ant-form-item-control-input-content>input{width:100%}
+.session-build-card{width:100%}
+.session-build-card .row{margin-top:10px}
+@media(min-width:992px){
+  .session-antd-form{max-width:688px}
+  .pro-page .pro-table-wrap:has(+ .ql-antd-pagination){border-bottom:none;border-radius:0;padding-bottom:0;box-shadow:none}
+  .pro-page .ql-antd-pagination{background:var(--ql-surface);border:1px solid var(--ql-pro-border-secondary);border-top:none;border-radius:0 0 8px 8px;margin-top:0;padding:16px 24px}
+  [data-theme=dark] .pro-page .ql-antd-pagination{border-color:var(--ql-border)}
+}
+@media(max-width:768px){
+  .pro-page .ql-antd-table td.ant-table-cell,.pro-page .ql-antd-table th.ant-table-cell{padding:8px 4px;font-size:12.5px}
+  .ql-antd-table .cell-sub{display:block;color:var(--ql-meta);font-size:11.5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ql-antd-table .cell-ellipsis{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ql-records-antd-table .admin-ops{flex-direction:column;align-items:flex-end;gap:2px}
+  .ql-records-antd-table .admin-ops .link-btn{padding:1px 0;min-height:0;font-size:12.5px;white-space:nowrap}
+  .ql-antd-table .session-table-ops .link-btn{padding:6px 4px}
+  .ql-antd-pagination{justify-content:center}
+  .ql-antd-pagination .ant-pagination-options{display:flex}
+  .session-antd-form .ant-form-item{margin-bottom:16px}
+}
