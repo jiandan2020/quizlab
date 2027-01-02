@@ -279,7 +279,7 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
         </section>
       </div>
       <div v-if="adminSection==='sessions'" class="card pro-page">
-        <div class="admin-card-head pro-table-head"><span class="pro-table-title">考试场次</span><span class="pro-table-tools"><a-button v-if="antdReady" type="primary" @click="resetSessionForm(); $nextTick(()=>{ const el=document.getElementById('sessionFormCard'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); const n=document.getElementById('sessionName'); if(n) n.focus({preventScroll:true}); })">+ 新建场次</a-button><button v-else type="button" class="primary" @click="resetSessionForm(); $nextTick(()=>{ const el=document.getElementById('sessionFormCard'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); const n=document.getElementById('sessionName'); if(n) n.focus({preventScroll:true}); })">+ 新建场次</button></span></div>
+        <div class="admin-card-head pro-table-head"><span class="pro-table-title">考试场次</span><span class="pro-table-tools"><a-button v-if="antdReady" type="primary" @click="openSessionForm">+ 新建场次</a-button><button v-else type="button" class="primary" @click="openSessionForm">+ 新建场次</button></span></div>
         <div v-if="antdReady" class="pro-table-wrap ql-antd-table-wrap"><a-table class="ql-antd-table" row-key="id" :data-source="examSessions" :pagination="false" :scroll="{x:952}" :size="tableDensity==='compact' ? 'small' : tableDensity==='middle' ? 'middle' : 'large'" :locale="{emptyText:'暂无场次'}" :columns="[{title:'场次',key:'name',width:164,ellipsis:true},{title:'状态',key:'phase',width:88},{title:'开考时间',key:'starts_at',width:160},{title:'时长',key:'duration',width:88},{title:'题数',key:'qcount',width:76},{title:'参与 / 已交卷',key:'participants',width:124},{title:'平均分',key:'avg',width:76},{title:'操作',key:'ops',width:176,fixed:winW>768?'right':undefined}]">
           <template #bodyCell="{column,record:s}">
             <template v-if="column.key==='name'"><b :title="s.name">{{ s.name }}</b></template>
@@ -336,15 +336,20 @@ const QL_TPL_ADMIN = `    <!-- 设置：只放个人相关 -->
           </table></div>
           <p v-if="!sessionResults.results.length" class="muted">暂无参与记录</p></template>
         </template>
-        <a-card v-if="antdReady" id="sessionFormCard" class="session-form session-form-card" :bordered="true">
-          <h3>{{ sessionForm.id ? '编辑场次（草稿）' : '新建场次' }}</h3>
+        <div v-if="sessionFormOpen" class="cfg-mask" @click.self="sessionFormOpen=false">
+        <section class="cfg-sheet ql-form-sheet" role="dialog" aria-modal="true" :aria-label="sessionForm.id ? '编辑场次' : '新建场次'">
+          <header class="cfg-head"><h2>{{ sessionForm.id ? '编辑场次（草稿）' : '新建场次' }}</h2><button type="button" class="cfg-close" aria-label="关闭" @click="sessionFormOpen=false" v-html="icon('close')"></button></header>
+          <div class="cfg-body ql-form-body">
+        <a-card v-if="antdReady" id="sessionFormCard" class="session-form session-form-card ql-form-inner" :bordered="false">
           <a-form class="session-antd-form" :model="sessionForm" :layout="winW>=992 ? 'horizontal' : 'vertical'" :label-align="winW>=992 ? 'right' : 'left'" :label-col="winW>=992 ? {flex:'0 0 128px'} : undefined" :wrapper-col="winW>=992 ? {flex:'1 1 0'} : undefined" @submit.prevent>${QL_SESSION_FORM_ITEMS}</a-form>
           <div class="pro-form-foot session-form-foot"><a-button type="primary" @click="saveSession(true)">发布考试</a-button><a-button @click="saveSession(false)">存草稿</a-button><a-button @click="resetSessionForm">取消</a-button></div>
         </a-card>
-        <div v-else id="sessionFormCard" class="session-form session-form-card">
-          <h3>{{ sessionForm.id ? '编辑场次（草稿）' : '新建场次' }}</h3>
+        <div v-else id="sessionFormCard" class="session-form session-form-card ql-form-inner">
           <div class="pro-form">${QL_SESSION_FORM_ITEMS}</div>
           <div class="pro-form-foot session-form-foot"><button type="button" class="primary" @click="saveSession(true)">发布考试</button><button type="button" @click="saveSession(false)">存草稿</button><button type="button" @click="resetSessionForm">取消</button></div>
+        </div>
+          </div>
+        </section>
         </div>
       </div>
       <div v-if="adminSection==='site'" class="card pro-form-card"><h2>站点设置</h2>

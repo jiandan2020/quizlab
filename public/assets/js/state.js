@@ -15,7 +15,7 @@ const QL_ROOT = {
       configChaptersOpen: false, configChapterSearch: '',
       quiz: null, timerText: '', timerLow: false, report: null, reportTitle: '', reportMode: 'detail', reportTab: 'all',
       exam: { subject_id: '', duration_min: 60, single_count: 40, single_score: 1, multiple_count: 20, multiple_score: 2, boolean_count: 20, boolean_score: 1, resume: null },
-      papers: [], paperForm: { id: null, name: '', duration_min: 60, subject_id: '' },
+      papers: [], paperFormOpen: false, sessionFormOpen: false, paperForm: { id: null, name: '', duration_min: 60, subject_id: '' },
       examSessions: [], sessionsServerTime: 0,
       sessionForm: { id: null, name: '', paper_id: '', paper_name: '', mode: 'paper', start_mode: 'now', starts_at: '', duration_min: 60, grace_min: 0, advanced: false, result_mode: 'immediate', shuffle_questions: false, shuffle_options: false },
       sessionResults: null, sessionResultsFor: null,
@@ -270,7 +270,7 @@ const QL_ROOT = {
   async mounted() {
     document.title = this.pageTitle;
     window.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { if (this.dialog) { this.cancelDialog(); return; } this.configSheet = null; this.quizSheet = false; this.userMenu = false; this.bank.importMenuOpen = false; if (window.innerWidth <= 768) this.showCard = false; this.drawerOpen = false; return; }
+      if (e.key === 'Escape') { if (this.dialog) { this.cancelDialog(); return; } this.configSheet = null; this.quizSheet = false; this.paperFormOpen = false; this.sessionFormOpen = false; this.userMenu = false; this.bank.importMenuOpen = false; if (window.innerWidth <= 768) this.showCard = false; this.drawerOpen = false; return; }
       // 答题页 ←/→ 切题：输入框/下拉/编辑区内不拦截，弹窗打开时不切题
       if (!this.quiz || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
       if (e.metaKey || e.ctrlKey || e.altKey || this.dialog || this.configSheet || this.quizSheet || this.userMenu) return;

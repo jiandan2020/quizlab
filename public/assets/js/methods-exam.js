@@ -365,12 +365,13 @@ const QL_METHODS_EXAM = {
         this.resetPaperForm(); this.loadPapers();
       } catch (e) { this.toast(e.message); }
     },
-    resetPaperForm() { this.paperForm = { id: null, name: '', duration_min: 60, subject_id: '' }; this.paperPicks = {}; },
+    resetPaperForm() { this.paperForm = { id: null, name: '', duration_min: 60, subject_id: '' }; this.paperPicks = {}; this.paperFormOpen = false; },
+    openPaperForm() { this.resetPaperForm(); this.paperFormOpen = true; },
     async editPaper(id) {
       const seq = this.latestSeq('editPaper');
       const p = (await this.api('papers&id=' + id)).paper;
       if (!this.isLatest('editPaper', seq)) return;
-      this.paperForm = { id: p.id, name: p.name, duration_min: p.config?.duration_min || 60, subject_id: '' };
+      this.paperForm = { id: p.id, name: p.name, duration_min: p.config?.duration_min || 60, subject_id: '' }; this.paperFormOpen = true;
       await this.loadPaperQuestions();
       if (!this.isLatest('editPaper', seq)) return;
       this.paperPicks = {};

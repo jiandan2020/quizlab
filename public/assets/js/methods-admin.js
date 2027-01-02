@@ -320,9 +320,11 @@ const QL_METHODS_ADMIN = {
       this.examSessions = d.sessions; this.sessionsServerTime = d.server_time;
     },
     resetSessionForm() {
+      this.sessionFormOpen = false;
       this.sessionForm = { id: null, name: '', paper_id: '', paper_name: '', mode: 'paper', start_mode: 'now', starts_at: '', duration_min: 60, grace_min: 0, advanced: false, result_mode: 'immediate', shuffle_questions: false, shuffle_options: false };
       this.resetPaperForm();
     },
+    openSessionForm() { this.resetSessionForm(); this.sessionFormOpen = true; this.$nextTick(() => { const n = document.getElementById('sessionName'); if (n) n.focus({ preventScroll: true }); }); },
     onSessionPaperChange() {
       const paper = this.papers.find(x => x.id == this.sessionForm.paper_id);
       if (!paper) return;
@@ -336,7 +338,7 @@ const QL_METHODS_ADMIN = {
         start_mode: 'scheduled', starts_at: local(s.starts_at), duration_min: s.duration_min,
         grace_min: Math.max(0, Math.round((s.ends_at - s.starts_at) / 60) - s.duration_min), advanced: true,
         result_mode: s.result_mode, shuffle_questions: !!s.shuffle_questions, shuffle_options: !!s.shuffle_options };
-      this.$nextTick(() => { const el = document.getElementById('sessionFormCard'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      this.sessionFormOpen = true;
     },
     async saveSession(publish) {
       const f = this.sessionForm;
