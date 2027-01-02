@@ -71,8 +71,8 @@ ${ENTRY_GRID}
         <div v-for="s in examSessions" :key="s.id" class="resume-banner">
           <div class="resume-banner-text">
             <b>{{ s.name }}</b>
-            <span class="muted">{{ s.paper_name }} · {{ s.qcount }} 题 · 时长 {{ s.duration_min }} 分钟</span>
-            <span class="muted">{{ fmtTime(s.starts_at) }} 至 {{ fmtTime(s.ends_at) }} · {{ sessionPhaseText(s) }}</span>
+            <span class="muted">{{ fmtTime(s.starts_at) }} 开考 · {{ s.duration_min }} 分钟</span>
+            <span v-if="s.phase==='upcoming'" class="muted">{{ sessionPhaseText(s) }}</span>
             <span v-if="s.phase==='submitted' && !s.result_hidden" class="muted">成绩 {{ s.my_score }} / {{ s.my_total }} 分 · 答对 {{ s.my_correct }} / {{ s.my_total_count }}</span>
             <span v-else-if="s.phase==='submitted' && s.result_hidden" class="muted">已交卷，成绩将在考试结束后公布</span>
           </div>

@@ -467,6 +467,17 @@ check('正式试卷不在固定试卷列表', !in_array($sessionPaperId, array_m
 check('场次列表不下发试卷快照', !isset($r['sessions'][0]['paper_snapshot']));
 [, $r] = $user->call('stats');
 check('每日统计保留普通练习', is_array($r['daily'] ?? null));
+// 场次内组卷（v1.9.80）：session_only 试卷不进列表、不能模拟练习
+[, $r] = $admin->call('papers', 'POST', ['name' => '场次内组卷', 'duration_min' => 30, 'session_only' => true,
+    'items' => array_map(fn($id) => ['question_id' => (int)$id, 'score' => 5], $seedQids)]);
+$sessionOnlyPaperId = (int)($r['id'] ?? 0);
+check('场次内组卷建卷', $sessionOnlyPaperId > 0);
+[, $r] = $admin->call('papers');
+check('session_only 不在管理员试卷列表', !in_array($sessionOnlyPaperId, array_map(fn($p) => (int)$p['id'], $r['papers'] ?? []), true));
+[, $r] = $admin->call('papers', 'GET', null, ['include_session_only' => 1]);
+check('管理员带参数可见 session_only', in_array($sessionOnlyPaperId, array_map(fn($p) => (int)$p['id'], $r['papers'] ?? []), true));
+[$st] = $admin->call('exam_start_paper', 'POST', ['paper_id' => $sessionOnlyPaperId]);
+check('session_only 不能模拟练习', $st === 403, "got $st");
 
 // 退出登录（v1.9.47）：正常 {}、JSON null、BOM 前缀均可退出；标量/列表仍 400 且不退出
 $logoutClient = new Client($base);
