@@ -1,3 +1,7 @@
+## 未发版（Ant Design Vue Phase 5）
+
+- 学生端：首页继续/开始与练习方式入口、科目行改 a-button，桌面欢迎区改 a-card + a-statistic，续做进度改 a-progress，当前/错题数改 a-tag，空态改 a-empty；刷题配置科目 a-button、来源/章节/题型 a-checkbox、排序 a-segmented、背题与答题偏好 a-switch、章节搜索 a-input、题型数量与模拟考试题量/分值 a-input-number（空值仍为全部）、科目/时长 a-select、开始/取消 a-button（configSheet 外壳保留，手机底部抽屉语义不变）；刷题入口、模拟考试（仍在刷题模块）与固定试卷改 a-button/a-card，考试场次改 a-card + 状态 a-tag + 进入 a-button；错题/收藏/搜索筛选改 a-input/a-select/a-button、科目/题型/难度 a-tag、掌握度 a-progress、分页改 a-pagination 绑定现有分页状态，学习记录筛选改 a-input/a-select、桌面改 a-table（状态 a-tag、进度 a-progress、操作保留原动作）、手机列表同组件；答题页仅换外围展示（上一题/下一题/结束/交卷与答题卡题号 a-button、进度 a-progress、题型 a-tag、设置 a-switch、加载 a-spin），报告按钮与状态/题型/结果改 a-button/a-tag，统计卡改 a-card、正确率改 a-progress。每处保留原手写降级，选项点击、计时、保存、判分与交卷逻辑及后端不动，移动导航与沉浸答题保留。阶段性改动，未发版、VERSION 不变。
+
 ## 未发版（Ant Design Vue Phase 4）
 
 - 后台页面：考试场次列表与成绩名单、学习记录改用 a-table（列定义、状态 a-tag、操作列保留原动作；场次/成绩手机端横向滚动，学习记录手机端隐藏科目/正确率/时间列并保留合并小字，密度切换同步表格尺寸），场次表单改 a-form/a-form-item 包裹现有控件（不加校验规则、校验仍在原保存逻辑）、现场组卷区改 a-card 分区，学习记录与操作/登录日志分页改 a-pagination 绑定现有分页状态（改每页条数回第 1 页）；日志保持原表格式与点行展开，用户管理表保留原样（无分页状态、行内改角色与手机卡片行）。每处保留原手写降级，数据/事件/权限语义不变，考试答题判分与后端不动。阶段性改动，未发版、VERSION 不变。

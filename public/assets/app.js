@@ -13,7 +13,7 @@ if (window.dayjs) {
 }
 var qlTemplate = QL_TPL_AUTH + QL_TPL_LAYOUT + QL_TPL_QUIZ + QL_TPL_HOME + QL_TPL_EXAM
   + QL_TPL_BANK + QL_TPL_RECORDS + QL_TPL_ADMIN + QL_TPL_CONFIG;
-if (window.antd) qlTemplate = '<a-config-provider :theme="antdTheme" :locale="antdLocale">' + qlTemplate + '</a-config-provider>';
+if (window.antd) qlTemplate = '<a-config-provider :theme="antdTheme" :locale="antdLocale" :auto-insert-space-in-button="false">' + qlTemplate + '</a-config-provider>';
 var qlApp = createApp({
   ...QL_ROOT,
   methods: {
