@@ -68,7 +68,6 @@ const QL_TPL_LAYOUT = `  <!-- Ant Design Pro 布局（v1.9.55）：顶栏 logo+�
             <a-menu-item v-else :key="v" @click="navGo(v)"><template #icon><span class="menu-ic" v-html="icon(ic)"></span></template>{{ label }}</a-menu-item>
           </template>
         </a-menu>
-        <div class="sider-foot">{{ displayName }} · {{ isAdmin ? '管理员' : '普通用户' }}</div>
       </a-layout-sider>
     </a-layout>
     <aside v-else class="sider">
@@ -87,7 +86,6 @@ const QL_TPL_LAYOUT = `  <!-- Ant Design Pro 布局（v1.9.55）：顶栏 logo+�
           </div>
         </template>
       </nav>
-      <div class="sider-foot">{{ displayName }} · {{ isAdmin ? '管理员' : '普通用户' }}</div>
     </aside>
     <div class="layout-main">
       <a-breadcrumb v-if="antdReady" class="crumbs-bar ql-antd-crumbs" separator="/" aria-label="面包屑"><a-breadcrumb-item v-for="(c,i) in crumbs" :key="i" :class="{cur: i===crumbs.length-1}">{{ c }}</a-breadcrumb-item></a-breadcrumb>
