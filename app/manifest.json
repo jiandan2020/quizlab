@@ -57,7 +57,6 @@
         "public/index.php"
     ],
     "files": {
-        "CHANGELOG.md": "a16a39a89887abb7de842f1ef7584c5af700c41525942904989ce2fd3139b406",
         "README.md": "eb910e320dd89dd9619045ce29d6299ae1566197df7558898dc820df75f96257",
         "VERSION": "d5abca15097dccdcfcc23a6cae78a90a8dd136ed7f4275ad16cdba1fc4ab4f40",
         "app/core/attempts.php": "731cad70cfbe185ebe9be0089a7211f5b1a7f5495182dceb9207ace8fb8b649f",
