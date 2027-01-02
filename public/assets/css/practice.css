@@ -4,7 +4,7 @@
   .quiz-mode .bottom-nav{display:none}
   .quiz-mode .container{padding-bottom:24px}
 }
-.hero-title,.home-greeting,.kpi-val,.hm-num,.stat-num{font-weight:600;letter-spacing:-.01em}
+.hero-title,.home-greeting,.hm-num,.stat-num{font-weight:600;letter-spacing:-.01em}
 .stat-num{font-size:28px;line-height:1.3}
 .subject-row{-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .subject-row::-webkit-scrollbar{display:none}
@@ -174,7 +174,6 @@
   .qm-sheet-head{display:flex;align-items:center;justify-content:space-between;min-height:48px;font-size:16px;font-weight:600}
   .qm-sheet-row{display:flex;align-items:center;justify-content:space-between;min-height:52px;border-top:1px solid var(--qm-divider);font-size:15px}
 }
-.fav-btn.active{color:var(--ql-action);border-color:var(--ql-primary-border);background:var(--ql-action-tint)}
 .exam-tag{color:var(--ql-subtle);background:var(--ql-muted-bg);border-color:var(--ql-divider)}
 .subject-row{flex-direction:column;border-radius:8px}
 .subject-chip:last-child,.subject-chip.active:last-child{border-bottom:none}
@@ -357,7 +356,6 @@
   .answer-card-legend .lg.marked{background:var(--ql-ant-warning-bg);border-color:var(--ql-ant-warning-border)}
   [data-theme=dark] .answer-card-legend .lg.marked{background:var(--ql-warning-tint);border-color:var(--ql-warn-border)}
 }
-.resume-meta{margin-top:10px}
 @media(max-width:768px){
   .hm-subject-row{gap:10px}
   .hm-entry{justify-content:flex-start}
@@ -552,16 +550,9 @@
   [data-theme=dark] .cfg-sheet-practice .cfg-foot{box-shadow:0 -6px 16px 0 rgba(0,0,0,.35)}
   .cfg-sheet-practice .cfg-restart{left:24px;bottom:44px}
 }
-.hero-banner{display:grid;grid-template-columns:7fr 5fr;gap:24px;padding:24px 28px;margin-bottom:24px;background:linear-gradient(135deg,var(--ql-surface) 55%,var(--ql-action-tint) 130%);border:1px solid var(--ql-border);border-radius:14px;box-shadow:var(--ql-shadow-sm)}
-.hero-left{display:flex;flex-direction:column;justify-content:space-between;min-width:0}
 .hero-badge{display:inline-flex;align-items:center;align-self:flex-start;line-height:1;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:500;background:var(--ql-action-tint);color:var(--ql-brand);border:1px solid rgb(37 99 235 / 20%)}
 .hero-title{font-size:22px;margin:10px 0 16px;color:var(--ql-text);overflow-wrap:anywhere}
 .hero-kpis{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-.kpi-item{display:flex;flex-direction:column;gap:2px}
-.kpi-val{font-size:24px;color:var(--ql-text);line-height:1.2}
-.kpi-lbl{font-size:12px;color:var(--ql-meta)}
-.kpi-sep{width:1px;height:28px;background:var(--ql-border)}
-.hero-right{display:flex;flex-direction:column;justify-content:center;padding:18px 20px;background:var(--ql-surface);border:1px solid var(--ql-border);border-radius:12px;box-shadow:var(--ql-shadow-sm)}
 .hero-resume-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
 .hero-resume-tag{font-size:12px;font-weight:600;color:var(--ql-brand)}
 .hero-resume-num{font-size:12px;color:var(--ql-meta);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -572,8 +563,6 @@
 .hero-cta{width:auto;min-width:148px;height:40px;min-height:40px;padding:0 22px;border-radius:999px;font-weight:600;font-size:14px;gap:8px}
 /* 桌面 Ant Design Pro 各页（v1.9.53）：首页看板/题库/记录/后台对齐，手机不变 */
 @media(min-width:992px){.home-greeting{font-size:20px;margin:0 0 16px}}
-@media(min-width:992px){.hero-banner{background:var(--ql-surface);border-color:var(--ql-pro-border-secondary);border-radius:8px;box-shadow:none;padding:24px;margin-bottom:16px}}
-@media(min-width:992px){[data-theme=dark] .hero-banner{border-color:var(--ql-border)}}
 @media(min-width:992px){.hero-cta{height:32px;min-height:32px;border-radius:6px;font-weight:400}}
 @media(min-width:992px){.subject-chip,.mode-card{border-radius:8px;border-color:var(--ql-pro-border-secondary);box-shadow:none}}
 @media(min-width:992px){[data-theme=dark] .subject-chip,[data-theme=dark] .mode-card{border-color:var(--ql-border)}}
@@ -652,12 +641,6 @@ button.mode-card:focus:not(:focus-visible){outline:none}
   .subject-row,.mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mode-ic{width:38px;height:38px}
 }
-@media(max-width:480px){
-  .hero-banner{grid-template-columns:1fr}
-}
-@media(min-width:769px) and (max-width:900px){
-  .hero-banner{grid-template-columns:1fr}
-}
 @media(max-width:768px){
   .hm-resume-bar{background:rgb(37 99 235 / 14%)}
   [data-theme=dark] .hm-resume-bar{background:var(--ql-border)}
@@ -684,7 +667,7 @@ button.mode-card:focus:not(:focus-visible){outline:none}
 @media(min-width:992px){
   .stats-page>.card:nth-last-child(2){grid-column:1/-1}
 }
-.kpi-val,.stat-num,.timer{font-variant-numeric:tabular-nums}
+.stat-num,.timer{font-variant-numeric:tabular-nums}
 .qm-end-btn,.answer-card-progress,.answer-card-tabs{display:none}
 @media(min-width:769px){
   .quiz-mode{background:var(--ql-page)}
@@ -753,8 +736,7 @@ button.mode-card:focus:not(:focus-visible){outline:none}
   .answer-card-tabs>button,.answer-card button{transition:none}
 }
 @media(min-width:769px){
-[data-theme=dark] .hero-banner,[data-theme=dark] .subject-chip,[data-theme=dark] .mode-card{background:var(--ql-surface);border-color:var(--ql-border)}
-[data-theme=dark] .hero-right{background:var(--ql-surface-hover);border-color:var(--ql-border)}
+[data-theme=dark] .subject-chip,[data-theme=dark] .mode-card{background:var(--ql-surface);border-color:var(--ql-border)}
 }
 [data-theme=dark] .exam-tag,[data-theme=dark] .qm-type-pill,[data-theme=dark] .subject-pill{background:var(--ql-muted-bg);border-color:var(--ql-border);color:var(--ql-subtle)}
 [data-theme=dark] .subject-pill.warn{background:var(--ql-warning-tint);color:var(--ql-warning)}

@@ -4,11 +4,9 @@
 .layout{display:flex;flex-direction:column;min-height:100vh}
 .layout-body{display:flex;flex:1;min-height:0;align-items:stretch}
 .sider{width:232px;flex:0 0 232px;display:flex;flex-direction:column;position:sticky;top:56px;height:calc(100vh - 56px)}
-.sider-logo{display:flex;align-items:center;gap:8px}
-.sider-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .menu{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto}
-.sider>*,.drawer>*{flex:0 0 auto}
-.sider>.menu,.drawer>.menu{flex:1 1 auto;min-height:0}
+.sider>*{flex:0 0 auto}
+.sider>.menu{flex:1 1 auto;min-height:0}
 .menu-item{justify-content:flex-start;border:none;background:transparent;box-shadow:none;padding:0 12px}
 @media(hover:hover){.menu-item:hover{border:none}}
 .menu-ic{display:inline-flex;flex:0 0 auto}
@@ -79,10 +77,6 @@
 .user-menu-id small{font-size:12px;color:var(--ql-meta)}
 .user-menu>button{width:100%;min-height:44px;justify-content:flex-start;gap:10px;padding:0 10px;border:none;background:transparent;box-shadow:none;border-radius:6px;color:var(--ql-text);font-size:14px}
 @media(hover:hover){.user-menu>button:hover{border:none;background:var(--ql-surface-hover);color:var(--ql-text)}}
-/* 头像菜单站点管理子菜单（v1.9.4）：子项缩进对齐父项文字，选中态同侧栏 */
-.user-menu>button.user-submenu-item{min-height:40px;padding-left:38px;font-size:13px;color:var(--ql-subtle)}
-.user-menu>button.user-submenu-item.active{background:var(--ql-action-tint);color:var(--ql-brand);font-weight:600}
-[data-theme=dark] .user-menu>button.user-submenu-item.active{color:var(--ql-blue-200)}
 .user-menu-logout{border-top:1px solid var(--ql-divider)!important;border-radius:0 0 6px 6px!important;margin-top:6px;padding-top:2px}
 /* 桌面头像菜单精简（v1.9.5）：侧栏已有的题库/设置/站点管理只在手机菜单出现，断点与侧栏一致 */
 @media(min-width:992px){.user-menu>button.user-menu-mobile-only{display:none}}
@@ -103,8 +97,6 @@
   .container{padding:16px 16px 88px}
 }
 .sider{background:var(--ql-pro-sider);border-right:1px solid var(--ql-pro-sider-border)}
-.sider-logo{height:56px;padding:0 16px;font-size:18px;color:var(--ql-pro-sider-text);background:var(--ql-pro-sider)}
-.sider-logo img{width:32px;height:32px;object-fit:contain;flex:0 0 auto}
 .top-user-name{font-size:14px;color:var(--ql-text);white-space:nowrap}
 @media(max-width:991px){.top-user-name{display:none}}
 .menu{padding:8px;gap:4px}
@@ -179,7 +171,7 @@
 @media print{
   .site-footer{display:none!important}
 }
-.sider-logo,.brand-mobile{font-weight:600;letter-spacing:-.01em}
+.brand-mobile{font-weight:600;letter-spacing:-.01em}
 @media(max-width:768px){
   .layout,.layout-main{background:var(--ql-surface)}
   [data-theme=dark] .layout,[data-theme=dark] .layout-main{background:var(--ql-page)}
@@ -236,4 +228,11 @@
 }
 @media(max-width:768px){
   [data-theme=dark] .layout .ant-layout-header.ql-antd-header{background:var(--ql-page)}
+}
+
+/* 美化修复：手机侧栏收起后内容全宽，顶栏与原站一致（浅色/深色，非 antd 深蓝默认） */
+@media(max-width:991px){
+  .layout .ql-antd-sider{flex:0 0 0!important;width:0!important;min-width:0!important;max-width:0!important;overflow:hidden;border-right:none}
+  .layout-body>.ant-layout{flex:0 0 0;min-width:0}
+  .layout-main{flex:1 1 auto;width:100%}
 }

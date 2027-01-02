@@ -1,9 +1,48 @@
 # QuizLab UI 设计规范
 
-设计语言：桌面 Ant Design Pro 风格（顶栏全宽 logo 加站名在左侧、侧栏在顶栏下方浅色白底选中浅灰底父菜单蓝字、右侧图标加头像用户名、面包屑在内容区 + Pro 灰底 #f0f2f5 + 白卡片 8px 圆角，主蓝 #1677ff；表格 ProTable 风格：查询区三列白卡标签右对齐、表格卡标题工具栏、表头 #fafafa、状态圆点、操作蓝字链接、分页页码数字；深色模式侧栏与顶栏 #141414 深底、选中半透明白底、父菜单亮蓝字，查询与表格卡深色适配；纯 CSS 模仿不引组件库，v1.9.51–v1.9.55 分阶段改造），
-手机是开放式无卡片布局（纯色底靠留白与细分隔线分层）。原生 CSS +
-语义变量实现，未引入组件库；Ant Design 风格只做视觉复刻（如四点 Spin、
-图标工具条），不引 Ant Design Vue。
+设计语言：桌面 Ant Design Pro 风格（顶栏全宽 logo 加站名在左侧、侧栏在顶栏下方浅色白底选中浅灰底父菜单蓝字、右侧图标加头像用户名、面包屑在内容区 + Pro 灰底 #f0f2f5 + 白卡片 8px 圆角，主蓝 #1677ff；表格 ProTable 风格：查询区三列白卡标签右对齐、表格卡标题工具栏、表头 #fafafa、状态圆点、操作蓝字链接、分页页码数字；深色模式侧栏与顶栏 #141414 深底、选中半透明白底、父菜单亮蓝字，查询与表格卡深色适配；v1.9.51–v1.9.55 先以纯 CSS 模仿，v1.9.82 起改用真实 Ant Design Vue 组件，见下节），
+手机是开放式无卡片布局（纯色底靠留白与细分隔线分层）。布局与语义
+变量仍由原生 CSS 实现，控件层由 Ant Design Vue 承担、加载失败降级
+回手写控件（四点 Spin 等纯 CSS 复刻保留作降级与页面级加载）。
+
+## Ant Design Vue 接入（v1.9.82）
+
+- 本地 UMD、锁定版本、无 CDN：`public/assets/vendor/` 随包附带
+  ant-design-vue 4.2.6（`antd.min.js`）与 dayjs 1.11.13
+  （`dayjs.min.js` + `locale/zh-cn.js` + `plugin/` 下 7 个插件），
+  `public/index.php` 在 Vue 之后、业务脚本之前按固定顺序加载，
+  每文件带版本参数防缓存；许可证随包保留
+  （`antd.min.js.LICENSE.txt`、`dayjs-LICENSE.txt`）。升级组件库须
+  整包替换 vendor 文件并回归，不从 CDN 或运行时远程拉取。
+- 中文包：`vendor/antd-locale-zh-cn.js` 是从 ant-design-vue 4.2.6
+  提取的 zh_CN 语言包（挂 `window.antdLocaleZhCN`），经
+  ConfigProvider `locale` 注入；dayjs 同步设 `zh-cn`。中文包缺失
+  时 `antdLocale` 为 undefined，组件用默认语言，不白屏。
+- 主题：`app.js` 仅在 `window.antd` 存在时注册组件库并以
+  `a-config-provider` 包裹根模板；`antdTheme`（state.js）按站内
+  浅/深色切换 `defaultAlgorithm` / `darkAlgorithm`，token 主色
+  `#1677ff` 对齐 `--ql-pro-primary`、圆角 6 对齐 `--ql-radius`，
+  按钮不自动加空格。站内 `--ql-*` 变量与组件库 token 并存：
+  布局/手机开放式样式走变量，antd 组件内部走 token，改主色须
+  两处同步。
+- 守卫降级：模板以计算属性 `antdReady`（`!!window.antd`）二选一，
+  每处 antd 组件都保留原手写控件作 `v-else` 降级，事件与数据绑定
+  不变；vendor 任一文件加载失败只退回手写界面，不白屏、不影响
+  答题/判分/后端。新增 antd 用法必须照此配降级，不得只写 antd
+  分支；降级仍引用的手写样式（`pro-*` 容器、状态圆点、分页等）
+  不得按「已被替换」删除，删样式前先 grep 全部 js 模板确认零引用
+  （含 `'tag-' + type` 这类动态拼接）。
+- 覆盖范围：全局布局（a-layout/a-menu/a-breadcrumb/a-dropdown/
+  a-avatar）、后台与学生端筛选/表单/表格/分页/标签/进度/空态/
+  统计/开关/分段等控件，toast 可用时走 antd message；答题页只换
+  外围展示（按钮/进度/标签/开关/加载），选项点击、计时、保存、
+  判分与交卷逻辑不动；手机底栏、configSheet 底部抽屉外壳与沉浸
+  答题保留手写。`css/` 中 `.ant-*` 选择器是对 antd 渲染 DOM 的
+  适配覆盖（模板里查不到类名），不属于死样式。
+- 体积代价：vendor 脚本合计约 1.55 MB（未压缩，`antd.min.js`
+  约 1.52 MB、gzip 约 0.42 MB），是本次接入的主要成本，换取真实
+  组件与统一交互；靠版本参数长缓存摊薄，弱网首屏会变慢，降级
+  分支保证加载失败仍可用。
 
 ## 设计变量（public/assets/css/tokens.css）
 

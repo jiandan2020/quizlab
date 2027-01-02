@@ -195,7 +195,6 @@ table.admin-table th,table.admin-table td{white-space:nowrap}
   table.admin-card-table td select{max-width:160px}
   table.admin-card-table td>*{min-width:0}
   table.admin-card-table .admin-ops{flex-wrap:wrap;justify-content:flex-end}
-  table.admin-card-table .admin-cell-wrap{overflow-wrap:anywhere;text-align:right}
   .admin-user-cell{min-width:0}
 }
 /* 考试场次（v1.9.79）：卡片行与后台 pro 风格一致 */
@@ -357,4 +356,15 @@ td .ant-tag,.session-row-head .ant-tag{margin-inline-end:0}
   .ql-antd-pagination{justify-content:center}
   .ql-antd-pagination .ant-pagination-options{display:flex}
   .session-antd-form .ant-form-item{margin-bottom:16px}
+}
+
+/* 美化修复（Phase 6 验收）：后台间距与标题层级统一，消除组件堆叠感 */
+.pro-page .page-head h2{font-size:20px;line-height:1.4;font-weight:600}
+.pro-page .pro-card,.pro-page .pro-table-wrap{border-radius:8px}
+.pro-page .ql-antd-table .ant-table{border-radius:8px}
+.pro-page .ql-antd-table th.ant-table-cell{font-weight:600;white-space:nowrap}
+.pro-page .ql-antd-table td.ant-table-cell{white-space:nowrap}
+@media(max-width:991px){
+  .layout-main{width:100%}
+  .pro-page .page-head h2{font-size:18px}
 }

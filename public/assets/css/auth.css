@@ -40,7 +40,6 @@
   .auth-brand p{margin:8px 0 0;font-size:13px}
   .auth-form{padding:20px 22px 22px}
   .auth-form h2{font-size:21px;margin:0 0 14px}
-  .auth-form .field{margin-bottom:14px}
 }
 @media(max-width:768px){
   :is(.auth-login,.auth-register,.auth-install) .auth-card{animation:none}
