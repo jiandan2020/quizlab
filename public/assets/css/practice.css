@@ -1067,7 +1067,8 @@ button.ant-switch.ql-antd-switch{flex:0 0 auto}
 @media(max-width:768px){.ql-antd-segmented{justify-self:stretch}}
 
 /* v1.9.84 首页卡片收紧：左右垂直居中、继续练习文字居中箭头 8px、卡片间距统一 16px */
-.hero-cta,.hm-continue{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.hero-cta,.hm-continue{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center}
+.hero-cta>span,.hm-continue>span{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .hero-cta .btn-ic,.hm-continue .hm-continue-ic{display:inline-flex;align-items:center;flex:0 0 auto;margin:0}
 .hero-cta .btn-ic svg,.hm-continue .hm-continue-ic svg{display:block}
 @media(min-width:992px){
