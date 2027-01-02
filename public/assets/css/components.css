@@ -722,3 +722,40 @@ span.recent-record-kind{display:inline-flex;align-items:center;height:22px;paddi
   .recent-record-accuracy{font-size:13px}
   .recent-record-time{font-size:13px}
 }
+
+/* v1.9.85 遮罩分层：背景半透明伪元素层，Spin 与文字不透明在上层 */
+.ql-loading-mask{background:transparent}
+.ql-loading-mask::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+[data-theme=dark] .ql-loading-mask{background:transparent}
+[data-theme=dark] .ql-loading-mask::before{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ql-loading-mask>*{position:relative;z-index:1;opacity:1}
+.ql-loading-mask .ant-spin{color:var(--ql-brand);opacity:1}
+.ql-loading-mask .ant-spin-dot-item{background-color:var(--ql-brand);opacity:1}
+.ql-loading-mask .ql-spin i{opacity:.85}
+.ql-loading-text{opacity:1;color:var(--ql-text);font-weight:500}
+/* v1.9.85 确认弹窗统一 antd Modal.confirm 风格：去灰底横条、按钮正常高、间距收紧 */
+.ql-dialog-sheet{padding:20px 24px}
+.ql-dialog-body{padding-top:8px;background:transparent}
+.ql-dialog-message{background:transparent;padding:0;line-height:1.5714}
+.ql-dialog-foot{gap:8px;margin-top:20px}
+.ql-dialog-foot>button{min-height:32px;height:32px;padding:0 15px}
+.ant-modal-confirm .ant-modal-body{padding:20px 24px}
+.ant-modal-confirm-btns .ant-btn{height:32px}
+/* v1.9.85 结果标签统一尺寸，图标文字间距对齐 */
+.ql-antd-tag{display:inline-flex;align-items:center;gap:6px;height:24px;line-height:22px;padding:0 8px;font-size:12px}
+.ql-antd-tag .badge-ic{display:inline-flex;align-items:center;line-height:0}
+.ql-antd-tag .badge-ic svg{width:14px;height:14px;display:block}
+.col-result .ql-antd-tag{min-width:64px;justify-content:center}
+
+[data-theme=dark] .empty-state,[data-theme=dark] .ant-empty{background:var(--ql-surface)}
+
+@media(min-width:992px){
+/* v1.9.85 标题卡与内容卡并成一张：去中间缝与重复圆角边框（学习记录/收藏/后台同类结构） */
+.pro-page .pro-table-head{border-bottom:none;border-radius:8px 8px 0 0;box-shadow:none}
+.pro-page .pro-table-head+.qtable-wrap,.pro-page .pro-table-head+.pro-table-wrap,.pro-page .pro-table-head+.empty-state,.pro-page .pro-table-head+.ql-antd-empty,.pro-page .pro-table-head+.ant-empty{margin-top:0;border:1px solid var(--ql-pro-border-secondary);border-top:none;border-radius:0 0 8px 8px;background:var(--ql-surface);box-shadow:none}
+.pro-page .pro-table-head+.ql-antd-empty,.pro-page .pro-table-head+.ant-empty{padding:52px 16px 56px}
+.pro-page .pro-table-head+.qtable-wrap:has(+.q-pagination),.pro-page .pro-table-head+.pro-table-wrap:has(+.q-pagination),.pro-page .pro-table-head+.qtable-wrap:has(+.ql-antd-pagination),.pro-page .pro-table-head+.pro-table-wrap:has(+.ql-antd-pagination){border-bottom:none;border-radius:0}
+.pro-page .pro-table-wrap .ql-antd-table .ant-table,.pro-page .pro-table-wrap .ant-table{border-radius:0;background:transparent}
+[data-theme=dark] .pro-page .pro-table-head+.qtable-wrap,[data-theme=dark] .pro-page .pro-table-head+.pro-table-wrap,[data-theme=dark] .pro-page .pro-table-head+.empty-state,[data-theme=dark] .pro-page .pro-table-head+.ql-antd-empty,[data-theme=dark] .pro-page .pro-table-head+.ant-empty{border-color:var(--ql-border);background:var(--ql-surface)}
+}
+@media(max-width:991px){.pro-page .pro-table-head+.qtable-wrap,.pro-page .pro-table-head+.pro-table-wrap,.pro-page .pro-table-head+.empty-state,.pro-page .pro-table-head+.ql-antd-empty,.pro-page .pro-table-head+.ant-empty{border-radius:8px}}

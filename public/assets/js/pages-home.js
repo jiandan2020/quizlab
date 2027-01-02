@@ -44,7 +44,7 @@ const QL_TPL_HOME = `    <!-- 首页：移动端列表版式；桌面端同规�
               <span class="hm-subject-main">
                 <span class="hm-subject-name" :title="s.name">{{ s.name }}</span>
                 <span class="hm-subject-meta">已做 {{ s.done_count }} / {{ s.qcount }} · 错 {{ s.wrong_count || 0 }} 题</span>
-                <span class="hm-subject-progress" aria-hidden="true"><span :style="{width: s.done_count && s.qcount ? 'max(6px,' + (s.done_count / s.qcount * 100) + '%)' : '0'}"></span></span>
+                <a-progress class="hm-subject-progress ql-antd-progress" :percent="s.qcount ? (s.done_count || 0) / s.qcount * 100 : 0" :show-info="false" status="normal" :stroke-width="6" aria-hidden="true"/>
               </span>
               <a-tag v-if="homeSubject==s.id" color="blue" class="ql-antd-tag">当前</a-tag><span v-else class="hm-chevron" v-html="icon('chevron')"></span>
             </a-button>

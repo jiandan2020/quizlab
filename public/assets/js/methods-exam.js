@@ -285,7 +285,7 @@ const QL_METHODS_EXAM = {
         rt.closed = true; this.markAttemptClosedLocally(quiz.attempt.id, this.pendingOwner(quiz));
         try { localStorage.removeItem(this.pendingSavesKey(quiz.attempt.id, this.pendingOwner(quiz))); } catch (e) {}
         if (!savesOk) this.toast('有作答未能保存，已按服务器已存答案交卷');
-        if (this.quiz === quiz) this.showReport(d.attempt, d.attempt.session_name || '考试成绩报告', '/exam', 'result');
+        if (this.quiz === quiz) this.showReport(d.attempt, d.attempt.session_name || d.attempt.paper_name || quiz.attempt.session_name || quiz.attempt.paper_name || '模拟考试', '/exam', 'result');
         else this.toast('考试已交卷');
       } catch (e) {
         this.toast(e.message);

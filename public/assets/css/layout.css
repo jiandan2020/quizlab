@@ -245,3 +245,5 @@
 .ql-antd-user-menu .ant-menu.ql-antd-user-menu-list{background:transparent!important;border:none!important;box-shadow:none!important;padding:0}
 .ql-antd-user-menu .ant-menu-item{height:40px;line-height:40px;padding:0 10px!important}
 .layout-body,.layout-main,.container{min-width:0}
+
+.theme-menu-wrap{position:relative;display:inline-flex}.theme-menu{width:160px}.theme-menu>button{width:100%;min-height:40px;justify-content:flex-start;padding:0 10px;border:none;background:transparent;box-shadow:none;border-radius:6px;color:var(--ql-text);font-size:14px;text-align:left;cursor:pointer}.theme-menu>button.theme-opt-on{color:var(--ql-pro-primary,#2563eb);font-weight:600;background:var(--ql-surface-hover)}

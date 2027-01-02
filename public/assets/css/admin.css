@@ -428,3 +428,8 @@ td .ant-tag,.session-row-head .ant-tag{margin-inline-end:0}
 .admin-edit-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--ql-divider)}
 .admin-edit-foot-left{display:inline-flex;gap:8px;flex-wrap:wrap}
 .admin-edit-foot button{height:32px;min-height:32px;padding:4px 15px}
+
+[data-theme=dark] .ant-table,[data-theme=dark] .ant-table-container,[data-theme=dark] .ant-table-tbody>tr>td{background:var(--ql-surface)}
+[data-theme=dark] .ant-table-thead>tr>th{background:var(--ql-surface-hover)!important}
+[data-theme=dark] .qtable,[data-theme=dark] .admin-table{background:var(--ql-surface)}
+[data-theme=dark] .qtable th,[data-theme=dark] .admin-table th{background:var(--ql-surface-hover)}
