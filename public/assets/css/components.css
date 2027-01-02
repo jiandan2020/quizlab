@@ -684,9 +684,9 @@ button,input,select,textarea{font-family:var(--ql-font-sans)}
 .pro-query .search-field .ant-select-selection-item,.filter-bar .search-field .ant-select-selection-item{line-height:30px}
 [data-theme=dark] .pro-query .search-field>.ant-input,[data-theme=dark] .filter-bar .search-field>.ant-input{background:var(--ql-surface);border-color:var(--ql-border-strong);color:var(--ql-text)}
 [data-theme=dark] .pro-query .search-field .ant-select-selector,[data-theme=dark] .filter-bar .search-field .ant-select-selector{background:var(--ql-surface)!important;border-color:var(--ql-border-strong)!important}
-/* v1.9.83 加载遮罩：只盖内容区，不遮顶栏/头像 */
-.ql-loading-mask{position:fixed;top:56px;left:232px;right:0;bottom:0;z-index:calc(var(--ql-z-topbar) - 1);display:flex;align-items:center;justify-content:center;background:rgba(240,242,245,.72);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
-[data-theme=dark] .ql-loading-mask{background:rgba(9,13,20,.72)}
+/* v1.9.83 加载遮罩：只盖内容区，不遮顶栏/头像；v1.9.84 遮罩调浅，底下内容隐约可见 */
+.ql-loading-mask{position:fixed;top:56px;left:232px;right:0;bottom:0;z-index:calc(var(--ql-z-topbar) - 1);display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+[data-theme=dark] .ql-loading-mask{background:rgba(30,41,59,.5)}
 .layout.quiz-mode .ql-loading-mask{top:0;left:0}
 @media(max-width:991px){.ql-loading-mask{left:0}}
 @media(max-width:768px){.ql-loading-mask{top:52px;left:0}.layout.quiz-mode .ql-loading-mask{top:0}}
@@ -694,3 +694,31 @@ button,input,select,textarea{font-family:var(--ql-font-sans)}
 .admin-ops .ant-btn-link{height:auto;min-height:0;padding:0 4px;font-size:14px}
 .admin-ops .ant-btn-link:disabled,.link-btn:disabled{color:var(--ql-pro-text-quaternary)!important;background:transparent!important;border:none!important;box-shadow:none!important;cursor:not-allowed}
 [data-theme=dark] .admin-ops .ant-btn-link:disabled,[data-theme=dark] .link-btn:disabled{color:rgba(255,255,255,.25)!important}
+
+/* v1.9.84 练错题徽标：与文字同行居中、固定 8px 间距、半透明白底小圆角 */
+.btn-practice-wrong,.btn-secondary-highlight{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-practice-wrong .btn-count-capsule,.btn-secondary-highlight .btn-count-capsule{margin:0;min-width:22px;height:20px;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.25);color:#fff;line-height:20px}
+.btn-practice-wrong:disabled .btn-count-capsule,.btn-secondary-highlight:disabled .btn-count-capsule{background:rgba(0,0,0,.06);color:inherit}
+[data-theme=dark] .btn-practice-wrong:disabled .btn-count-capsule{background:rgba(255,255,255,.12)}
+/* v1.9.84 加载遮罩：Spin 下「加载中…」，颜色跟随主题变量 */
+.ql-loading-mask{flex-direction:column;gap:12px}
+.ql-loading-text{font-size:14px;line-height:1.5714;color:var(--ql-text)}
+/* v1.9.84 最近学习记录卡：标题与查看全部同行，行高收紧 */
+.recent-records-head{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:32px}
+.recent-records-head h3{margin:0;font-size:16px;font-weight:600;color:var(--ql-text)}
+.recent-records-more{flex:0 0 auto;height:32px;min-height:32px;padding:0 4px}
+.recent-records-list{list-style:none;margin:4px 0 0;padding:0}
+.recent-record-row{display:flex;align-items:center;gap:12px;min-height:40px;padding:6px 0;border-bottom:1px solid var(--ql-divider);font-size:14px;color:var(--ql-text)}
+.recent-record-row:last-child{border-bottom:none;padding-bottom:0}
+.recent-record-kind{flex:0 0 auto}
+span.recent-record-kind{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:4px;background:var(--ql-muted-bg);color:var(--ql-subtle);font-size:12px}
+.recent-record-subject{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-record-accuracy{flex:0 0 auto;color:var(--ql-subtle);font-variant-numeric:tabular-nums;white-space:nowrap}
+.recent-record-time{flex:0 0 auto;color:var(--ql-meta);font-variant-numeric:tabular-nums;white-space:nowrap}
+.recent-records-empty{margin:8px 0 0;padding:8px 0 2px}
+.stats-records-link{padding:16px 20px}
+@media(max-width:768px){
+  .recent-record-row{gap:8px}
+  .recent-record-accuracy{font-size:13px}
+  .recent-record-time{font-size:13px}
+}

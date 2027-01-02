@@ -374,3 +374,57 @@ td .ant-tag,.session-row-head .ant-tag{margin-inline-end:0}
   .layout-main{width:100%}
   .pro-page .page-head h2{font-size:18px}
 }
+
+/* v1.9.84 新建场次进卡片：表单与底部按钮同卡，标签对齐，控件统一宽度/32px 高 */
+.session-form-card{margin-top:16px;padding:20px 24px;border:1px solid var(--ql-pro-border-secondary);border-radius:8px;background:var(--ql-surface)}
+[data-theme=dark] .session-form-card{border-color:var(--ql-border)}
+.session-form-card>h3,.session-form-card .ant-card-body>h3{margin:0 0 16px;font-size:16px;font-weight:600;color:var(--ql-text)}
+.session-form-card.ant-card{padding:0}
+.session-form-card.ant-card .ant-card-body{padding:20px 24px}
+.session-antd-form .ant-form-item-label>label{height:32px}
+.session-antd-form .ant-form-item-control-input{min-height:32px}
+.session-antd-form .ant-select,.session-antd-form .ant-input,.session-antd-form .session-control,
+.session-form-card .pro-form-control>input,.session-form-card .pro-form-control>select{width:100%;max-width:560px}
+.session-antd-form .ant-select-selector{height:32px!important;align-items:center}
+.session-antd-form .ant-input,.session-antd-form input.session-control,.session-form-card .pro-form-control>input,.session-form-card .pro-form-control>select{height:32px;min-height:32px;border-radius:6px}
+.session-antd-form .ant-input-number{height:32px}
+.session-antd-form .ant-input-number-input{height:30px}
+.session-antd-form .ant-radio-wrapper,.session-antd-form .ant-checkbox-wrapper{align-items:center;margin-inline-end:16px;color:var(--ql-text)}
+.session-mode-row{margin-bottom:8px}
+.session-mode-row:has(.ant-radio-group){margin-bottom:8px}
+.session-form-card .session-form-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:4px;padding:16px 0 0;border:none;border-top:1px solid var(--ql-divider);border-radius:0;background:transparent;box-shadow:none}
+.session-form-card .session-form-foot>button{height:32px;min-height:32px;padding:4px 15px}
+@media(max-width:991px){
+  .session-form-card{padding:16px}
+  .session-form-card.ant-card .ant-card-body{padding:16px}
+  .session-antd-form .ant-select,.session-antd-form .ant-input,.session-antd-form .session-control,
+  .session-form-card .pro-form-control>input,.session-form-card .pro-form-control>select{max-width:none}
+}
+@media(max-width:768px){
+  .session-form-card .session-form-foot>button{flex:1;min-height:40px;height:40px;white-space:nowrap}
+}
+/* v1.9.84 新建用户弹窗：a-form 纵排、角色全宽、创建右下正常高、输入 32px */
+.admin-create-form .ant-form-item{margin-bottom:16px}
+.admin-create-form .ant-form-item-label{padding-bottom:6px}
+.admin-create-form .ant-input{height:32px;min-height:32px;border-radius:6px}
+.admin-create-form .ant-select,.admin-create-role{width:100%}
+.admin-create-form .ant-select-selector{height:32px!important;align-items:center;border-radius:6px!important}
+.admin-create-form .ant-select-selection-item{line-height:30px}
+.admin-create-foot{display:flex;justify-content:flex-end;margin-top:20px}
+.admin-create-foot>button{height:32px;min-height:32px;padding:4px 15px}
+.admin-create-body .admin-create-input{width:100%;height:32px;min-height:32px;border-radius:6px}
+.admin-create-body select.admin-create-role{width:100%}
+/* v1.9.84 编辑用户弹窗：角色/状态/资料/重置/删除/保存收进弹窗 */
+.admin-edit-form .ant-form-item{margin-bottom:16px}
+.admin-edit-form .ant-form-item-label{padding-bottom:6px}
+.admin-edit-form .ant-input{height:32px;min-height:32px;border-radius:6px}
+.admin-edit-form .ant-select{width:100%}
+.admin-edit-form .ant-select-selector{height:32px!important;align-items:center;border-radius:6px!important}
+.admin-edit-nickname{display:flex;gap:8px;align-items:center;width:100%}
+.admin-edit-nickname>.ant-input,.admin-edit-nickname>input{flex:1;min-width:0}
+.admin-edit-nickname>button{flex:0 0 auto;height:32px;min-height:32px}
+.admin-edit-status{display:inline-flex;align-items:center;gap:12px;min-height:32px}
+.admin-edit-status>button{height:32px;min-height:32px}
+.admin-edit-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--ql-divider)}
+.admin-edit-foot-left{display:inline-flex;gap:8px;flex-wrap:wrap}
+.admin-edit-foot button{height:32px;min-height:32px;padding:4px 15px}

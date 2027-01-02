@@ -22,8 +22,20 @@ const QL_METHODS_RECORDS = {
       await this.toggleFav(q.id);
       await this.viewFavorites(this.favItems.length === 1 && this.tablePage.fav > 1 ? this.tablePage.fav - 1 : this.tablePage.fav);
     },
+    async loadRecentRecords() {
+      // 首页/统计「学习记录」卡最近 5 次（v1.9.84）：复用 practice_records 接口与 practiceRecords，
+      // 失败只标记本卡错误、不拖垮首页/统计其余数据；已加载标记区分「真无记录」与「还没取到」
+      if (this.recentRecordsLoading) return;
+      this.recentRecordsLoading = true;
+      try {
+        this.practiceRecords = (await this.api('practice_records')).items;
+        this.recentRecordsLoaded = true; this.recentRecordsError = false;
+      } catch (e) { this.recentRecordsError = true; }
+      finally { this.recentRecordsLoading = false; }
+    },
     async viewStats() {
-      this.stats = await this.api('stats');
+      const [stats] = await Promise.all([this.api('stats'), this.loadRecentRecords()]);
+      this.stats = stats;
     },
     filteredRecords() {
       // ProTable 查询（v1.9.60）：类型页签 + 状态/科目/关键词，均为本机筛选，接口不变
@@ -61,7 +73,7 @@ const QL_METHODS_RECORDS = {
     },
     async viewRecords() {
       this.recordsLoading = true;
-      try { this.practiceRecords = (await this.api('practice_records')).items; }
+      try { this.practiceRecords = (await this.api('practice_records')).items; this.recentRecordsLoaded = true; this.recentRecordsError = false; }
       catch (e) { this.toast(e.message); }
       finally { this.recordsLoading = false; }
     },

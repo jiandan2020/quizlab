@@ -9,7 +9,7 @@ const QL_ROOT = {
       practicePrefs: { autoNext: true, shuffleOptions: null }, submitting: false,
       auth: { username: '', password: '', password2: '', site_name: 'QuizLab', registration_open: true },
       // chapters 只供首页/练习/导入选章节；章节管理与题目编辑器各用独立列表，互不覆盖
-      subjects: [], chapters: [], manageChaptersList: [], editChapters: [], newChapters: [], stats: null, history: [], practiceRecords: [], recordsLoading: false, recordsTab: 'all', recordsFilter: { keyword: '', status: '', subject: '' }, settingsTab: 'basic',
+      subjects: [], chapters: [], manageChaptersList: [], editChapters: [], newChapters: [], stats: null, history: [], practiceRecords: [], recordsLoading: false, recentRecordsLoading: false, recentRecordsLoaded: false, recentRecordsError: false, recordsTab: 'all', recordsFilter: { keyword: '', status: '', subject: '' }, settingsTab: 'basic',
       practice: { subject_ids: [], chapters: {}, types: ['single', 'multiple', 'boolean'], type_counts: { single: '', multiple: '', boolean: '' }, sources: ['all'], sort: 'sequential', memorize: false, request_id: '', resume: null },
       configPreview: { total: null, practice: null, sourceCounts: null, chapterCounts: null, loading: false, error: '' },
       configChaptersOpen: false, configChapterSearch: '',

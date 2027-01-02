@@ -25,6 +25,23 @@ const ENTRY_GRID = `
 `;
 
 
+// 最近学习记录（v1.9.84）：首页与统计页共用；数据由 loadRecentRecords 取 practice_records，
+// 此前统计卡只有标题行、既没取数也没渲染列表，故永远空白。真无记录（已加载且为空）才显示空提示。
+const QL_RECENT_RECORDS = `
+  <div class="recent-records-head"><h3>学习记录</h3><a-button v-if="antdReady" type="link" class="link-btn recent-records-more" @click="go('records')">查看全部</a-button><button v-else type="button" class="link-btn recent-records-more" @click="go('records')">查看全部</button></div>
+  <p v-if="recentRecordsLoading && !practiceRecords.length" class="muted ql-inline-loading recent-records-empty"><a-spin v-if="antdReady" size="small"/><span v-else v-html="spin"></span>加载中…</p>
+  <p v-else-if="recentRecordsError && !practiceRecords.length" class="muted recent-records-empty">学习记录加载失败，点「查看全部」重试</p>
+  <ul v-else-if="practiceRecords.length" class="recent-records-list">
+    <li v-for="r in practiceRecords.slice(0,5)" :key="r.id" class="recent-record-row">
+      <a-tag v-if="antdReady" class="ql-antd-tag recent-record-kind" :color="r.kind==='exam' ? 'purple' : 'blue'">{{ r.kind==='exam' ? '考试' : '练习' }}</a-tag>
+      <span v-else class="recent-record-kind">{{ r.kind==='exam' ? '考试' : '练习' }}</span>
+      <span class="recent-record-subject" :title="r.subject_name || '全部科目'">{{ r.subject_name || '全部科目' }}</span>
+      <span class="recent-record-accuracy">{{ r.answered_count && !r.result_hidden ? '正确率 ' + r.accuracy + '%' : '正确率 —' }}</span>
+      <span class="recent-record-time">{{ fmtTimeShort(r.submitted_at || r.last_answered_at || r.started_at) }}</span>
+    </li>
+  </ul>
+  <p v-else-if="recentRecordsLoaded" class="muted recent-records-empty">暂无学习记录</p>
+  <p v-else class="muted ql-inline-loading recent-records-empty"><a-spin v-if="antdReady" size="small"/><span v-else v-html="spin"></span>加载中…</p>`;
 const emptyState = (ic, text) => `<a-empty v-if="antdReady" class="ql-antd-empty" description="${text}"><template #image><span class="empty-ic" v-html="icon('${ic}')"></span></template></a-empty><div v-else class="empty-state"><span class="empty-ic" v-html="icon('${ic}')"></span><p>${text}</p></div>`;
 // Ant Pro 表格分页条（v1.9.55）：总数 + 箭头 + 页码数字（当前页蓝边）+ 条数 + 跳页；手机保留文字按钮
 const pager = (key, unit = '题') => `

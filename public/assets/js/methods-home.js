@@ -140,7 +140,7 @@ const QL_METHODS_HOME = {
       } catch (e) { if (this.isLatest('loadResume', seq)) this.practice.resume = null; }
     },
     async viewHome() {
-      const [, stats] = await Promise.all([this.loadSubjects(), this.api('stats')]);
+      const [, stats] = await Promise.all([this.loadSubjects(), this.api('stats'), this.loadRecentRecords()]);
       this.stats = stats; this.validateHomeSubject();
       await Promise.all([this.loadResume(), this.homeSubject ? this.loadChapters(this.homeSubject) : Promise.resolve()]);
     },

@@ -103,7 +103,7 @@ const QL_TPL_LAYOUT = `  <!-- Ant Design Pro 布局（v1.9.55）：顶栏 logo+�
         <button type="button" :class="{active: view==='admin' && adminSection==='site'}" @click="goAdmin('site')">站点设置</button>
         <button type="button" :class="{active: view==='admin' && adminSection==='update'}" @click="goAdmin('update')">系统更新</button>
       </nav>
-      <div v-if="pageLoading" class="ql-loading-mask" role="status" aria-label="加载中"><a-spin v-if="antdReady" size="large"/><span v-else v-html="spin"></span></div>
+      <div v-if="pageLoading" class="ql-loading-mask" role="status" aria-label="加载中"><a-spin v-if="antdReady" size="large"/><span v-else v-html="spin"></span><span class="ql-loading-text">加载中…</span></div>
       <main class="container page-anim" :key="pageKey" :class="{narrow: !!quiz || (!!report && reportMode==='result'), 'quiz-wide': !!quiz, 'report-wide': !!report && reportMode==='detail'}">
       <h1 class="sr-only">{{ pageHeading }}</h1>
 `;

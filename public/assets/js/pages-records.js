@@ -160,8 +160,12 @@ const QL_TPL_RECORDS = `    <!-- 错题本 -->
           </div>
         </div>
         <div class="accuracy-ring">
+          <a-progress v-if="antdReady" class="ql-accuracy-circle" type="circle" :percent="stats.accuracy" :size="winW<=768 ? 112 : 140" :stroke-width="8" status="normal" :format="() => stats.accuracy + '%'"/>
+          <template v-else>
           <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="ring-bg"/><circle cx="60" cy="60" r="52" class="ring-fg" :stroke-dasharray="(stats.accuracy/100*326.7)+' 326.7'"/></svg>
           <div class="ring-center"><b>{{ stats.accuracy }}%</b><span>累计正确率</span></div>
+          </template>
+          <div v-if="antdReady" class="accuracy-ring-label">累计正确率</div>
         </div>
       </div>
       <div class="card"><h3>各题型正确率</h3>
@@ -212,8 +216,7 @@ const QL_TPL_RECORDS = `    <!-- 错题本 -->
         </div>
         <p v-if="!stats.by_chapter.length" class="muted">暂无章节</p>
       </div>
-      <div class="card stats-records-link"><div class="page-head"><h3>学习记录</h3><a-button v-if="antdReady" type="link" class="link-btn" @click="go('records')">查看全部</a-button><button v-else class="link-btn" @click="go('records')">查看全部</button></div>
-      </div>
+      <div class="card stats-records-link"><div class="recent-records-card">${QL_RECENT_RECORDS}</div></div>
     </div>
 
 `;

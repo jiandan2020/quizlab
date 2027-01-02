@@ -31,7 +31,8 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
         <div class="qm-type-row">
           <a-tag v-if="antdReady" color="blue" class="ql-antd-tag">{{ curQ ? TYPE[curQ.type] : '加载中' }}</a-tag>
           <span v-else class="qm-type-pill">{{ curQ ? TYPE[curQ.type] : '加载中' }}</span>
-          <span v-if="quiz.kind==='exam'" class="qm-timer" :class="{low: timerLow}">{{ timerText }}</span>
+          <a-tag v-if="antdReady && quiz.kind==='exam'" class="ql-antd-tag qm-timer-tag" :color="timerLow ? 'error' : 'blue'">{{ timerText }}</a-tag>
+          <span v-else-if="quiz.kind==='exam'" class="qm-timer" :class="{low: timerLow}">{{ timerText }}</span>
           <span class="qm-count">已答 {{ quizDone }} / {{ quiz.attempt.total_count }} · 第 {{ quiz.idx+1 }} 题</span>
           <span v-if="curQ && curQ._grading" class="ql-grading"><a-spin v-if="antdReady" size="small"/><span v-else v-html="spin"></span>判分中</span>
           <button v-if="quiz.kind==='exam' && curQ" type="button" class="qm-fav-btn" :class="{active: curQ.marked}" :disabled="quiz.submittingExam" :aria-pressed="!!curQ.marked" :aria-label="curQ.marked ? '取消标记存疑' : '标记存疑'" :title="curQ.marked ? '已标记存疑' : '标记存疑'" @click="toggleMark"><span class="btn-ic" v-html="icon('wrongbook')"></span></button>

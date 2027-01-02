@@ -158,8 +158,13 @@ const QL_METHODS_ADMIN = {
     async toggleUser(u) {
       try {
         await this.api('users_update', 'POST', { id: u.id, role: u.role, status: +u.status ? 0 : 1 });
-        this.toast(+u.status ? '已禁用' : '已启用'); this.viewAdmin();
+        this.toast(+u.status ? '已禁用' : '已启用'); this.editUserOpen = false; this.viewAdmin();
       } catch (e) { this.toast(e.message); }
+    },
+    // 最后一个启用中的管理员（v1.9.84 编辑弹窗禁用态提示；后端 users_update/删除仍是最终保护）
+    isLastEnabledAdmin(u) {
+      return !!u && (u._origRole || u.role) === 'admin' && +((u._origStatus ?? u.status)) === 1
+        && this.adminUsers.filter(x => x.role === 'admin' && +x.status).length <= 1;
     },
     async resetUserPw(u) {
       const pw = await this.askPrompt({ title: '重置密码', label: '为 ' + u.username + ' 输入新密码（至少 6 个字符，最多 72 字节）',
@@ -277,7 +282,7 @@ const QL_METHODS_ADMIN = {
         this.upd.error = e.message; this.toast(e.message);
       } finally { this.upd.ghPhase = ''; }
     },
-    openEditUser(u) { this.editUser = { id: u.id, username: u.username, nickname: u.nickname || '', avatar_url: u.avatar_url || '', role: u.role, status: +u.status }; this.editUserOpen = true; },
+    openEditUser(u) { this.editUser = { id: u.id, username: u.username, nickname: u.nickname || '', avatar_url: u.avatar_url || '', role: u.role, status: +u.status, _origRole: u.role, _origStatus: +u.status }; this.editUserOpen = true; },
     async saveEditUser() {
       if (!this.editUser || this.editUserSaving) return;
       this.editUserSaving = true;
@@ -305,7 +310,7 @@ const QL_METHODS_ADMIN = {
     async delUser(u) {
       if (!(await this.askConfirm('删除用户 ' + u.username + '？其练习、错题、收藏和成绩记录会一并删除。',
         { title: '删除用户', okText: '删除', danger: true }))) return;
-      try { await this.api('users&id=' + u.id, 'DELETE'); this.toast('已删除'); this.viewAdmin(); }
+      try { await this.api('users&id=' + u.id, 'DELETE'); this.toast('已删除'); this.editUserOpen = false; this.viewAdmin(); }
       catch (e) { this.toast(e.message); }
     },
 
