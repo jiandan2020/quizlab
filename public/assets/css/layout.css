@@ -199,3 +199,41 @@
   .page-head-wrong>button.btn-secondary-highlight{grid-column:2;grid-row:1;justify-self:end}
   .page-head-wrong .page-sub{grid-column:1/-1;grid-row:2;margin:2px 0 0;white-space:nowrap;font-size:12.5px;letter-spacing:-.01em}
 }
+/* Phase 3 antd 全局布局适配：真实组件（a-layout/header/sider/menu/breadcrumb/dropdown/avatar）
+   对齐原手写布局的高度、背景与深色变量，消除 antd 默认深色顶栏/侧栏与 64px 高度冲突。
+   选择器加重特异性，盖过运行时注入的 antd 样式；降级分支不带 ql-antd-* 类、不受影响。 */
+.ql-antd-layout{display:contents}
+.layout .ant-layout-header.ql-antd-header{display:flex;align-items:center;gap:16px;height:56px;padding:0 24px;line-height:normal;background:var(--ql-surface);color:var(--ql-text);position:sticky;top:0;z-index:var(--ql-z-topbar)}
+@media(min-width:769px){[data-theme=dark] .layout .ant-layout-header.ql-antd-header{background:var(--ql-pro-dark-surface)}}
+.layout.quiz-mode .ql-antd-header{display:none}
+.layout .ant-layout-sider.ql-antd-sider{background:var(--ql-pro-sider);color:var(--ql-pro-sider-text);position:sticky;top:56px;height:calc(100vh - 56px)}
+.layout.quiz-mode .ql-antd-sider{top:0;height:100vh}
+.ql-antd-sider .ant-layout-sider-children{display:flex;flex-direction:column;height:100%}
+.ql-antd-sider .ant-menu.ql-antd-menu{flex:1 1 auto;min-height:0;overflow-y:auto;padding:8px;background:transparent;border-inline-end:none;color:var(--ql-pro-sider-text)}
+.ql-antd-menu .ant-menu-item,.ql-antd-menu .ant-menu-submenu-title{height:40px;line-height:40px;border-radius:8px;color:var(--ql-pro-sider-text)}
+.ql-antd-menu .ant-menu-sub{background:var(--ql-pro-sider-sub)}
+.ql-antd-menu .ant-menu-sub .ant-menu-item{height:36px;line-height:36px;font-size:13px}
+.ql-antd-menu .ant-menu-item:not(.ant-menu-item-selected):hover,.ql-antd-menu .ant-menu-submenu-title:hover{background:var(--ql-pro-sider-hover);color:var(--ql-pro-sider-text)}
+.ql-antd-menu .ant-menu-item-selected{background:var(--ql-pro-sider-selected);color:var(--ql-pro-sider-text);font-weight:500}
+.ql-antd-menu .ant-menu-submenu-selected>.ant-menu-submenu-title{color:var(--ql-pro-primary)}
+.layout .ant-breadcrumb.ql-antd-crumbs{font-size:14px;color:var(--ql-meta)}
+.ql-antd-crumbs .ant-breadcrumb-link{color:var(--ql-meta)}
+.ql-antd-crumbs .cur .ant-breadcrumb-link{color:var(--ql-text)}
+.ql-antd-crumbs .ant-breadcrumb-separator{color:var(--ql-placeholder)}
+.layout.quiz-mode .ql-antd-crumbs{display:none}
+.ql-antd-avatar{background:var(--ql-brand);color:var(--ql-white);font-weight:600;flex:none}
+[data-theme=dark] .ql-antd-avatar{background:var(--ql-action)}
+.ql-antd-user-menu{position:static}
+.ql-antd-user-menu .ant-menu.ql-antd-user-menu-list{background:transparent;border-inline-end:none}
+.ql-antd-user-menu .ant-menu-item{height:44px;line-height:44px;margin:0;width:100%;border-radius:6px;color:var(--ql-text)}
+.ql-antd-user-menu .ant-menu-item:hover{background:var(--ql-surface-hover);color:var(--ql-text)}
+@media(min-width:992px){.ql-antd-user-menu .ant-menu-item.user-menu-mobile-only{display:none}}
+@media(max-width:991px){
+  .layout .ant-layout-header.ql-antd-header{height:52px;padding:0 12px 0 16px;gap:4px}
+  .layout .ql-antd-header .ql-antd-avatar{width:34px;height:34px;line-height:34px}
+  .layout .ql-antd-sider{display:none}
+  .layout .ql-antd-crumbs{display:none}
+}
+@media(max-width:768px){
+  [data-theme=dark] .layout .ant-layout-header.ql-antd-header{background:var(--ql-page)}
+}

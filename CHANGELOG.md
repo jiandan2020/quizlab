@@ -1,3 +1,7 @@
+## 未发版（Ant Design Vue Phase 3）
+
+- 全局布局：顶栏、侧栏、面包屑与用户菜单改用真实 antd 组件（a-layout / a-layout-header / a-layout-sider / a-menu / a-breadcrumb / a-dropdown / a-avatar），侧栏选中态绑定现有路由状态、点击走现有导航方法，管理员菜单与用户菜单动作（题库/收藏/设置/管理后台/返回前台/退出登录）显隐与语义不变；每处保留原手写布局降级，手机端底栏、后台横向菜单与答题沉浸模式不变，学生端与考试/答题/判分逻辑不动。阶段性改动，未发版、VERSION 不变。
+
 ## 未发版（Ant Design Vue Phase 2）
 
 - 公共组件（后台优先）：接入 ant-design-vue zh_CN 中文包（ConfigProvider locale，缺失自动降级）；后台学习记录/操作记录/登录日志筛选区、考试场次表单、站点设置改用 a-input / a-select / a-button，新建用户改 a-modal，用户/场次/成绩/日志状态改 a-tag，记录详情与系统更新安装改 a-spin，全局 toast 在组件库可用时走 antd message；每处均保留原手写控件降级，事件与数据绑定不变，学生端与考试/答题/判分逻辑不动。阶段性改动，未发版、VERSION 不变。

@@ -73,6 +73,24 @@ const QL_ROOT = {
         ['bank', '题库', 'database'], ['records', '学习记录', 'history'], ['wrong', '错题本', 'bookmark'],
         ['favorites', '收藏', 'star'], ['stats', '统计', 'chart'], ['settings', '设置', 'settings']];
     },
+    // Phase 3：antd a-menu 选中态，谓词与原手写侧栏 active 完全一致（答题/报告时无选中；
+    // 站点管理子项选中时返回 sub: 键，a-sub-menu 标题由组件自动高亮，同原父项 active）
+    antdNavSelectedKeys() {
+      if (this.quiz || this.report) return [];
+      for (const [v, , , children] of this.navItems) {
+        if (children) {
+          const hit = children.find(([key]) => this.view === 'admin' && this.adminSection === key);
+          if (hit) return ['sub:' + hit[0]];
+          continue;
+        }
+        const active = v === 'admin-bank' ? this.view === 'bank'
+          : v.startsWith('admin-') ? (this.view === 'admin' && this.adminSection === v.slice(6))
+          : v === 'admin' ? (this.view === 'admin' && ['users', 'sessions', 'site', 'update'].includes(this.adminSection))
+          : this.view === v;
+        if (active) return [v];
+      }
+      return [];
+    },
     bottomItems() {
       return [['home', '首页', 'home'], ['practice', '刷题', 'edit'], ['exam', '考试', 'exam'], ['wrong', '错题', 'bookmark'], ['stats', '统计', 'chart']];
     },
