@@ -741,3 +741,4 @@ span.recent-record-kind{display:inline-flex;align-items:center;height:22px;paddi
 .ql-dialog-foot>button{min-height:32px;height:32px;padding:0 15px}
 .ant-modal-confirm .ant-modal-body{padding:20px 24px}
 .ant-modal-confirm-btns .ant-btn{height:32px}
+.result-steps{margin-top:16px;max-width:520px}

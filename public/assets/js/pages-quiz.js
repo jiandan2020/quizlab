@@ -155,7 +155,8 @@ const QL_TPL_QUIZ = `    <!-- 答题 -->
             <div><span class="desc-label">科目：</span>{{ report.subject_name || '全部科目' }}</div>
             <div><span class="desc-label">用时：</span>{{ reportDuration }}</div>
           </div>
-          <ol class="steps">
+          <a-steps v-if="antdReady" class="result-steps" :current="1" size="small"><a-step title="已开始" :description="fmtTime(report.started_at)"/><a-step :title="report.kind==='exam' ? '已交卷' : '已完成'" :description="report.submitted_at ? fmtTime(report.submitted_at) : '—'"/></a-steps>
+          <ol v-else class="steps">
             <li class="done"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">已开始</span><small>{{ fmtTime(report.started_at) }}</small></div></li>
             <li class="done current"><span class="step-icon" aria-hidden="true" v-html="icon('tick')"></span><div class="step-main"><span class="step-title">{{ report.kind==='exam' ? '已交卷' : '已完成' }}</span><small>{{ report.submitted_at ? fmtTime(report.submitted_at) : '—' }}</small></div></li>
           </ol>
