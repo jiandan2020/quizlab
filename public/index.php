@@ -92,6 +92,11 @@ foreach (['css/tokens.css','css/base.css','css/layout.css','css/components.css',
 <div id="ql-boot" class="ql-boot" role="status" aria-label="加载中"><span class="ql-spin ql-spin-lg"><i></i><i></i><i></i><i></i></span><span>加载中…</span></div>
 <div id="app" v-cloak></div>
 <script src="<?= htmlspecialchars($base) ?>assets/vue.global.prod.js<?= $assetVer('vue.global.prod.js') ?>"></script>
+<?php // Ant Design Vue Phase 1：本地 UMD（ant-design-vue 4.2.6 + dayjs 1.11.13，锁定版本、无 CDN，LICENSE 见 vendor/）；加载失败业务代码守卫降级，不白屏
+foreach (['vendor/dayjs.min.js','vendor/locale/zh-cn.js','vendor/plugin/advancedFormat.js','vendor/plugin/customParseFormat.js','vendor/plugin/localeData.js','vendor/plugin/quarterOfYear.js','vendor/plugin/weekOfYear.js','vendor/plugin/weekYear.js','vendor/antd.min.js'] as $vendor): ?>
+foreach (['vendor/dayjs.min.js','vendor/locale/zh-cn.js','vendor/plugin/advancedFormat.js','vendor/plugin/customParseFormat.js','vendor/plugin/localeData.js','vendor/plugin/quarterOfYear.js','vendor/plugin/weekOfYear.js','vendor/plugin/weekday.js','vendor/antd.min.js'] as $vendor): ?>
+<script src="<?= htmlspecialchars($base) ?>assets/<?= $vendor ?><?= $assetVer($vendor) ?>"></script>
+<?php endforeach; ?>
 <?php // 前端模块（v1.9.2 起拆分）：普通 script 按序加载、共享全局作用域，无构建步骤；每个文件带版本参数防缓存
 foreach (['js/core.js','js/icons.js','js/components.js','js/state.js',
           'js/methods-core.js','js/methods-home.js','js/methods-practice.js','js/methods-exam.js',

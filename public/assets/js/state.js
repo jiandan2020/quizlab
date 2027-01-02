@@ -36,6 +36,13 @@ const QL_ROOT = {
   },
   computed: {
     isAdmin() { return this.user && this.user.role === 'admin'; },
+    // Ant Design Vue Phase 1：可用性守卫与主题（主色对齐 tokens.css --ql-pro-primary，圆角对齐 --ql-radius）
+    antdReady() { return !!window.antd; },
+    antdTheme() {
+      var t = (window.antd && window.antd.theme) || {};
+      return { algorithm: this.theme === 'dark' ? t.darkAlgorithm : t.defaultAlgorithm,
+        token: { colorPrimary: '#1677ff', borderRadius: 6 } };
+    },
     displayName() { return (this.user && (this.user.nickname || this.user.username)) || ''; },
     avatarInitial() { return (this.displayName || '?').slice(0, 1).toUpperCase(); },
     // 题库管理态：仅后台入口（管理后台/后台侧栏）为真；前台题库入口管理员也只读查看（v1.9.58）
