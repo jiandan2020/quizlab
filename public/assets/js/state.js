@@ -43,10 +43,10 @@ const QL_ROOT = {
     antdTheme() {
       var t = (window.antd && window.antd.theme) || {};
       var dark = this.theme === 'dark';
-      return { algorithm: dark ? t.darkAlgorithm : t.defaultAlgorithm,
+      return { algorithm: dark ? t.darkAlgorithm : t.defaultAlgorithm, components: { Table: { headerBg: dark ? '#1d2738' : '#fafafa', rowHoverBg: dark ? '#1d2738' : '#fafafa' } },
         token: { colorPrimary: dark ? '#69b1ff' : '#2563eb', borderRadius: 6, borderRadiusLG: 8,
           fontSize: 14, fontFamily: 'system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif',
-          colorBgLayout: dark ? '#090d14' : '#f0f2f5', colorBgContainer: dark ? '#141414' : '#ffffff',
+          colorBgLayout: dark ? '#090d14' : '#f0f2f5', colorBgContainer: dark ? '#161e2b' : '#ffffff', colorBgElevated: dark ? '#1b2536' : '#ffffff',
           colorBorder: dark ? '#303030' : '#d9d9d9', colorBorderSecondary: dark ? '#303030' : '#f0f0f0',
           colorText: dark ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.88)',
           colorTextSecondary: dark ? 'rgba(255,255,255,.65)' : 'rgba(0,0,0,.65)' } };
