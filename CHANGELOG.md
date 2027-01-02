@@ -1,3 +1,7 @@
+## 未发版（Ant Design Vue Phase 2）
+
+- 公共组件（后台优先）：接入 ant-design-vue zh_CN 中文包（ConfigProvider locale，缺失自动降级）；后台学习记录/操作记录/登录日志筛选区、考试场次表单、站点设置改用 a-input / a-select / a-button，新建用户改 a-modal，用户/场次/成绩/日志状态改 a-tag，记录详情与系统更新安装改 a-spin，全局 toast 在组件库可用时走 antd message；每处均保留原手写控件降级，事件与数据绑定不变，学生端与考试/答题/判分逻辑不动。阶段性改动，未发版、VERSION 不变。
+
 ## 未发版（Ant Design Vue Phase 1）
 
 - 基础接入：本地引入 ant-design-vue 4.2.6 UMD 与 dayjs 1.11.13（锁定版本、无 CDN、保留许可证），注册组件并以 ConfigProvider 统一主题（中文 dayjs、浅深色、主色对齐现有设计变量）；后台考试场次「新建场次」按钮试点真实 a-button，组件库加载失败自动降级原按钮。阶段性改动，未发版、VERSION 不变。

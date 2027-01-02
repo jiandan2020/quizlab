@@ -38,6 +38,8 @@ const QL_ROOT = {
     isAdmin() { return this.user && this.user.role === 'admin'; },
     // Ant Design Vue Phase 1：可用性守卫与主题（主色对齐 tokens.css --ql-pro-primary，圆角对齐 --ql-radius）
     antdReady() { return !!window.antd; },
+    // Phase 2 中文包：vendor/antd-locale-zh-cn.js 提取的 zhCN 全局；缺失时 undefined，ConfigProvider 用默认语言不白屏
+    antdLocale() { return (typeof window !== 'undefined' && window.antdLocaleZhCN) || undefined; },
     antdTheme() {
       var t = (window.antd && window.antd.theme) || {};
       return { algorithm: this.theme === 'dark' ? t.darkAlgorithm : t.defaultAlgorithm,
