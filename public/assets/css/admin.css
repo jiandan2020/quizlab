@@ -357,3 +357,14 @@ td .ant-tag,.session-row-head .ant-tag{margin-inline-end:0}
   .ql-antd-pagination .ant-pagination-options{display:flex}
   .session-antd-form .ant-form-item{margin-bottom:16px}
 }
+
+/* 美化修复（Phase 6 验收）：后台间距与标题层级统一，消除组件堆叠感 */
+.pro-page .page-head h2{font-size:20px;line-height:1.4;font-weight:600}
+.pro-page .pro-card,.pro-page .pro-table-wrap{border-radius:8px}
+.pro-page .ql-antd-table .ant-table{border-radius:8px}
+.pro-page .ql-antd-table th.ant-table-cell{font-weight:600;white-space:nowrap}
+.pro-page .ql-antd-table td.ant-table-cell{white-space:nowrap}
+@media(max-width:991px){
+  .layout-main{width:100%}
+  .pro-page .page-head h2{font-size:18px}
+}

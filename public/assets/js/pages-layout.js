@@ -57,7 +57,7 @@ const QL_TPL_LAYOUT = `  <!-- Ant Design Pro 布局（v1.9.55）：顶栏 logo+�
       </header>
     <div class="layout-body">
     <a-layout v-if="antdReady" class="ql-antd-layout">
-      <a-layout-sider class="sider ql-antd-sider" theme="light" :width="232" :trigger="null">
+      <a-layout-sider class="sider ql-antd-sider" theme="light" :width="232" breakpoint="lg" :collapsed-width="0" :trigger="null">
         <a-menu class="ql-antd-menu" mode="inline" theme="light" :selected-keys="antdNavSelectedKeys" :open-keys="adminMenuOpen ? ['admin'] : []" @open-change="adminMenuOpen = $event.includes('admin')">
           <template v-for="[v,label,ic,children] in navItems" :key="v">
             <a-sub-menu v-if="children" :key="v">

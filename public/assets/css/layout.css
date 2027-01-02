@@ -229,3 +229,10 @@
 @media(max-width:768px){
   [data-theme=dark] .layout .ant-layout-header.ql-antd-header{background:var(--ql-page)}
 }
+
+/* 美化修复：手机侧栏收起后内容全宽，顶栏与原站一致（浅色/深色，非 antd 深蓝默认） */
+@media(max-width:991px){
+  .layout .ql-antd-sider{flex:0 0 0!important;width:0!important;min-width:0!important;max-width:0!important;overflow:hidden;border-right:none}
+  .layout-body>.ant-layout{flex:0 0 0;min-width:0}
+  .layout-main{flex:1 1 auto;width:100%}
+}

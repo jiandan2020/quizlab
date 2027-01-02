@@ -42,8 +42,14 @@ const QL_ROOT = {
     antdLocale() { return (typeof window !== 'undefined' && window.antdLocaleZhCN) || undefined; },
     antdTheme() {
       var t = (window.antd && window.antd.theme) || {};
-      return { algorithm: this.theme === 'dark' ? t.darkAlgorithm : t.defaultAlgorithm,
-        token: { colorPrimary: '#1677ff', borderRadius: 6 } };
+      var dark = this.theme === 'dark';
+      return { algorithm: dark ? t.darkAlgorithm : t.defaultAlgorithm,
+        token: { colorPrimary: dark ? '#69b1ff' : '#2563eb', borderRadius: 6, borderRadiusLG: 8,
+          fontSize: 14, fontFamily: 'system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif',
+          colorBgLayout: dark ? '#090d14' : '#f0f2f5', colorBgContainer: dark ? '#141414' : '#ffffff',
+          colorBorder: dark ? '#303030' : '#d9d9d9', colorBorderSecondary: dark ? '#303030' : '#f0f0f0',
+          colorText: dark ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.88)',
+          colorTextSecondary: dark ? 'rgba(255,255,255,.65)' : 'rgba(0,0,0,.65)' } };
     },
     displayName() { return (this.user && (this.user.nickname || this.user.username)) || ''; },
     avatarInitial() { return (this.displayName || '?').slice(0, 1).toUpperCase(); },
