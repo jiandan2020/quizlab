@@ -152,6 +152,12 @@ const QL_METHODS_CORE = {
         else if (/输入|填|先选|先|没有|时间到|超时|已结束|至少/.test(m)) type = 'warning';
         else type = 'info';
       }
+      // Phase 2：antd 可用时走静态 message API（window.antd.message[type]，UMD 全局形态），
+      // 缺失/抛错回落下方原通知堆叠；静态 API 不继承 ConfigProvider 主题/语言，仅文案与类型一致
+      const msgApi = (typeof window !== 'undefined' && window.antd && window.antd.message) || null;
+      if (msgApi && typeof msgApi[type] === 'function') {
+        try { msgApi[type](String(m), 4.5); return; } catch (e) { /* 回落原 toast */ }
+      }
       const titles = { success: '成功', info: '提示', warning: '警告', error: '错误' };
       const id = ++this.notifySeq;
       this.notifications.push({ id, type, title: titles[type] || '提示', desc: String(m) });
